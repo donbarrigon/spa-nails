@@ -1,37 +1,40 @@
 use std::{net::IpAddr, time::Duration};
 
+use ironforge::db::history_model::{
+    ActionType::{Create, Delete, Update},
+    History,
+};
 use ironforge::{Context, ForgeError, ODModel, log, session};
 use mongodb::bson::{DateTime, doc, oid::ObjectId};
 use serde_json::json;
 
 use crate::app::{
+    handlers::users::policies::profile::profile_policy,
     handlers::users::validators::user::{
-        ChangeEmailValidator, ChangePasswordValidator, ChangePhoneValidator, CodeValidator,
-        ForgotPasswordValidator, GoogleLinkValidator, GoogleLoginValidator, GoogleRegisterValidator,
-        LinkTokenValidator, LoginTwoFactorValidator, PasswordValidator, RegisterAvailableValidator,
-        ResendTwoFactorValidator, ResetPasswordCodeValidator, ResetPasswordValidator,
-        TwoFactorValidator, UserLoginValidator, UserRegisterValidator,
+        ChangeEmailValidator, ChangePasswordValidator, ChangePhoneValidator, CodeValidator, ForgotPasswordValidator,
+        GoogleLinkValidator, GoogleLoginValidator, GoogleRegisterValidator, LinkTokenValidator,
+        LoginTwoFactorValidator, PasswordValidator, RegisterAvailableValidator, ResendTwoFactorValidator,
+        ResetPasswordCodeValidator, ResetPasswordValidator, TwoFactorValidator, UserLoginValidator,
+        UserRegisterValidator,
     },
-    shared::{
-        models::{
-            history::{
-                ActionType::{Create, Delete, Update},
-                History,
-            },
-            throttle::{Limit, Throttle},
-            token::{Token, TokenType},
-            user::{TwoFactorMethod, User},
-        },
-        resources::session_user::SessionUser,
-        services::{google, mailer, totp, whatsapp},
+};
+use crate::shared::{
+    models::{
+        role::Role,
+        throttle::{Limit, Throttle},
+        token::{Token, TokenType},
+        user::{TwoFactorMethod, User},
     },
+    resources::session_user::SessionUser,
+    services::{google, mailer, totp, whatsapp},
 };
 
 pub async fn register(c: &mut Context) -> Result<(), ForgeError> {
     let req = c.get_body::<UserRegisterValidator>().await?;
 
     let remember = req.remember;
-    let mut user = User::fill_register(req);
+    let customer = Role::find_by_name(Role::CUSTOMER).await?;
+    let mut user = User::fill_register(req, &customer);
 
     user.create().await?;
     let su = SessionUser::try_from(&user)?;
@@ -42,22 +45,18 @@ pub async fn register(c: &mut Context) -> Result<(), ForgeError> {
         if let Err(e) = mailer::account::send_verify_email(&verify_user).await {
             log::error(
                 "Failed to send verify email",
-                Some(
-                    json!({ "fn": "user::register", "user_id": verify_user.id, "error": e.to_string() }),
-                ),
+                Some(json!({ "fn": "user::register", "user_id": verify_user.id, "error": e.to_string() })),
             );
         }
         if let Err(e) = whatsapp::account::send_verify_phone(&verify_user).await {
             log::error(
                 "Failed to send verify phone",
-                Some(
-                    json!({ "fn": "user::register", "user_id": verify_user.id, "error": e.to_string() }),
-                ),
+                Some(json!({ "fn": "user::register", "user_id": verify_user.id, "error": e.to_string() })),
             );
         }
     });
 
-    History::record(c, user, None, Create, Some("User register")).await;
+    History::record::<SessionUser>(c, user, None, Create, Some("User register")).await;
 
     c.response_created(&*auth.user)
 }
@@ -109,8 +108,7 @@ pub async fn verify_email(c: &mut Context) -> Result<(), ForgeError> {
 
         // Sin depender de la sesión: la acción la hizo el dueño del enlace.
         let old = json!({ "email_verified_at": null });
-        History::record_with_user(token.user_id, user, Some(old), Update, Some("User verify email"))
-            .await;
+        History::record_with_user(token.user_id, user, Some(old), Update, Some("User verify email")).await;
     }
 
     c.response_no_content()
@@ -126,6 +124,7 @@ pub async fn verify_phone(c: &mut Context) -> Result<(), ForgeError> {
 
     let token = Token::consume_code(auth.user_id, TokenType::VerifyPhone, &req.code).await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     // El código es para el teléfono al que se envió; si el usuario lo cambió, ya no sirve.
     if token.data_field("phone") != Some(user.phone.as_str()) {
@@ -137,14 +136,7 @@ pub async fn verify_phone(c: &mut Context) -> Result<(), ForgeError> {
         session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
         let old = json!({ "phone_verified_at": null });
-        History::record_with_user(
-            token.user_id,
-            user.clone(),
-            Some(old),
-            Update,
-            Some("User verify phone"),
-        )
-        .await;
+        History::record_with_user(token.user_id, user.clone(), Some(old), Update, Some("User verify phone")).await;
     }
 
     c.response_ok(&SessionUser::try_from(&user)?)
@@ -287,12 +279,7 @@ pub async fn login_two_factor(c: &mut Context) -> Result<(), ForgeError> {
         .await
         .map_err(|_| ForgeError::unauthorized().message("Your sign-in session expired, sign in again"))?;
 
-    let remember = challenge
-        .data
-        .as_ref()
-        .and_then(|d| d.get("remember"))
-        .and_then(|r| r.as_bool())
-        .unwrap_or(false);
+    let remember = challenge.data.as_ref().and_then(|d| d.get("remember")).and_then(|r| r.as_bool()).unwrap_or(false);
     let auth = c.login(SessionUser::try_from(&user)?, remember).await?;
     c.response_ok(&*auth.user)
 }
@@ -367,6 +354,7 @@ pub async fn update_two_factor(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<TwoFactorValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
     if !user.can_use_two_factor(req.method) {
@@ -379,9 +367,8 @@ pub async fn update_two_factor(c: &mut Context) -> Result<(), ForgeError> {
 
     if user.two_factor != Some(req.method) {
         let old = json!({ "two_factor": user.two_factor });
-        let method = mongodb::bson::to_bson(&req.method).map_err(|e| {
-            ForgeError::internal().caused_by(e).message("Invalid two-factor method")
-        })?;
+        let method = mongodb::bson::to_bson(&req.method)
+            .map_err(|e| ForgeError::internal().caused_by(e).message("Invalid two-factor method"))?;
         user.update_fields(doc! { "two_factor": method }).await?;
         session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
@@ -389,7 +376,7 @@ pub async fn update_two_factor(c: &mut Context) -> Result<(), ForgeError> {
             true => "User enable two-factor",
             false => "User change two-factor method",
         };
-        History::record(c, user.clone(), Some(old), Update, Some(description)).await;
+        History::record::<SessionUser>(c, user.clone(), Some(old), Update, Some(description)).await;
     }
 
     c.response_ok(&SessionUser::try_from(&user)?)
@@ -404,6 +391,7 @@ pub async fn disable_two_factor(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<PasswordValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
 
@@ -423,10 +411,12 @@ pub async fn disable_two_factor(c: &mut Context) -> Result<(), ForgeError> {
         .await?;
         session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
-        notify(&user, "user::disable_two_factor", |u| async move {
-            mailer::account::send_two_factor_disabled(&u).await
-        });
-        History::record(c, user.clone(), Some(old), Update, Some("User disable two-factor")).await;
+        notify(
+            &user,
+            "user::disable_two_factor",
+            |u| async move { mailer::account::send_two_factor_disabled(&u).await },
+        );
+        History::record::<SessionUser>(c, user.clone(), Some(old), Update, Some("User disable two-factor")).await;
     }
 
     c.response_ok(&SessionUser::try_from(&user)?)
@@ -478,15 +468,14 @@ pub async fn google_register(c: &mut Context) -> Result<(), ForgeError> {
     let google = google::verify_id_token(&req.id_token).await?;
 
     let remember = req.remember;
-    let mut user = User::fill_google_register(req, google);
+    let customer = Role::find_by_name(Role::CUSTOMER).await?;
+    let mut user = User::fill_google_register(req, google, &customer);
     // `before_create` revisa nickname, email, teléfono y que el Google no esté vinculado.
     user.create().await?;
     let auth = c.login(SessionUser::try_from(&user)?, remember).await?;
 
-    notify(&user, "user::google_register", |u| async move {
-        whatsapp::account::send_verify_phone(&u).await
-    });
-    History::record(c, user, None, Create, Some("User register with Google")).await;
+    notify(&user, "user::google_register", |u| async move { whatsapp::account::send_verify_phone(&u).await });
+    History::record::<SessionUser>(c, user, None, Create, Some("User register with Google")).await;
 
     c.response_created(&*auth.user)
 }
@@ -499,6 +488,7 @@ pub async fn link_google(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<GoogleLinkValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
     if user.google_sub.is_some() {
@@ -513,7 +503,7 @@ pub async fn link_google(c: &mut Context) -> Result<(), ForgeError> {
     session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
     let old = json!({ "google_linked": false });
-    History::record(c, user.clone(), Some(old), Update, Some("User link Google")).await;
+    History::record::<SessionUser>(c, user.clone(), Some(old), Update, Some("User link Google")).await;
 
     c.response_ok(&SessionUser::try_from(&user)?)
 }
@@ -526,6 +516,7 @@ pub async fn unlink_google(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<PasswordValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
 
@@ -534,7 +525,7 @@ pub async fn unlink_google(c: &mut Context) -> Result<(), ForgeError> {
         session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
         let old = json!({ "google_linked": true });
-        History::record(c, user.clone(), Some(old), Update, Some("User unlink Google")).await;
+        History::record::<SessionUser>(c, user.clone(), Some(old), Update, Some("User unlink Google")).await;
     }
 
     c.response_ok(&SessionUser::try_from(&user)?)
@@ -556,6 +547,7 @@ pub async fn change_email(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<ChangeEmailValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
     if req.email == user.email {
@@ -582,8 +574,7 @@ pub async fn confirm_email_change(c: &mut Context) -> Result<(), ForgeError> {
     let mut user = User::get_by_id(token.user_id).await?;
 
     // Si después pidió otro email (o deshizo el cambio), este enlace ya no sirve.
-    let Some(new_email) = token.data_field("email").filter(|e| user.pending_email.as_deref() == Some(*e))
-    else {
+    let Some(new_email) = token.data_field("email").filter(|e| user.pending_email.as_deref() == Some(*e)) else {
         return Err(ForgeError::gone().message("Email change cancelled, request a new confirmation link"));
     };
     let new_email = new_email.to_string();
@@ -609,7 +600,9 @@ pub async fn confirm_email_change(c: &mut Context) -> Result<(), ForgeError> {
             if let Err(e) = mailer::account::send_email_changed(&notify_user, &old_email).await {
                 log::error(
                     "Failed to send email changed notice",
-                    Some(json!({ "fn": "user::confirm_email_change", "user_id": notify_user.id, "error": e.to_string() })),
+                    Some(
+                        json!({ "fn": "user::confirm_email_change", "user_id": notify_user.id, "error": e.to_string() }),
+                    ),
                 );
             }
         });
@@ -660,6 +653,7 @@ pub async fn change_phone(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<ChangePhoneValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
     if req.phone == user.phone {
@@ -686,10 +680,10 @@ pub async fn confirm_phone_change(c: &mut Context) -> Result<(), ForgeError> {
 
     let token = Token::consume_code(auth.user_id, TokenType::ChangePhone, &req.code).await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     // Si después pidió otro teléfono (o deshizo el cambio), este código ya no sirve.
-    let Some(new_phone) = token.data_field("phone").filter(|p| user.pending_phone.as_deref() == Some(*p))
-    else {
+    let Some(new_phone) = token.data_field("phone").filter(|p| user.pending_phone.as_deref() == Some(*p)) else {
         return Err(ForgeError::gone().message("Phone change cancelled, request a new verification code"));
     };
     let new_phone = new_phone.to_string();
@@ -715,7 +709,9 @@ pub async fn confirm_phone_change(c: &mut Context) -> Result<(), ForgeError> {
             if let Err(e) = whatsapp::account::send_phone_changed_notice(&notify_user, &old_phone).await {
                 log::error(
                     "Failed to send phone changed notice",
-                    Some(json!({ "fn": "user::confirm_phone_change", "user_id": notify_user.id, "error": e.to_string() })),
+                    Some(
+                        json!({ "fn": "user::confirm_phone_change", "user_id": notify_user.id, "error": e.to_string() }),
+                    ),
                 );
             }
         });
@@ -771,14 +767,14 @@ pub async fn setup_totp(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<PasswordValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
     // Un secreto nuevo invalida el de la app actual: si es el método del login,
     // el usuario quedaría sin poder usarlo hasta confirmar el nuevo.
     if user.two_factor == Some(TwoFactorMethod::Totp) {
-        return Err(ForgeError::conflict().message(
-            "Your authenticator app is your two-factor method, change it before setting up a new one",
-        ));
+        return Err(ForgeError::conflict()
+            .message("Your authenticator app is your two-factor method, change it before setting up a new one"));
     }
 
     totp::generate_secret(&mut user)?;
@@ -805,6 +801,7 @@ pub async fn confirm_totp(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<CodeValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     if user.totp_confirmed_at.is_some() {
         return Err(ForgeError::conflict().message("Your authenticator app is already set up"));
@@ -815,7 +812,7 @@ pub async fn confirm_totp(c: &mut Context) -> Result<(), ForgeError> {
     session()?.refresh_user(SessionUser::try_from(&user)?).await?;
 
     let old = json!({ "totp_confirmed_at": null });
-    History::record(c, user.clone(), Some(old), Update, Some("User set up authenticator app")).await;
+    History::record::<SessionUser>(c, user.clone(), Some(old), Update, Some("User set up authenticator app")).await;
 
     c.response_ok(&SessionUser::try_from(&user)?)
 }
@@ -882,11 +879,13 @@ pub async fn change_password(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<ChangePasswordValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.current_password.clone()).await?;
     if req.password == req.current_password {
-        return Err(ForgeError::unprocessable_entity()
-            .message("The new password must be different from the current one"));
+        return Err(
+            ForgeError::unprocessable_entity().message("The new password must be different from the current one")
+        );
     }
 
     user.password = req.password;
@@ -895,10 +894,8 @@ pub async fn change_password(c: &mut Context) -> Result<(), ForgeError> {
     user.update_fields(doc! { "password": hash }).await?;
     session()?.invalidate_user_except(auth.user_id, &auth.session_id).await?;
 
-    notify(&user, "user::change_password", |u| async move {
-        mailer::account::send_password_changed(&u).await
-    });
-    History::record(c, user, None, Update, Some("User change password")).await;
+    notify(&user, "user::change_password", |u| async move { mailer::account::send_password_changed(&u).await });
+    History::record::<SessionUser>(c, user, None, Update, Some("User change password")).await;
 
     c.response_no_content()
 }
@@ -1007,9 +1004,7 @@ async fn set_new_password(user: &mut User, password: String, verified_field: &st
     session()?.invalidate_user(user_id).await?;
     Throttle::clear(&password_account_key(&user_id.to_hex())).await;
 
-    notify(user, "user::set_new_password", |u| async move {
-        mailer::account::send_password_changed(&u).await
-    });
+    notify(user, "user::set_new_password", |u| async move { mailer::account::send_password_changed(&u).await });
     Ok(())
 }
 
@@ -1026,6 +1021,7 @@ const RESEND_WINDOW: Duration = Duration::from_secs(15 * 60);
 pub async fn resend_verify_email(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
     if user.email_verified_at.is_some() {
         return Err(ForgeError::conflict().message("Your email address is already verified"));
     }
@@ -1043,6 +1039,7 @@ pub async fn resend_verify_email(c: &mut Context) -> Result<(), ForgeError> {
 pub async fn resend_verify_phone(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
     if user.phone_verified_at.is_some() {
         return Err(ForgeError::conflict().message("Your phone number is already verified"));
     }
@@ -1064,6 +1061,7 @@ pub async fn resend_verify_phone(c: &mut Context) -> Result<(), ForgeError> {
 pub async fn cancel_email_change(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     if user.pending_email.is_some() {
         user.update_fields(doc! { "pending_email": null }).await?;
@@ -1077,6 +1075,7 @@ pub async fn cancel_email_change(c: &mut Context) -> Result<(), ForgeError> {
 pub async fn cancel_phone_change(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     if user.pending_phone.is_some() {
         user.update_fields(doc! { "pending_phone": null }).await?;
@@ -1098,6 +1097,7 @@ pub async fn delete_account(c: &mut Context) -> Result<(), ForgeError> {
     let auth = c.auth::<SessionUser>().await?;
     let req = c.get_body::<PasswordValidator>().await?;
     let mut user = User::get_by_id(auth.user_id).await?;
+    profile_policy(c, &user)?;
 
     check_session_password(c.ip(), &user, req.password).await?;
 
@@ -1163,8 +1163,7 @@ async fn check_session_password(ip: Option<IpAddr>, user: &User, password: Strin
 }
 
 fn id_of(user: &User) -> Result<ObjectId, ForgeError> {
-    user.id
-        .ok_or_else(|| ForgeError::internal().message("User without id"))
+    user.id.ok_or_else(|| ForgeError::internal().message("User without id"))
 }
 
 /// Envía un aviso en segundo plano: no demora la respuesta y si falla solo se
@@ -1185,4 +1184,3 @@ where
         }
     });
 }
-

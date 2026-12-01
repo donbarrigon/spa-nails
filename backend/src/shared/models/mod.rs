@@ -1,0 +1,15 @@
+pub mod appointment;
+pub mod bill;
+pub mod closure;
+pub mod config;
+pub mod credit;
+pub mod discount_code;
+pub mod extra;
+pub mod permision;
+pub mod promotion;
+pub mod role;
+pub mod service;
+pub mod throttle;
+pub mod time_off;
+pub mod token;
+pub mod user;

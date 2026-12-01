@@ -2,6 +2,7 @@
 name = "spa-nails"
 version = "0.1.0"
 edition.workspace = true
+default-run = "spa-nails"
 
 [dependencies]
 ironforge = { version = "0.1.2", path = "/media/don-barrigon/steam-ssd/projects/ironforge/core" }
@@ -72,3 +73,8 @@ askama = "0.15.6"
 
 [dependencies.mongodb]
 version = "3.8.2"
+
+# Migraciones y seeds: `cargo run --bin migrate -- <comando>` (blacksmith usa ese nombre).
+[[bin]]
+name = "migrate"
+path = "src/bin/database/main.rs"

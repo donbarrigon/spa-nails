@@ -1,0 +1,96 @@
+/* Dashboard del catálogo: lista ordenable, editor por paneles y secciones. */
+
+.dashboard-page {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: calc(880px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 8px var(--gutter) 48px;
+}
+.dashboard-empty { padding: 24px 0; text-align: center; }
+
+.dashboard-new { display: grid; gap: 8px; padding: 20px; }
+.dashboard-new__templates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* Filas de servicios y de extras */
+.service-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.service-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; }
+.service-row__order { display: grid; }
+.service-row__order .icon-button { width: 36px; height: 32px; border-radius: 8px; }
+.service-row__main { flex: 1; display: grid; min-width: 0; padding: 4px; color: inherit; text-decoration: none; }
+.service-row__main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.service-row[aria-busy="true"] { opacity: 0.6; }
+@media (max-width: 599px) {
+  .service-row .status-chip { display: none; }
+}
+
+/* Editor */
+.service-editor { display: grid; gap: 16px; }
+.service-editor__status { display: flex; gap: 8px; }
+.service-editor__panel { display: grid; gap: 14px; padding: 20px; }
+.service-editor__sections { display: grid; gap: 12px; }
+#sections { display: grid; gap: 12px; }
+.service-editor__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.service-editor__buttons .app-button { flex: 1 1 200px; }
+
+.dash-row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.dash-field { display: grid; gap: 6px; min-width: 0; }
+.dash-field__label { font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+.dash-field__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface-container-low);
+}
+.dash-field__input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+textarea.dash-field__input { resize: vertical; line-height: 1.5; }
+.dash-field__error { color: var(--error); font-size: 13px; }
+.dash-field--invalid .dash-field__input { border-color: var(--error); }
+
+.dash-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.dash-check input { width: 18px; height: 18px; accent-color: var(--primary); }
+.dash-checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+.background-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.background-picker__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--card-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.background-picker__option:has(input:checked) { border-color: var(--card-ink); }
+.background-picker__option input { accent-color: var(--card-ink); }
+
+.extra-rows { display: grid; gap: 8px; }
+.extra-row {
+  display: grid;
+  gap: 8px 12px;
+  align-items: end;
+  grid-template-columns: minmax(160px, 1fr) 120px 100px auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-container-low);
+}
+.extra-row__name { align-self: center; }
+.extra-row .dash-field__error { grid-column: 1 / -1; }
+@media (max-width: 599px) {
+  .extra-row { grid-template-columns: 1fr 1fr; }
+  .extra-row__name { grid-column: 1 / -1; }
+}
+
+.section-editor { display: grid; gap: 12px; margin: 0; padding: 12px 20px 20px; min-width: 0; }
+.section-editor__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0; float: left; }
+.section-editor__actions { display: flex; }
+.section-editor__actions .icon-button { width: 40px; height: 40px; }
+.section-editor--invalid { border-color: var(--error); }
+.section-adder { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.section-adder .dash-field { flex: 1 1 220px; }

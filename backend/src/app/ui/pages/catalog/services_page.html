@@ -1,0 +1,47 @@
+{#- Catálogo público: búsqueda en la barra de arriba y chips de categoría.
+    Todo es un formulario GET, así que funciona sin JS. -#}
+{%- extends "shell/app_shell.html" -%}
+{%- import "components/icon.html" as icon -%}
+{%- import "components/service_card.html" as service_card -%}
+{%- block styles %}
+  <link rel="stylesheet" href="/resources/css/catalog.css">
+{%- endblock %}
+{%- block main %}
+<header class="app-top-bar catalog-top-bar">
+  <button type="button" class="icon-button app-top-bar__menu" data-drawer-open aria-label="Menú" aria-controls="app-drawer" aria-expanded="false">
+    {%- call icon::icon("menu") -%}{% endcall %}
+  </button>
+  <form class="catalog-search" action="/services" method="get" role="search">
+    {%- call icon::icon("search") -%}{% endcall %}
+    <input class="catalog-search__input" type="search" name="q" value="{{ q }}" placeholder="Buscar servicios" aria-label="Buscar servicios" maxlength="60">
+    {%- if !category.is_empty() %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  </form>
+</header>
+<main class="catalog-page">
+  {%- if !categories.is_empty() %}
+  <nav class="catalog-chips" aria-label="Categorías">
+    <a class="catalog-chip" href="/services{% if !q.is_empty() %}?q={{ q|urlencode }}{% endif %}"{% if category.is_empty() %} aria-current="true"{% endif %}>Todos</a>
+    {%- for item in categories %}
+    <a class="catalog-chip" href="/services?category={{ item|urlencode }}{% if !q.is_empty() %}&amp;q={{ q|urlencode }}{% endif %}"{% if *item == category %} aria-current="true"{% endif %}>{{ item }}</a>
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+
+  {%- if cards.is_empty() %}
+  <div class="catalog-empty">
+    {%- if q.is_empty() && category.is_empty() %}
+    <p class="text-title-medium">Pronto vas a ver nuestros servicios aquí</p>
+    {%- else %}
+    <p class="text-title-medium">No encontramos servicios con esa búsqueda</p>
+    <a class="app-button app-button--text app-button--inline" href="/services"><span>Ver todos</span></a>
+    {%- endif %}
+  </div>
+  {%- else %}
+  <div class="catalog-grid">
+    {%- for card in cards %}
+    {% call service_card::service_card(card, format!("/services/{}", card.id)) %}{% endcall %}
+    {%- endfor %}
+  </div>
+  {%- endif %}
+</main>
+{%- endblock %}

@@ -1,7 +1,8 @@
-use ironforge::handler::resources;
 use ironforge::middleware::{rate_limit_group, rate_limit_ip};
 use ironforge::server::Router;
+use ironforge::storage::{resource_controller, storage_controller};
 
+use crate::app::handlers::catalog::controllers::{catalog, catalog_page, dashboard_page, extras, services};
 use crate::app::handlers::home::controllers::home;
 use crate::app::handlers::users::controllers::{auth, auth_page, profile, profile_page};
 
@@ -20,9 +21,43 @@ pub fn app_routes() -> Router {
             r.get("/personal", profile_page::personal);
             r.get("/preferences", profile_page::preferences);
         });
-        r.get("/resources/*", resources::serve);
+        r.get("/services", catalog_page::services_page);
+        r.get("/services/{id}", catalog_page::service_page);
+        r.prefix("/dashboard/catalog", |r| {
+            r.get("/", dashboard_page::catalog_page);
+            r.get("/extras", dashboard_page::extras_page);
+            r.get("/services/new", dashboard_page::new_service_page);
+            r.get("/services/{id}", dashboard_page::edit_service_page);
+            r.get("/services/{id}/preview", dashboard_page::preview_service_page);
+        });
+        r.get("/resources/*", resource_controller::serve);
+        // Archivos subidos (fotos de perfil...): public/storage.
+        r.get("/storage/*", storage_controller::serve);
 
         r.prefix("/api", |r| {
+            // Catálogo público.
+            r.group("/catalog", rate_limit_group(60, 60, "catalog"), |r| {
+                r.get("/services", catalog::index);
+                r.get("/services/{id}", catalog::show);
+            });
+
+            // Dashboard del catálogo; cada controller exige su permiso.
+            r.group("/admin/catalog", rate_limit_group(60, 60, "admin"), |r| {
+                r.get("/templates", services::templates);
+                r.get("/services", services::index);
+                r.post("/services", services::store);
+                r.put("/services/order", services::order);
+                r.get("/services/{id}", services::show);
+                r.put("/services/{id}", services::update);
+                r.delete("/services/{id}", services::destroy);
+                r.post("/services/{id}/publish", services::publish);
+                r.post("/services/{id}/unpublish", services::unpublish);
+                r.get("/extras", extras::index);
+                r.post("/extras", extras::store);
+                r.put("/extras/{id}", extras::update);
+                r.delete("/extras/{id}", extras::destroy);
+            });
+
             // Rutas que hashean o verifican contraseñas con argon2 (caras en CPU/RAM).
             r.group("/users/auth", rate_limit_ip(4, 60), |r| {
                 r.post("/register", auth::register);
@@ -45,6 +80,10 @@ pub fn app_routes() -> Router {
             r.group("/users/profile", rate_limit_group(30, 60, "users"), |r| {
                 r.put("/", profile::update);
                 r.put("/preferences", profile::update_preferences);
+                r.put("/avatar", profile::update_avatar);
+                r.delete("/avatar", profile::delete_avatar);
+                r.put("/banner", profile::update_banner);
+                r.delete("/banner", profile::delete_banner);
             });
             r.group("/users/auth", rate_limit_group(30, 60, "users"), |r| {
                 r.post("/login/two-factor", auth::login_two_factor);

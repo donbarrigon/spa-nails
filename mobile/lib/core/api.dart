@@ -23,3 +23,16 @@ ApiClient createApiClient() {
     headers: const {'accept-language': 'es'},
   );
 }
+
+/// URL completa de un archivo del backend (`/storage/...`); `null` si [path] está vacío.
+String? backendUrl(String path) => path.isEmpty ? null : Uri.parse(AppConfig.apiUrl).resolve(path).toString();
+
+/// En desarrollo, `Image.network` y demás `HttpClient` de la app también
+/// aceptan el certificado autofirmado del backend.
+class DevHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final host = Uri.parse(AppConfig.apiUrl).host;
+    return super.createHttpClient(context)..badCertificateCallback = (_, h, _) => h == host;
+  }
+}

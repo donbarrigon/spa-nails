@@ -1,0 +1,120 @@
+{#- Editor de un servicio: campos fijos, tarjeta, extras y secciones. Guardar
+    cambia el borrador; los clientes ven lo publicado hasta que se publique. -#}
+{%- extends "pages/dashboard/dashboard_layout.html" -%}
+{%- import "components/icon.html" as icon -%}
+{%- import "components/app_text_field.html" as app_text_field -%}
+{%- import "components/app_button.html" as app_button -%}
+{%- import "components/status_chip.html" as status_chip -%}
+{%- import "components/message_banner.html" as message_banner -%}
+{%- import "pages/dashboard/section_editor.html" as section_editor -%}
+{%- block back %}
+<a class="icon-button" href="/dashboard/catalog" aria-label="Volver al catálogo">{% call icon::icon("arrow_back") %}{% endcall %}</a>
+{%- endblock %}
+{%- block actions %}
+{%- if !editor.id.is_empty() %}
+<a class="app-button app-button--text app-button--inline" href="/dashboard/catalog/services/{{ editor.id }}/preview" target="_blank" rel="noopener">{% call icon::icon("visibility") %}{% endcall %}<span>Vista previa</span></a>
+{%- endif %}
+{%- endblock %}
+{%- block content %}
+<form id="service-form" class="service-editor" data-id="{{ editor.id }}" novalidate>
+  {%- if !editor.id.is_empty() %}
+  <div class="service-editor__status">
+    {%- if !editor.published %}
+    {% call status_chip::status_chip("Sin publicar", "neutral") %}{% endcall %}
+    {%- else if editor.has_unpublished_changes %}
+    {% call status_chip::status_chip("Cambios sin publicar", "warning") %}{% endcall %}
+    {%- else %}
+    {% call status_chip::status_chip("Publicado", "success") %}{% endcall %}
+    {%- endif %}
+  </div>
+  {%- endif %}
+
+  <section class="card service-editor__panel">
+    <h2 class="text-title-medium">Datos del servicio</h2>
+    {% call app_text_field::app_text_field("name", "Nombre", value=editor.name, maxlength=60) %}{% endcall %}
+    {% call app_text_field::app_text_field("short_description", "Descripción corta", value=editor.short_description, maxlength=160, helper="Se ve en la tarjeta del catálogo") %}{% endcall %}
+    <div class="dash-row">
+      {% call app_text_field::app_text_field("price", "Precio (pesos)", value=editor.price, kind="number", inputmode="numeric") %}{% endcall %}
+      {% call app_text_field::app_text_field("duration_min", "Duración (minutos)", value=editor.duration_min, kind="number", inputmode="numeric") %}{% endcall %}
+    </div>
+    {% call app_text_field::app_text_field("category", "Categoría", value=editor.category, maxlength=40, helper="Ej. Manos, Pies, Acrílicas", list="categories") %}{% endcall %}
+    <datalist id="categories">{% for category in editor.categories %}<option value="{{ category }}">{% endfor %}</datalist>
+  </section>
+
+  <section class="card service-editor__panel">
+    <h2 class="text-title-medium">Tarjeta del catálogo</h2>
+    <div class="dash-field"><span class="dash-field__label">Fondo</span>
+      <div class="background-picker">
+        {%- for (_, key, label) in editor.backgrounds %}
+        <label class="background-picker__option service-card--{{ key }}"><input type="radio" name="background" value="{{ key }}"{% if *key == editor.background %} checked{% endif %}><span>{{ label }}</span></label>
+        {%- endfor %}
+      </div>
+    </div>
+    <label class="dash-field"><span class="dash-field__label">Insignia</span>
+      <select class="dash-field__input" name="badge">
+        <option value=""{% if editor.badge.is_empty() %} selected{% endif %}>Sin insignia</option>
+        <option value="new"{% if editor.badge == "new" %} selected{% endif %}>Nuevo</option>
+        <option value="popular"{% if editor.badge == "popular" %} selected{% endif %}>Popular</option>
+      </select>
+    </label>
+    <label class="dash-check"><input type="checkbox" name="featured"{% if editor.featured %} checked{% endif %}><span>Destacado (tarjeta más grande)</span></label>
+    <label class="dash-check"><input type="checkbox" name="active"{% if editor.active %} checked{% endif %}><span>Visible en el catálogo</span></label>
+  </section>
+
+  <section class="card service-editor__panel">
+    <h2 class="text-title-medium">Extras</h2>
+    {%- if editor.extras.is_empty() %}
+    <p class="text-body-small text-variant">No hay extras en el catálogo. <a href="/dashboard/catalog/extras">Crear extras</a></p>
+    {%- else %}
+    <p class="text-body-small text-variant">Marca los que ofrece este servicio. El precio y la duración son los de este servicio.</p>
+    <div class="extra-rows">
+      {%- for extra in editor.extras %}
+      <div class="extra-row" data-extra-id="{{ extra.id }}">
+        <label class="dash-check extra-row__name"><input type="checkbox" data-extra="included"{% if extra.included %} checked{% endif %}><span>{{ extra.name }}{% if extra.disabled_in_catalog %} <small class="text-variant">(inactivo en el catálogo)</small>{% endif %}</span></label>
+        <label class="dash-field extra-row__number"><span class="dash-field__label">Precio</span><input class="dash-field__input" type="number" min="0" data-extra="price" value="{{ extra.price }}"></label>
+        <label class="dash-field extra-row__number"><span class="dash-field__label">Minutos</span><input class="dash-field__input" type="number" min="0" data-extra="duration_min" value="{{ extra.duration_min }}"></label>
+        <label class="dash-check"><input type="checkbox" data-extra="active"{% if extra.active %} checked{% endif %}><span>Activo</span></label>
+        <small class="dash-field__error" data-error="extra" hidden></small>
+      </div>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    <small class="dash-field__error" data-error="extras" hidden></small>
+  </section>
+
+  <section class="service-editor__sections">
+    <h2 class="text-title-medium">Secciones del detalle</h2>
+    <div id="sections">
+      {%- for s in editor.sections %}
+      {% call section_editor::section_editor(s, editor.services) %}{% endcall %}
+      {%- endfor %}
+    </div>
+    <small class="dash-field__error" data-error="sections" hidden></small>
+    <div class="section-adder">
+      <label class="dash-field"><span class="dash-field__label">Agregar sección</span>
+        <select class="dash-field__input" id="section-kind">
+          {%- for s in editor.blank_sections %}<option value="{{ s.kind }}">{{ s.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="app-button app-button--outlined app-button--inline" id="add-section">{% call icon::icon("add") %}{% endcall %}<span>Agregar</span></button>
+    </div>
+    {%- for s in editor.blank_sections %}
+    <template id="section-blank-{{ s.kind }}">{% call section_editor::section_editor(s, editor.services) %}{% endcall %}</template>
+    {%- endfor %}
+  </section>
+
+  {% call message_banner::message_banner(id="service-error") %}{% endcall %}
+  <div class="service-editor__buttons">
+    {% call app_button::app_button("Guardar borrador", icon="check") %}{% endcall %}
+    {%- if can_publish && !editor.id.is_empty() %}
+    {% call app_button::app_button("Publicar", variant="outlined", kind="button", action="publish") %}{% endcall %}
+    {%- if editor.published %}
+    {% call app_button::app_button("Quitar del catálogo", variant="text", kind="button", action="unpublish") %}{% endcall %}
+    {%- endif %}
+    {%- endif %}
+    {%- if !editor.id.is_empty() %}
+    {% call app_button::app_button("Eliminar servicio", variant="text", kind="button", icon="delete", action="delete") %}{% endcall %}
+    {%- endif %}
+  </div>
+</form>
+{%- endblock %}

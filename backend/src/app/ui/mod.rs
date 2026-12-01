@@ -8,11 +8,12 @@
 use askama::Template;
 use chrono::{DateTime as ChronoDateTime, FixedOffset, Utc};
 use hyper::header;
-use ironforge::{Context, ForgeError};
+use ironforge::{Authenticatable, Context, ForgeError};
 use mongodb::bson::DateTime;
 
-use crate::app::shared::models::user::{DocumentType, Theme, TwoFactorMethod};
-use crate::app::shared::resources::session_user::SessionUser;
+use crate::app::handlers::catalog::PERMISSION_MANAGE;
+use crate::shared::models::user::{DocumentType, Theme, TwoFactorMethod};
+use crate::shared::resources::session_user::SessionUser;
 
 /// Nombre del local, igual que `APP_NAME` de la app mobile.
 pub const APP_NAME: &str = "MR Nails";
@@ -24,9 +25,7 @@ const LOCAL_OFFSET_SECONDS: i32 = -5 * 3600;
 
 /// Responde la plantilla como `text/html`.
 pub fn render(c: &mut Context, page: &impl Template) -> Result<(), ForgeError> {
-    let html = page
-        .render()
-        .map_err(|e| ForgeError::internal().message("Failed to render page").caused_by(e))?;
+    let html = page.render().map_err(|e| ForgeError::internal().message("Failed to render page").caused_by(e))?;
     c.set_header(header::CONTENT_TYPE, "text/html; charset=utf-8")?;
     // El HTML lleva datos del usuario y el token CSRF: que no lo guarde ningún caché.
     c.set_header(header::CACHE_CONTROL, "no-store")?;
@@ -50,26 +49,30 @@ pub fn redirect(c: &mut Context, to: &str) -> Result<(), ForgeError> {
 pub enum Section {
     Home,
     Profile,
+    /// Catálogo público de servicios.
+    Services,
+    /// Dashboard del catálogo.
+    Catalog,
     /// Login y registro: sin menú.
     None,
 }
 
 /// Lo que necesita toda página: título, sesión, token CSRF y tema.
 pub struct Shell {
-    pub title: &'static str,
+    pub title: String,
     pub section: Section,
     pub user: Option<UserView>,
     pub csrf: String,
 }
 
 impl Shell {
-    pub fn new(c: &Context, title: &'static str, section: Section, user: Option<&SessionUser>) -> Result<Self, ForgeError> {
-        Ok(Self {
-            title,
-            section,
-            user: user.map(UserView::from),
-            csrf: ironforge::csrf(c)?,
-        })
+    pub fn new(
+        c: &Context,
+        title: impl Into<String>,
+        section: Section,
+        user: Option<&SessionUser>,
+    ) -> Result<Self, ForgeError> {
+        Ok(Self { title: title.into(), section, user: user.map(UserView::from), csrf: ironforge::csrf(c)? })
     }
 
     pub fn app_name(&self) -> &'static str {
@@ -102,6 +105,10 @@ pub struct UserView {
     pub name: String,
     pub first_name: String,
     pub initials: String,
+    /// URL de la foto (`/storage/...`); vacía si no tiene.
+    pub avatar_url: String,
+    /// URL de la imagen de fondo; vacía si no tiene.
+    pub banner_url: String,
     pub nickname: String,
     pub email: String,
     pub phone: String,
@@ -113,6 +120,8 @@ pub struct UserView {
     pub totp_confirmed: bool,
     pub google_linked: bool,
     pub roles: String,
+    /// Puede entrar al dashboard del catálogo.
+    pub can_manage_catalog: bool,
     pub created_at: String,
     /// `aaaa-mm-dd` para el `<input type="date">`; vacío si no tiene.
     pub birthdate_iso: String,
@@ -131,14 +140,13 @@ pub struct UserView {
 impl From<&SessionUser> for UserView {
     fn from(u: &SessionUser) -> Self {
         let birthdate = u.birthdate.map(utc_date);
-        let theme = u
-            .preferences
-            .get("theme")
-            .and_then(|t| serde_json::from_value::<Theme>(t.clone()).ok());
+        let theme = u.preferences.get("theme").and_then(|t| serde_json::from_value::<Theme>(t.clone()).ok());
         Self {
             name: u.name.clone(),
             first_name: u.name.split_whitespace().next().unwrap_or_default().to_string(),
             initials: initials(&u.name),
+            avatar_url: u.avatar.clone(),
+            banner_url: u.banner.clone(),
             nickname: u.nickname.clone(),
             email: u.email.clone(),
             phone: u.phone.clone(),
@@ -150,6 +158,7 @@ impl From<&SessionUser> for UserView {
             totp_confirmed: u.totp_confirmed_at.is_some(),
             google_linked: u.google_linked,
             roles: if u.roles.is_empty() { "Sin roles".into() } else { u.roles.join(", ") },
+            can_manage_catalog: u.has_permission(PERMISSION_MANAGE),
             created_at: local_date(u.created_at).format("%d/%m/%Y").to_string(),
             birthdate_iso: birthdate.map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default(),
             birthdate: birthdate.map_or_else(|| EMPTY.into(), |d| d.format("%d/%m/%Y").to_string()),
@@ -213,13 +222,31 @@ pub fn two_factor_label(method: TwoFactorMethod) -> &'static str {
 
 // === Helpers ====================================================
 
+/// Pesos colombianos sin decimales: 45000 → "$45.000".
+pub fn money(pesos: i64) -> String {
+    let digits = pesos.unsigned_abs().to_string();
+    let mut out = String::with_capacity(digits.len() + 4);
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(ch);
+    }
+    format!("{}${out}", if pesos < 0 { "-" } else { "" })
+}
+
+/// Minutos legibles: 45 → "45 min", 90 → "1 h 30 min", 120 → "2 h".
+pub fn duration(minutes: u32) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
+    }
+}
+
 /// Iniciales de las dos primeras palabras: "Ana María Pérez" → "AM".
 pub fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .take(2)
-        .filter_map(|w| w.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
+    name.split_whitespace().take(2).filter_map(|w| w.chars().next()).flat_map(char::to_uppercase).collect()
 }
 
 /// La primera palabra si es una sigla ("MR Nails" → "MR"); si no, las iniciales.
@@ -251,6 +278,18 @@ mod tests {
         assert_eq!(initials(""), "");
         assert_eq!(brand_initials("MR Nails"), "MR");
         assert_eq!(brand_initials("Spa Nails"), "SN");
+    }
+
+    #[test]
+    fn precios_y_duraciones() {
+        assert_eq!(money(0), "$0");
+        assert_eq!(money(950), "$950");
+        assert_eq!(money(45_000), "$45.000");
+        assert_eq!(money(1_250_000), "$1.250.000");
+        assert_eq!(money(-6_000), "-$6.000");
+        assert_eq!(duration(45), "45 min");
+        assert_eq!(duration(90), "1 h 30 min");
+        assert_eq!(duration(120), "2 h");
     }
 
     #[test]

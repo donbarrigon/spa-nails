@@ -4,8 +4,8 @@
 use askama::Template;
 use ironforge::{Context, ForgeError};
 
-use crate::app::shared::resources::session_user::SessionUser;
 use crate::app::ui::{DOCUMENT_TYPES, Section, Shell, redirect, render};
+use crate::shared::resources::session_user::SessionUser;
 
 /// Pantallas del perfil (`ProfileTab` en mobile).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -102,27 +102,35 @@ async fn shell(c: &mut Context, tab: ProfileTab) -> Result<Option<Shell>, ForgeE
 /// `GET /profile`
 pub async fn overview(c: &mut Context) -> Result<(), ForgeError> {
     let tab = ProfileTab::Overview;
-    let Some(shell) = shell(c, tab).await? else { return Ok(()) };
+    let Some(shell) = shell(c, tab).await? else {
+        return Ok(());
+    };
     render(c, &OverviewPage { shell, tab, tabs: TABS })
 }
 
 /// `GET /profile/account`
 pub async fn account(c: &mut Context) -> Result<(), ForgeError> {
     let tab = ProfileTab::Account;
-    let Some(shell) = shell(c, tab).await? else { return Ok(()) };
+    let Some(shell) = shell(c, tab).await? else {
+        return Ok(());
+    };
     render(c, &AccountPage { shell, tab, tabs: TABS })
 }
 
 /// `GET /profile/personal`
 pub async fn personal(c: &mut Context) -> Result<(), ForgeError> {
     let tab = ProfileTab::Personal;
-    let Some(shell) = shell(c, tab).await? else { return Ok(()) };
+    let Some(shell) = shell(c, tab).await? else {
+        return Ok(());
+    };
     render(c, &PersonalPage { shell, tab, tabs: TABS, document_types: &DOCUMENT_TYPES })
 }
 
 /// `GET /profile/preferences`
 pub async fn preferences(c: &mut Context) -> Result<(), ForgeError> {
     let tab = ProfileTab::Preferences;
-    let Some(shell) = shell(c, tab).await? else { return Ok(()) };
+    let Some(shell) = shell(c, tab).await? else {
+        return Ok(());
+    };
     render(c, &PreferencesPage { shell, tab, tabs: TABS })
 }

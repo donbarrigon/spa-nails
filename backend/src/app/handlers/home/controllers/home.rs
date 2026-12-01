@@ -1,8 +1,8 @@
 use askama::Template;
 use ironforge::{Context, ForgeError};
 
-use crate::app::shared::resources::session_user::SessionUser;
 use crate::app::ui::{Section, Shell, render};
+use crate::shared::resources::session_user::SessionUser;
 
 #[derive(Template)]
 #[template(path = "pages/home/home_page.html")]

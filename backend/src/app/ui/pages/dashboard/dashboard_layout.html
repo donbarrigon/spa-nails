@@ -1,0 +1,24 @@
+{#- Marco del dashboard: barra de arriba con volver opcional y el CSS y JS
+    del dashboard. -#}
+{%- extends "shell/app_shell.html" -%}
+{%- import "components/icon.html" as icon -%}
+{%- block styles %}
+  <link rel="stylesheet" href="/resources/css/dashboard.css">
+{%- endblock %}
+{%- block scripts %}
+  <script defer src="/resources/js/dashboard.js"></script>
+{%- endblock %}
+{%- block main %}
+<header class="app-top-bar">
+  {%- block back %}
+  <button type="button" class="icon-button app-top-bar__menu" data-drawer-open aria-label="Menú" aria-controls="app-drawer" aria-expanded="false">
+    {%- call icon::icon("menu") -%}{% endcall %}
+  </button>
+  {%- endblock %}
+  <h1 class="app-top-bar__title">{{ shell.title }}</h1>
+  {%- block actions %}{% endblock %}
+</header>
+<main class="dashboard-page">
+  {%- block content %}{% endblock %}
+</main>
+{%- endblock %}

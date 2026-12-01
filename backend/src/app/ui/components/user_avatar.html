@@ -1,4 +1,7 @@
-{#- UserAvatar: círculo con las iniciales. Cuando se puedan subir fotos, va la imagen. -#}
-{%- macro user_avatar(initials, size=56) -%}
-<span class="user-avatar" style="--avatar-size: {{ size }}px" aria-hidden="true">{{ initials }}</span>
+{#- UserAvatar: la foto en un círculo; sin foto (o si no carga), las iniciales. -#}
+{%- macro user_avatar(initials, size=56, image="") -%}
+<span class="user-avatar" style="--avatar-size: {{ size }}px" aria-hidden="true">
+  <span class="user-avatar__initials">{{ initials }}</span>
+  <img class="user-avatar__image" src="{{ image }}" alt=""{% if image.is_empty() %} hidden{% endif %}>
+</span>
 {%- endmacro -%}

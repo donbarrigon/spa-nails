@@ -3,7 +3,7 @@ use ironforge_macros::rules;
 use serde::{Deserialize, Serialize};
 
 use super::phone_codes::PHONE_CODES;
-use crate::app::shared::models::user::TwoFactorMethod;
+use crate::shared::models::user::TwoFactorMethod;
 
 #[derive(Serialize, Deserialize)]
 pub struct UserRegisterValidator {
@@ -473,10 +473,7 @@ impl Validator for GoogleLinkValidator {
 /// Quita espacios y separadores (`-`, `.`, `(`, `)`) y cambia el prefijo
 /// internacional `00` por `+`: `0057 300-123 4567` → `+573001234567`.
 fn normalize_phone(phone: &str) -> String {
-    let phone: String = phone
-        .chars()
-        .filter(|c| !c.is_whitespace() && !matches!(c, '-' | '.' | '(' | ')'))
-        .collect();
+    let phone: String = phone.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | '.' | '(' | ')')).collect();
     match phone.strip_prefix("00") {
         Some(rest) => format!("+{rest}"),
         None => phone,
@@ -503,11 +500,7 @@ impl UserRules for str {
     }
 
     fn email_or_phone(&self) -> bool {
-        if self.contains('@') {
-            self.re_email()
-        } else {
-            self.re_phone_code() && self.known_phone_code()
-        }
+        if self.contains('@') { self.re_email() } else { self.re_phone_code() && self.known_phone_code() }
     }
 
     fn empty_or_username(&self) -> bool {

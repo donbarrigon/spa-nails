@@ -52,6 +52,35 @@ Future<ApiResponse> fetch(
       ..headers['content-type'] = encode.mime
       ..bodyBytes = encode.encode(body);
   }
+  return _send(request, headers: headers, cookies: cookies, client: client);
+}
+
+/// Como [fetch], pero sube un archivo como `multipart/form-data` en el campo
+/// [field]. La respuesta se pide en [accept].
+Future<ApiResponse> upload(
+  String path, {
+  String method = 'PUT',
+  required String field,
+  required Uint8List bytes,
+  required String filename,
+  Encode accept = Encode.msgpack,
+  Map<String, String> headers = const {},
+  Map<String, String> cookies = const {},
+  Uri? baseUrl,
+  http.Client? client,
+}) {
+  final request = http.MultipartRequest(method, (baseUrl ?? Uri.base).resolve(path))
+    ..headers['accept'] = accept.mime
+    ..files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename));
+  return _send(request, headers: headers, cookies: cookies, client: client);
+}
+
+Future<ApiResponse> _send(
+  http.BaseRequest request, {
+  required Map<String, String> headers,
+  required Map<String, String> cookies,
+  http.Client? client,
+}) async {
   if (cookies.isNotEmpty) {
     request.headers['cookie'] = cookies.entries.map((c) => '${c.key}=${c.value}').join('; ');
   }

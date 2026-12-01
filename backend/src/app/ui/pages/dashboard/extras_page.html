@@ -1,0 +1,52 @@
+{#- Extras del catálogo. El formulario de arriba crea uno nuevo o edita el
+    que se elija en la lista. El precio y la duración son sugeridos: cada
+    servicio pone los suyos. -#}
+{%- extends "pages/dashboard/dashboard_layout.html" -%}
+{%- import "components/icon.html" as icon -%}
+{%- import "components/app_text_field.html" as app_text_field -%}
+{%- import "components/app_button.html" as app_button -%}
+{%- import "components/status_chip.html" as status_chip -%}
+{%- import "components/message_banner.html" as message_banner -%}
+{%- block back %}
+<a class="icon-button" href="/dashboard/catalog" aria-label="Volver al catálogo">{% call icon::icon("arrow_back") %}{% endcall %}</a>
+{%- endblock %}
+{%- block content %}
+<form id="extra-form" class="card service-editor__panel" data-id="" novalidate>
+  <h2 class="text-title-medium" id="extra-form-title">Nuevo extra</h2>
+  {% call app_text_field::app_text_field("name", "Nombre", maxlength=60) %}{% endcall %}
+  {% call app_text_field::app_text_field("description", "Descripción", maxlength=300, hint="Opcional") %}{% endcall %}
+  {% call app_text_field::app_text_field("category", "Categoría", maxlength=40, helper="Ej. Decoración, Tratamiento") %}{% endcall %}
+  <div class="dash-row">
+    {% call app_text_field::app_text_field("suggested_price", "Precio sugerido (pesos)", kind="number", inputmode="numeric") %}{% endcall %}
+    {% call app_text_field::app_text_field("suggested_duration_min", "Minutos sugeridos", kind="number", inputmode="numeric") %}{% endcall %}
+  </div>
+  <label class="dash-check"><input type="checkbox" name="active" checked><span>Activo</span></label>
+  {% call message_banner::message_banner(id="extra-error") %}{% endcall %}
+  <div class="service-editor__buttons">
+    {% call app_button::app_button("Guardar extra", icon="check") %}{% endcall %}
+    {% call app_button::app_button("Cancelar edición", variant="text", kind="button", action="cancel-extra") %}{% endcall %}
+  </div>
+</form>
+
+{%- if extras.is_empty() %}
+<p class="dashboard-empty text-body-large text-variant">Todavía no hay extras.</p>
+{%- else %}
+<ul class="service-rows">
+  {%- for extra in extras %}
+  <li class="card service-row" data-id="{{ extra.id }}" data-name="{{ extra.name }}" data-description="{{ extra.description }}" data-category="{{ extra.category }}" data-price="{{ extra.suggested_price }}" data-duration="{{ extra.suggested_duration_min }}" data-active="{{ extra.active }}">
+    <div class="service-row__main">
+      <span class="text-title-medium">{{ extra.name }}</span>
+      <span class="text-body-small text-variant">{{ extra.category }} · {{ extra.price }} · {{ extra.duration }}</span>
+    </div>
+    {%- if extra.active %}
+    {% call status_chip::status_chip("Activo", "success") %}{% endcall %}
+    {%- else %}
+    {% call status_chip::status_chip("Inactivo", "neutral") %}{% endcall %}
+    {%- endif %}
+    <button type="button" class="icon-button" data-extra-action="edit" aria-label="Editar {{ extra.name }}">{% call icon::icon("edit") %}{% endcall %}</button>
+    <button type="button" class="icon-button" data-extra-action="delete" aria-label="Eliminar {{ extra.name }}">{% call icon::icon("delete") %}{% endcall %}</button>
+  </li>
+  {%- endfor %}
+</ul>
+{%- endif %}
+{%- endblock %}

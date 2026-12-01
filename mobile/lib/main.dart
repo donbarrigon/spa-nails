@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:client/client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +17,7 @@ import 'features/auth/session/session_bloc.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.ensureLoaded();
+  if (AppConfig.allowBadCertificates) HttpOverrides.global = DevHttpOverrides();
   _registerFontLicenses();
 
   final api = createApiClient();

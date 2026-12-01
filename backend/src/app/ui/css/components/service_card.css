@@ -1,0 +1,52 @@
+/* ServiceCard: tarjeta del catálogo. Misma estructura para todas; el fondo
+   sale de la paleta (service-card--rose, --nude...). */
+
+.service-card--rose { --card-bg: #ffd9e8; --card-ink: #5e0b3a; }
+.service-card--nude { --card-bg: #f3dfd2; --card-ink: #4a2a1c; }
+.service-card--lilac { --card-bg: #e7dcf7; --card-ink: #34205a; }
+.service-card--mint { --card-bg: #d4f0e4; --card-ink: #14432f; }
+.service-card--gold { --card-bg: #f6e6b8; --card-ink: #4a3600; }
+
+.service-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--card-radius);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.service-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); }
+
+.service-card__media {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 96px;
+  padding: 12px;
+  background: var(--card-bg) center / cover no-repeat;
+  color: var(--card-ink);
+}
+.service-card--featured .service-card__media { min-height: 160px; }
+.service-card__category { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
+.service-card__badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card-ink, var(--primary));
+  color: var(--card-bg, var(--on-primary));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.service-card__body { display: grid; align-content: start; gap: 6px; padding: 14px 16px 16px; }
+.service-card__name { font-family: var(--font-display); font-size: 20px; font-weight: 500; line-height: 1.25; }
+.service-card--featured .service-card__name { font-size: 24px; }
+.service-card__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.service-card__price { font-size: 18px; font-weight: 700; color: var(--primary); }
+.service-card__duration { display: inline-flex; align-items: center; gap: 4px; }
+.service-card__duration .icon { width: 18px; height: 18px; }

@@ -1,7 +1,8 @@
 {#- AppTextField: campo relleno con etiqueta, ayuda y error. `name` es el nombre
-    del campo en la API: el JS pone ahí los errores que vuelven del backend. -#}
+    del campo en la API: el JS pone ahí los errores que vuelven del backend.
+    `list` es el id de un `<datalist>` con sugerencias. -#}
 {%- import "components/icon.html" as icon -%}
-{%- macro app_text_field(name, label, value="", kind="text", hint="", helper="", error="", autocomplete="", inputmode="", maxlength=0, password=false, autofocus=false, disabled=false) -%}
+{%- macro app_text_field(name, label, value="", kind="text", hint="", helper="", error="", autocomplete="", inputmode="", maxlength=0, password=false, autofocus=false, disabled=false, list="") -%}
 <div class="app-text-field{% if kind == "date" %} app-text-field--date{% endif %}{% if !error.is_empty() %} app-text-field--invalid{% endif %}" data-field="{{ name }}">
   <div class="app-text-field__box">
     <input class="app-text-field__input" id="field-{{ name }}" name="{{ name }}"
@@ -11,6 +12,7 @@
       {%- if !autocomplete.is_empty() %} autocomplete="{{ autocomplete }}"{% endif %}
       {%- if !inputmode.is_empty() %} inputmode="{{ inputmode }}"{% endif %}
       {%- if maxlength > 0 %} maxlength="{{ maxlength }}"{% endif %}
+      {%- if !list.is_empty() %} list="{{ list }}"{% endif %}
       {%- if password %} autocapitalize="none" spellcheck="false"{% endif %}
       {%- if autofocus %} autofocus{% endif %}
       {%- if disabled %} disabled{% endif %}

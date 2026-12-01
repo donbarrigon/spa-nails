@@ -1,3 +1,3 @@
+pub mod catalog;
 pub mod home;
-pub mod middlewares;
 pub mod users;

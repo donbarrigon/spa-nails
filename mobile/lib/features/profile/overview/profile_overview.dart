@@ -4,10 +4,10 @@ import 'package:shared/shared.dart';
 import '../../../components/app_button.dart';
 import '../../../components/info_panel.dart';
 import '../../../components/page_body.dart';
-import '../../../components/user_avatar.dart';
 import '../../../core/format.dart';
 import '../profile_page.dart';
 import '../widgets/account_labels.dart';
+import 'profile_header.dart';
 
 /// Pantalla principal del perfil: los datos del usuario por grupos. "Editar"
 /// lleva a la pantalla del grupo, igual que la barra inferior o el panel lateral.
@@ -31,7 +31,7 @@ class ProfileOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageBody(
         children: [
-          _Header(user: user),
+          ProfileHeader(user: user),
           InfoPanel(
             title: ProfileTab.account.title,
             icon: ProfileTab.account.icon,
@@ -72,43 +72,4 @@ class ProfileOverview extends StatelessWidget {
           ),
         ],
       );
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.user});
-
-  final SessionUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        spacing: 16,
-        children: [
-          UserAvatar(name: user.name, size: 72),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(user.name, style: text.headlineSmall),
-                Text(
-                  '@${user.nickname}',
-                  style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                Text(
-                  'Cuenta creada el ${formatDate(user.createdAt)}',
-                  style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

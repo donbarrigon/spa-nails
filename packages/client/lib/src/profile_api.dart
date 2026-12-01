@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:shared/shared.dart';
 
 import 'api_client.dart';
@@ -17,5 +19,35 @@ class ProfileApi {
   Future<SessionUser> updatePreferences(PreferencesValidator form) async =>
       _user(await _api.put('/api/users/profile/preferences', form.toJson()));
 
+  /// Foto de perfil: JPG, PNG o WebP de hasta 2 MB.
+  Future<SessionUser> updateAvatar(Uint8List bytes, String filename) async => _user(
+        await _api.upload(ProfileImage.avatar.path, field: 'avatar', bytes: bytes, filename: filename),
+      );
+
+  Future<SessionUser> deleteAvatar() async => _user(await _api.delete(ProfileImage.avatar.path));
+
+  /// Imagen de fondo: JPG, PNG o WebP de hasta 5 MB.
+  Future<SessionUser> updateBanner(Uint8List bytes, String filename) async => _user(
+        await _api.upload(ProfileImage.banner.path, field: 'banner', bytes: bytes, filename: filename),
+      );
+
+  Future<SessionUser> deleteBanner() async => _user(await _api.delete(ProfileImage.banner.path));
+
   static SessionUser _user(ApiResponse res) => SessionUser.fromJson(res.json);
+}
+
+/// Las dos imágenes del perfil, con lo que comparten mobile y web.
+enum ProfileImage {
+  avatar(maxMb: 2),
+  banner(maxMb: 5);
+
+  const ProfileImage({required this.maxMb});
+
+  /// Tamaño máximo que acepta el backend.
+  final int maxMb;
+
+  String get path => '/api/users/profile/$name';
+
+  /// Campo del multipart: igual al nombre.
+  String get field => name;
 }

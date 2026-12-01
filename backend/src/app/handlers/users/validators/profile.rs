@@ -4,7 +4,7 @@ use ironforge_macros::rules;
 use mongodb::bson::DateTime;
 use serde::{Deserialize, Serialize};
 
-use crate::app::shared::models::user::{DocumentType, Theme};
+use crate::shared::models::user::{DocumentType, Theme};
 
 /// Datos personales del perfil. Los opcionales llegan como `""` cuando el
 /// usuario los deja vacíos; el controller los guarda como `None`.
@@ -112,9 +112,8 @@ impl ProfileRules for str {
     }
 
     fn document_for_type(&self, document_type: &str) -> bool {
-        let digits = |min: usize, max: usize| {
-            (min..=max).contains(&self.len()) && self.bytes().all(|b| b.is_ascii_digit())
-        };
+        let digits =
+            |min: usize, max: usize| (min..=max).contains(&self.len()) && self.bytes().all(|b| b.is_ascii_digit());
         match document_type {
             "" => self.is_empty(),
             "CC" | "TI" => digits(6, 10),
@@ -129,9 +128,7 @@ impl ProfileRules for str {
                 }
                 None => digits(9, 10),
             },
-            "CE" | "PP" => {
-                (5..=15).contains(&self.len()) && self.bytes().all(|b| b.is_ascii_alphanumeric())
-            }
+            "CE" | "PP" => (5..=15).contains(&self.len()) && self.bytes().all(|b| b.is_ascii_alphanumeric()),
             _ => false,
         }
     }

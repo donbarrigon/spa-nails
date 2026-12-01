@@ -1,5 +1,6 @@
 import '../api_exception.dart';
 
+import '../profile_api.dart' show ProfileImage;
 import 'auth_errors.dart';
 
 /// Pasa los errores de las rutas de perfil y cuenta a mensajes en español:
@@ -9,10 +10,28 @@ abstract final class ProfileErrors {
 
   /// `(mensaje general, errores por campo)`.
   static (String?, Map<String, String>) of(ApiException e) {
+    if (_image(e) case final message?) return (message, const {});
     final field = _field(e);
     if (field.isNotEmpty) return (null, field);
     if (e.fields.isNotEmpty) return (null, e.fields);
     return (_message(e), const {});
+  }
+
+  static const imageTypes = 'Usa una imagen JPG, PNG o WebP.';
+
+  /// Errores al subir el avatar o el banner. No tienen un campo de formulario
+  /// donde mostrarse, así que van como mensaje general.
+  static String? _image(ApiException e) {
+    if (e.status == 413) return 'La imagen es demasiado grande.';
+    for (final image in ProfileImage.values) {
+      final message = e.fields[image.field];
+      if (message == null) continue;
+      if (message.contains('greater than')) return 'La imagen debe pesar menos de ${image.maxMb} MB.';
+      if (message.contains('must be of type') || message.contains('not allowed')) return imageTypes;
+      if (message.contains('required')) return 'Elige una imagen.';
+      return message;
+    }
+    return null;
   }
 
   static Map<String, String> _field(ApiException e) => switch ((e.status, e.message)) {

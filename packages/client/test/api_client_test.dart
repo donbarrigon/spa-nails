@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:client/client.dart';
 import 'package:http/http.dart' as http;
@@ -125,5 +126,31 @@ void main() {
     expect(user.theme, ThemePreference.dark);
     expect(seen.first, 'PUT /api/users/profile/preferences {"theme":"dark"}');
     expect(seen.last, startsWith('PUT /api/users/profile {"nickname":"ana.perez"'));
+  });
+
+  test('sube el avatar como multipart con la cookie de sesión', () async {
+    final api = _client((r) {
+      expect(r.method, 'PUT');
+      expect(r.url.path, '/api/users/profile/avatar');
+      expect(r.headers['content-type'], startsWith('multipart/form-data; boundary='));
+      expect(r.headers['cookie'], 'forge_session=abc123');
+      final body = latin1.decode(r.bodyBytes);
+      expect(body, contains('name="avatar"; filename="yo.png"'));
+      expect(body, contains('PNGDATA'));
+      return http.Response(jsonEncode({..._user, 'avatar': '/storage/images/avatars/a.png'}), 200);
+    })
+      ..sessionCookie = 'abc123';
+
+    final user = await ProfileApi(api).updateAvatar(Uint8List.fromList(utf8.encode('PNGDATA')), 'yo.png');
+
+    expect(user.avatar, '/storage/images/avatars/a.png');
+  });
+
+  test('errores de imagen en español', () {
+    ApiException e(String msg) => ApiException(422, 'Unprocessable Entity', fields: {'banner': msg});
+    expect(ProfileErrors.of(e('the banner file may not be greater than 5120 kilobytes')).$1,
+        'La imagen debe pesar menos de 5 MB.');
+    expect(ProfileErrors.of(e('the banner file must be of type: jpg, png, webp')).$1, ProfileErrors.imageTypes);
+    expect(ProfileErrors.of(const ApiException(413, 'multipart body too large')).$1, 'La imagen es demasiado grande.');
   });
 }

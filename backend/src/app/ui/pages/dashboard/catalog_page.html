@@ -1,0 +1,43 @@
+{#- Lista de servicios del catálogo en su orden. Las flechas cambian el orden
+    y lo guardan al momento. -#}
+{%- extends "pages/dashboard/dashboard_layout.html" -%}
+{%- import "components/icon.html" as icon -%}
+{%- import "components/status_chip.html" as status_chip -%}
+{%- import "components/message_banner.html" as message_banner -%}
+{%- block actions %}
+<a class="app-button app-button--text app-button--inline" href="/dashboard/catalog/extras">{% call icon::icon("list") %}{% endcall %}<span>Extras</span></a>
+{%- endblock %}
+{%- block content %}
+<section class="card dashboard-new">
+  <h2 class="text-title-medium">Nuevo servicio</h2>
+  <p class="text-body-small text-variant">Elige una plantilla. Después puedes agregar, quitar u ordenar las secciones.</p>
+  <div class="dashboard-new__templates">
+    {%- for (key, name) in templates %}
+    <a class="app-button app-button--outlined app-button--inline" href="/dashboard/catalog/services/new?template={{ key }}">{% call icon::icon("add") %}{% endcall %}<span>{{ name }}</span></a>
+    {%- endfor %}
+  </div>
+</section>
+
+{% call message_banner::message_banner(id="catalog-error") %}{% endcall %}
+
+{%- if rows.is_empty() %}
+<p class="dashboard-empty text-body-large text-variant">Todavía no hay servicios. Crea el primero con una plantilla.</p>
+{%- else %}
+<ol class="service-rows" id="service-rows">
+  {%- for row in rows %}
+  <li class="card service-row" data-id="{{ row.id }}">
+    <div class="service-row__order">
+      <button type="button" class="icon-button" data-move="up" aria-label="Subir {{ row.name }}">{% call icon::icon("arrow_upward") %}{% endcall %}</button>
+      <button type="button" class="icon-button" data-move="down" aria-label="Bajar {{ row.name }}">{% call icon::icon("arrow_downward") %}{% endcall %}</button>
+    </div>
+    <a class="service-row__main" href="/dashboard/catalog/services/{{ row.id }}">
+      <span class="text-title-medium">{{ row.name }}</span>
+      <span class="text-body-small text-variant">{{ row.category }} · {{ row.price }} · {{ row.duration }}</span>
+    </a>
+    {% call status_chip::status_chip(row.status, row.tone) %}{% endcall %}
+    <a class="icon-button" href="/dashboard/catalog/services/{{ row.id }}" aria-label="Editar {{ row.name }}">{% call icon::icon("edit") %}{% endcall %}</a>
+  </li>
+  {%- endfor %}
+</ol>
+{%- endif %}
+{%- endblock %}

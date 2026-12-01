@@ -3,18 +3,44 @@
 {%- import "components/page_body.html" as page_body -%}
 {%- import "components/info_panel.html" as info_panel -%}
 {%- import "components/user_avatar.html" as user_avatar -%}
+{%- import "components/message_banner.html" as message_banner -%}
+{%- import "components/icon.html" as icon -%}
 {%- import "pages/profile/account_labels.html" as account_labels -%}
 {%- block content %}
 {%- if let Some(user) = shell.user %}
 {% call page_body::page_body() %}
-  <div class="profile-header">
-    {% call user_avatar::user_avatar(user.initials, size=72) %}{% endcall %}
-    <div class="profile-header__text">
+  {#- Fondo y foto: los botones de cámara abren el menú para cambiarlas o quitarlas (profile_images.dart). -#}
+  <section class="profile-hero" data-profile-images>
+    <div class="profile-hero__banner">
+      <img class="profile-hero__banner-image" src="{{ user.banner_url }}" alt="" data-image="banner"{% if user.banner_url.is_empty() %} hidden{% endif %}>
+      <button class="icon-button profile-hero__edit" type="button" aria-label="Imagen de fondo" aria-haspopup="menu" aria-expanded="false" data-image-menu="banner">
+        {%- call icon::icon("photo_camera") %}{% endcall -%}
+      </button>
+    </div>
+    <div class="profile-hero__avatar">
+      {% call user_avatar::user_avatar(user.initials, size=88, image=user.avatar_url) %}{% endcall %}
+      <button class="icon-button profile-hero__edit" type="button" aria-label="Foto de perfil" aria-haspopup="menu" aria-expanded="false" data-image-menu="avatar">
+        {%- call icon::icon("photo_camera") %}{% endcall -%}
+      </button>
+    </div>
+    <div class="image-menu" role="menu" hidden data-menu>
+      <button class="image-menu__item" type="button" role="menuitem" data-action="pick">
+        {%- call icon::icon("photo_library") %}{% endcall %}<span data-pick-label></span>
+      </button>
+      <button class="image-menu__item" type="button" role="menuitem" data-action="remove">
+        {%- call icon::icon("delete") %}{% endcall %}<span data-remove-label></span>
+      </button>
+      <p class="image-menu__hint text-body-small text-variant" data-hint></p>
+    </div>
+    <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-file>
+    <div class="profile-hero__text">
       <h2 class="text-headline-small">{{ user.name }}</h2>
       <p class="text-variant">@{{ user.nickname }}</p>
       <p class="text-body-small text-variant">Cuenta creada el {{ user.created_at }}</p>
     </div>
-  </div>
+    <div class="profile-hero__progress" hidden data-progress></div>
+    {% call message_banner::message_banner(id="profile-images-error") %}{% endcall %}
+  </section>
   {% call info_panel::info_panel("Autenticación", icon="lock", action_href="/profile/account") %}
     {% call info_panel::info_row("Correo") %}{{ user.email }}{% endcall %}
     {% call info_panel::info_row("Estado del correo") %}{% call account_labels::verified(user.email_verified) %}{% endcall %}{% endcall %}

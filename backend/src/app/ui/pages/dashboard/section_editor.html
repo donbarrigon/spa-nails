@@ -1,0 +1,78 @@
+{#- Editor de una sección. `s` es un `SectionEditor`; `services` son los
+    servicios para recomendar. Los errores de la API llegan como
+    `sections.<i>.<campo>` y el JS los pone en el `data-error` del campo. -#}
+{%- import "components/icon.html" as icon -%}
+{%- macro section_editor(s, services) -%}
+<fieldset class="card section-editor" data-section="{{ s.kind }}">
+  <legend class="section-editor__header">
+    <span class="text-overline">{{ s.label }}</span>
+    <span class="section-editor__actions">
+      <button type="button" class="icon-button" data-section-action="up" aria-label="Subir sección">{% call icon::icon("arrow_upward") %}{% endcall %}</button>
+      <button type="button" class="icon-button" data-section-action="down" aria-label="Bajar sección">{% call icon::icon("arrow_downward") %}{% endcall %}</button>
+      <button type="button" class="icon-button" data-section-action="remove" aria-label="Quitar sección">{% call icon::icon("delete") %}{% endcall %}</button>
+    </span>
+  </legend>
+  {%- if s.kind == "process" || s.kind == "extras" || s.kind == "recommended" || s.kind == "text" %}
+  <label class="dash-field"><span class="dash-field__label">Título{% if s.kind == "text" %} (opcional){% endif %}</span>
+    <input class="dash-field__input" data-input="title" value="{{ s.title }}" maxlength="60">
+    <small class="dash-field__error" data-error="title" hidden></small>
+  </label>
+  {%- endif %}
+  {%- if s.kind == "process" %}
+  <label class="dash-field"><span class="dash-field__label">Pasos, uno por línea</span>
+    <textarea class="dash-field__input" data-input="steps" rows="5">{{ s.lines }}</textarea>
+    <small class="dash-field__error" data-error="steps" hidden></small>
+  </label>
+  {%- else if s.kind == "extras" %}
+  <p class="text-body-small text-variant">Muestra los extras activos que marcaste arriba, con su precio y duración.</p>
+  <small class="dash-field__error" data-error="title" hidden></small>
+  {%- else if s.kind == "recommended" %}
+  <div class="dash-field"><span class="dash-field__label">Servicios (hasta 6)</span>
+    <div class="dash-checks">
+      {%- for (id, name) in services %}
+      <label class="dash-check"><input type="checkbox" data-input="service_ids" value="{{ id }}"{% if s.selects(id) %} checked{% endif %}><span>{{ name }}</span></label>
+      {%- endfor %}
+    </div>
+    <small class="dash-field__error" data-error="service_ids" hidden></small>
+  </div>
+  {%- else if s.kind == "includes" %}
+  <label class="dash-field"><span class="dash-field__label">Incluye, uno por línea</span>
+    <textarea class="dash-field__input" data-input="included" rows="4">{{ s.lines }}</textarea>
+    <small class="dash-field__error" data-error="included" hidden></small>
+  </label>
+  <label class="dash-field"><span class="dash-field__label">No incluye, uno por línea</span>
+    <textarea class="dash-field__input" data-input="excluded" rows="3">{{ s.other_lines }}</textarea>
+  </label>
+  {%- else if s.kind == "aftercare" %}
+  <label class="dash-field"><span class="dash-field__label">Recomendaciones</span>
+    <textarea class="dash-field__input" data-input="text" rows="4">{{ s.text }}</textarea>
+    <small class="dash-field__error" data-error="text" hidden></small>
+  </label>
+  <div class="dash-row">
+    <label class="dash-field"><span class="dash-field__label">Dura (días, opcional)</span>
+      <input class="dash-field__input" data-input="lasts_days" type="number" min="1" max="365" value="{{ s.lasts_days }}">
+      <small class="dash-field__error" data-error="lasts_days" hidden></small>
+    </label>
+    <label class="dash-field"><span class="dash-field__label">Retoque cada (días, opcional)</span>
+      <input class="dash-field__input" data-input="touch_up_days" type="number" min="1" max="365" value="{{ s.touch_up_days }}">
+      <small class="dash-field__error" data-error="touch_up_days" hidden></small>
+    </label>
+  </div>
+  {%- else if s.kind == "warnings" %}
+  <label class="dash-field"><span class="dash-field__label">Advertencias, una por línea</span>
+    <textarea class="dash-field__input" data-input="items" rows="4">{{ s.lines }}</textarea>
+    <small class="dash-field__error" data-error="items" hidden></small>
+  </label>
+  {%- else if s.kind == "faq" %}
+  <label class="dash-field"><span class="dash-field__label">Pregunta en una línea y la respuesta debajo. Deja una línea en blanco entre preguntas.</span>
+    <textarea class="dash-field__input" data-input="faq" rows="6">{{ s.faq }}</textarea>
+    <small class="dash-field__error" data-error="items" hidden></small>
+  </label>
+  {%- else if s.kind == "text" %}
+  <label class="dash-field"><span class="dash-field__label">Texto. Deja una línea en blanco entre párrafos.</span>
+    <textarea class="dash-field__input" data-input="body" rows="5">{{ s.text }}</textarea>
+    <small class="dash-field__error" data-error="body" hidden></small>
+  </label>
+  {%- endif %}
+</fieldset>
+{%- endmacro -%}

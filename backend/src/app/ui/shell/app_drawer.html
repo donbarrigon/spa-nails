@@ -12,8 +12,12 @@
   {%- endif %}
   <div class="app-drawer__nav">
     <a class="nav-tile" href="/"{% if shell.is(Section::Home) %} aria-current="page"{% endif %}>{% call icon::icon("home") %}{% endcall %}<span>Inicio</span></a>
-    {%- if shell.user.is_some() %}
+    <a class="nav-tile" href="/services"{% if shell.is(Section::Services) %} aria-current="page"{% endif %}>{% call icon::icon("list") %}{% endcall %}<span>Servicios</span></a>
+    {%- if let Some(user) = shell.user %}
     <a class="nav-tile" href="/profile"{% if shell.is(Section::Profile) %} aria-current="page"{% endif %}>{% call icon::icon("person") %}{% endcall %}<span>Mi perfil</span></a>
+    {%- if user.can_manage_catalog %}
+    <a class="nav-tile" href="/dashboard/catalog"{% if shell.is(Section::Catalog) %} aria-current="page"{% endif %}>{% call icon::icon("dashboard") %}{% endcall %}<span>Catálogo</span></a>
+    {%- endif %}
     {%- endif %}
   </div>
   <div class="app-drawer__account">

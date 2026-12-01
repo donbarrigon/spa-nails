@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:client/client.dart';
 import 'package:web/web.dart' as web;
 
@@ -8,6 +10,23 @@ String get csrfToken => web.document.querySelector('meta[name="csrf-token"]')?.g
 /// navegador y el token CSRF en `x-csrf-token`.
 Future<ApiResponse> api(String path, {String method = 'POST', Object? body}) =>
     fetch(path, method: method, body: body, headers: {'x-csrf-token': csrfToken});
+
+/// Como [api], pero sube un archivo (`multipart/form-data`) en el campo [field].
+Future<ApiResponse> apiUpload(
+  String path, {
+  String method = 'PUT',
+  required String field,
+  required Uint8List bytes,
+  required String filename,
+}) =>
+    upload(
+      path,
+      method: method,
+      field: field,
+      bytes: bytes,
+      filename: filename,
+      headers: {'x-csrf-token': csrfToken},
+    );
 
 /// Navega a otra página del sitio.
 void go(String path) => web.window.location.assign(path);

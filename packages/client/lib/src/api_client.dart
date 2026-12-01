@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -53,17 +54,35 @@ class ApiClient {
   Future<ApiResponse> delete(String path, [Map<String, Object?>? body]) =>
       _send('DELETE', path, body);
 
+  /// Sube un archivo como `multipart/form-data` en el campo [field].
+  Future<ApiResponse> upload(
+    String path, {
+    String method = 'PUT',
+    required String field,
+    required Uint8List bytes,
+    required String filename,
+  }) {
+    final request = http.MultipartRequest(method, baseUrl.resolve(path))
+      ..files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename));
+    return _sendRequest(request);
+  }
+
   void close() => _http.close();
 
-  Future<ApiResponse> _send(String method, String path, [Map<String, Object?>? body]) async {
-    final request = http.Request(method, baseUrl.resolve(path))
-      ..headers.addAll(headers)
-      // Sin `accept` el backend responde MessagePack.
-      ..headers['accept'] = 'application/json';
+  Future<ApiResponse> _send(String method, String path, [Map<String, Object?>? body]) {
+    final request = http.Request(method, baseUrl.resolve(path));
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    return _sendRequest(request);
+  }
+
+  Future<ApiResponse> _sendRequest(http.BaseRequest request) async {
+    request.headers
+      ..addAll(headers)
+      // Sin `accept` el backend responde MessagePack.
+      ..['accept'] = 'application/json';
     if (sessionCookie case final cookie?) {
       request.headers['cookie'] = '$sessionCookieName=$cookie';
     }
