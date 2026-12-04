@@ -1,0 +1,11 @@
+# Dart / Flutter
+.dart_tool/
+build/
+**/.flutter-plugins*
+.pub-cache/
+
+# IDE
+.idea/
+*.iml
+
+# El backend (Laravel Go) tiene su propio backend/.gitignore

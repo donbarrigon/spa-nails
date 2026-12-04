@@ -1,0 +1,9 @@
+name: spa_nails_workspace
+publish_to: none
+environment:
+  sdk: ^3.13.1
+workspace:
+  - mobile
+  - web
+  - packages/client
+  - packages/shared

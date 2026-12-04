@@ -1,0 +1,9 @@
+/app
+/node_modules
+/.vite
+/public/build
+/public/hot
+/resources/js/dart
+.env
+/storage/framework/air
+/storage/framework/air-queue
