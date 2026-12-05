@@ -1,0 +1,20 @@
+{{- /* Paso 2 del login: el código de 6 dígitos. Oculto hasta que la API lo pide. */ -}}
+<form class="auth-form" id="two-factor-form" novalidate hidden>
+    <button type="button" class="icon-button auth-form__back" data-action="two-factor-back" aria-label="Volver">{{icon "arrow_back"}}</button>
+    <h1 class="text-headline-large">Verifica que eres tú</h1>
+    <p class="auth-form__intro text-variant" id="two-factor-where"></p>
+    <div class="auth-form__lead">
+        {{template "components.app-text-field" (dict "Name" "code" "Label" "Código" "Autocomplete" "one-time-code" "Inputmode" "numeric" "Maxlength" 6)}}
+    </div>
+    {{template "components.message-banner" (dict "ID" "two-factor-error")}}
+    {{template "components.message-banner" (dict "Tone" "info" "ID" "two-factor-notice")}}
+    <div class="auth-form__actions">
+        {{template "components.app-button" (dict "Label" "Verificar")}}
+    </div>
+    <div class="auth-form__links">
+        <button type="button" class="app-button app-button--text" data-action="two-factor-resend"><span>Reenviar código</span></button>
+        <button type="button" class="app-button app-button--text" data-method="email"><span>Enviar al correo</span></button>
+        <button type="button" class="app-button app-button--text" data-method="whatsapp"><span>Enviar por WhatsApp</span></button>
+        <button type="button" class="app-button app-button--text" data-method="totp"><span>Usar app de autenticación</span></button>
+    </div>
+</form>

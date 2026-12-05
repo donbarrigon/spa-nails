@@ -50,40 +50,33 @@ class _AppState extends State<App> {
 
   /// El tema elegido en las preferencias; sin sesión o sin elegir, el del dispositivo.
   static ThemeMode _themeMode(SessionState state) => switch (state) {
-        SessionActive(:final user) => switch (user.theme) {
-            ThemePreference.light => ThemeMode.light,
-            ThemePreference.dark => ThemeMode.dark,
-            null => ThemeMode.system,
-          },
-        _ => ThemeMode.system,
-      };
+    SessionActive(:final user) => switch (user.theme) {
+      ThemePreference.light => ThemeMode.light,
+      ThemePreference.dark => ThemeMode.dark,
+      null => ThemeMode.system,
+    },
+    _ => ThemeMode.system,
+  };
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<SessionState>(
-        bloc: _session,
-        builder: (context, state) => _app(_themeMode(state)),
-      );
+  Widget build(BuildContext context) =>
+      BlocBuilder<SessionState>(bloc: _session, builder: (context, state) => _app(_themeMode(state)));
 
   Widget _app(ThemeMode themeMode) => MaterialApp(
-        title: AppConfig.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: themeMode,
-        locale: const Locale('es'),
-        supportedLocales: const [Locale('es')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        navigatorKey: _navigator,
-        onGenerateRoute: onGenerateRoute,
-        builder: (context, child) => BlocListener<SessionState>(
-          bloc: _session,
-          listener: _onSession,
-          child: child!,
-        ),
-        home: BlocBuilder<SessionState>(
-          bloc: _session,
-          builder: (context, state) =>
-              state is SessionChecking ? const SplashPage() : const AppShell(),
-        ),
-      );
+    title: AppConfig.appName,
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: themeMode,
+    locale: const Locale('es'),
+    supportedLocales: const [Locale('es')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    navigatorKey: _navigator,
+    onGenerateRoute: onGenerateRoute,
+    builder: (context, child) => BlocListener<SessionState>(bloc: _session, listener: _onSession, child: child!),
+    home: BlocBuilder<SessionState>(
+      bloc: _session,
+      builder: (context, state) => state is SessionChecking ? const SplashPage() : const AppShell(),
+    ),
+  );
 }

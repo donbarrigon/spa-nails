@@ -1,0 +1,36 @@
+{{- /* Autenticación. En la web, por ahora, solo se consulta: los cambios de
+     correo, teléfono, contraseña y verificación en dos pasos se hacen en la app. */ -}}
+{{template "profile.layout" .}}
+
+{{define "content"}}
+{{- with .User}}
+<div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{template "components.message-banner" (dict "Message" "Por ahora, para cambiar tu correo, teléfono, contraseña o la verificación en dos pasos, usa la app." "Tone" "info")}}
+    {{template "components.info-panel" (dict "Title" "Correo" "Icon" "person" "Content" (render "profile.account.email" .))}}
+    {{template "components.info-panel" (dict "Title" "Teléfono" "Icon" "person" "Content" (render "profile.account.phone" .))}}
+    {{template "components.info-panel" (dict "Title" "Seguridad" "Icon" "lock" "Content" (render "profile.account.security" .))}}
+</div>
+{{- end}}
+{{end}}
+
+{{define "profile.account.email"}}
+{{template "components.info-row" (dict "Label" "Correo" "Value" .Email)}}
+{{template "components.info-row" (dict "Label" "Estado" "Value" (verifiedChip .EmailVerified))}}
+{{- with .PendingEmail}}
+{{template "components.info-row" (dict "Label" "Por confirmar" "Value" .)}}
+{{- end}}
+{{end}}
+
+{{define "profile.account.phone"}}
+{{template "components.info-row" (dict "Label" "Teléfono" "Value" .Phone)}}
+{{template "components.info-row" (dict "Label" "Estado" "Value" (verifiedChip .PhoneVerified))}}
+{{- with .PendingPhone}}
+{{template "components.info-row" (dict "Label" "Por confirmar" "Value" .)}}
+{{- end}}
+{{end}}
+
+{{define "profile.account.security"}}
+{{template "components.info-row" (dict "Label" "Verificación en dos pasos" "Value" (twoFactorChip .TwoFactor))}}
+{{template "components.info-row" (dict "Label" "App de autenticación" "Value" (totpChip .TOTPConfirmed))}}
+{{template "components.info-row" (dict "Label" "Google" "Value" (googleChip .GoogleLinked))}}
+{{end}}

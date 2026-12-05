@@ -30,7 +30,6 @@ final class SessionUser {
     this.permissions = const [],
     required this.createdAt,
     required this.updatedAt,
-    this.deletedAt,
   });
 
   final String id;
@@ -69,7 +68,14 @@ final class SessionUser {
   final List<String> permissions;
   final DateTime createdAt;
   final DateTime updatedAt;
-  final DateTime? deletedAt;
+
+  /// El rol admin puede todo, también borrar de la papelera.
+  bool get isAdmin => roles.contains('admin');
+
+  /// Si el usuario tiene el permiso de una policy del backend, ej.
+  /// `services.update`: por el rol admin, el comodín `*` o el permiso mismo.
+  /// El backend revisa de nuevo cada acción; esto solo decide qué mostrar.
+  bool can(String permission) => isAdmin || permissions.contains('*') || permissions.contains(permission);
 
   bool get emailVerified => emailVerifiedAt != null;
   bool get phoneVerified => phoneVerifiedAt != null;
@@ -78,36 +84,34 @@ final class SessionUser {
   ThemePreference? get theme => ThemePreference.tryParse(preferences['theme']);
 
   factory SessionUser.fromJson(Map<String, Object?> json) => SessionUser(
-        id: readId(json['id']),
-        nickname: json['nickname'] as String,
-        name: json['name'] as String,
-        avatar: json['avatar'] as String? ?? '',
-        banner: json['banner'] as String? ?? '',
-        birthdate: readDateOrNull(json['birthdate']),
-        documentType: DocumentType.tryParse(json['document_type']),
-        document: json['document'] as String?,
-        address: json['address'] as String?,
-        city: json['city'] as String?,
-        preferences: switch (json['preferences']) {
-          final Map<String, Object?> map => map,
-          _ => const {},
-        },
-        email: json['email'] as String,
-        phone: json['phone'] as String,
-        pendingEmail: json['pending_email'] as String?,
-        pendingPhone: json['pending_phone'] as String?,
-        emailVerifiedAt: readDateOrNull(json['email_verified_at']),
-        phoneVerifiedAt: readDateOrNull(json['phone_verified_at']),
-        twoFactor: TwoFactorMethod.tryParse(json['two_factor']),
-        totpConfirmedAt: readDateOrNull(json['totp_confirmed_at']),
-        googleLinked: json['google_linked'] as bool? ?? false,
-        roles: _strings(json['roles']),
-        permissions: _strings(json['permissions']),
-        createdAt: readDate(json['created_at']),
-        updatedAt: readDate(json['updated_at']),
-        deletedAt: readDateOrNull(json['deleted_at']),
-      );
+    id: readId(json['id']),
+    nickname: json['nickname'] as String,
+    name: json['name'] as String,
+    avatar: json['avatar'] as String? ?? '',
+    banner: json['banner'] as String? ?? '',
+    birthdate: readDateOrNull(json['birthdate']),
+    documentType: DocumentType.tryParse(json['document_type']),
+    document: json['document'] as String?,
+    address: json['address'] as String?,
+    city: json['city'] as String?,
+    preferences: switch (json['preferences']) {
+      final Map<String, Object?> map => map,
+      _ => const {},
+    },
+    email: json['email'] as String,
+    phone: json['phone'] as String,
+    pendingEmail: json['pending_email'] as String?,
+    pendingPhone: json['pending_phone'] as String?,
+    emailVerifiedAt: readDateOrNull(json['email_verified_at']),
+    phoneVerifiedAt: readDateOrNull(json['phone_verified_at']),
+    twoFactor: TwoFactorMethod.tryParse(json['two_factor']),
+    totpConfirmedAt: readDateOrNull(json['totp_confirmed_at']),
+    googleLinked: json['google_linked'] as bool? ?? false,
+    roles: _strings(json['roles']),
+    permissions: _strings(json['permissions']),
+    createdAt: readDate(json['created_at']),
+    updatedAt: readDate(json['updated_at']),
+  );
 
-  static List<String> _strings(Object? value) =>
-      (value as List<Object?>? ?? const []).cast<String>();
+  static List<String> _strings(Object? value) => (value as List<Object?>? ?? const []).cast<String>();
 }

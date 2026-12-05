@@ -1,0 +1,46 @@
+{{- /* Inicio. Por ahora muestra los datos de la sesión, o invita a entrar. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/home.css"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" "Inicio" "ShowMenu" true)}}
+<main>
+<div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{- with .User}}
+    <h2 class="text-headline-medium">Hola, {{.FirstName}}</h2>
+    <section class="card session-card">
+        <p class="text-overline">Tu sesión</p>
+        <div class="info-panel__body">
+            {{template "components.info-row" (dict "Label" "Nombre" "Value" .Name)}}
+            {{template "components.info-row" (dict "Label" "Usuario" "Value" (print "@" .Nickname))}}
+            {{template "components.info-row" (dict "Label" "Correo" "Value" .Email)}}
+            {{template "components.info-row" (dict "Label" "Estado del correo" "Value" (verifiedChip .EmailVerified))}}
+            {{- with .PendingEmail}}
+            {{template "components.info-row" (dict "Label" "Correo por confirmar" "Value" .)}}
+            {{- end}}
+            {{template "components.info-row" (dict "Label" "Teléfono" "Value" .Phone)}}
+            {{template "components.info-row" (dict "Label" "Estado del teléfono" "Value" (verifiedChip .PhoneVerified))}}
+            {{- with .PendingPhone}}
+            {{template "components.info-row" (dict "Label" "Teléfono por confirmar" "Value" .)}}
+            {{- end}}
+            {{template "components.info-row" (dict "Label" "Verificación en dos pasos" "Value" (twoFactorChip .TwoFactor))}}
+            {{template "components.info-row" (dict "Label" "Google" "Value" (googleChip .GoogleLinked))}}
+            {{template "components.info-row" (dict "Label" "Roles" "Value" .Roles)}}
+            {{template "components.info-row" (dict "Label" "Cuenta creada" "Value" .CreatedAt)}}
+        </div>
+    </section>
+    {{- else}}
+    <h2 class="text-headline-medium">Te damos la bienvenida a {{appName}}</h2>
+    <section class="card guest-card">
+        <h3 class="text-title-medium">Inicia sesión para ver tus datos</h3>
+        <p class="text-variant">Con tu cuenta puedes reservar y ver tus citas.</p>
+        <div class="guest-card__actions">
+            {{template "components.app-button" (dict "Label" "Iniciar sesión" "Href" "/login")}}
+            {{template "components.app-button" (dict "Label" "Crear cuenta" "Variant" "outlined" "Href" "/register")}}
+        </div>
+    </section>
+    {{- end}}
+</div>
+</main>
+{{end}}

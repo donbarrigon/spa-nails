@@ -1,0 +1,12 @@
+{{- /* El mismo campo como lista desplegable (DropdownButtonFormField en mobile).
+     Options es el HTML de las <option>. */ -}}
+<div class="app-text-field app-text-field--select{{if .Error}} app-text-field--invalid{{end}}" data-field="{{.Name}}">
+    <div class="app-text-field__box">
+        <select class="app-text-field__input" id="field-{{.Name}}" name="{{.Name}}"{{if .Disabled}} disabled{{end}} aria-describedby="field-{{.Name}}-error">
+            {{- .Options -}}
+        </select>
+        <label class="app-text-field__label" for="field-{{.Name}}">{{.Label}}</label>
+        <span class="app-text-field__suffix">{{icon "expand_more"}}</span>
+    </div>
+    <p class="app-text-field__error" id="field-{{.Name}}-error" role="alert"{{if not .Error}} hidden{{end}}>{{.Error}}</p>
+</div>

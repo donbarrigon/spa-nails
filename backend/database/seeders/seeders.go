@@ -1,25 +1,11 @@
 package seeders
 
-import (
-	"context"
+import laravel "go.laravel.com"
 
-	laravel "go.laravel.com"
-
-	"app/database/factories"
-	"app/models"
-)
-
+// All corre en orden: los roles usan los permisos, y los usuarios necesitan el
+// rol customer.
 var All = []laravel.Seeder{
-	{Name: "database", Run: database},
-}
-
-func database(ctx context.Context) error {
-	// _, err := factories.User.CreateMany(ctx, 10)
-
-	_, err := factories.User.Create(ctx, func(user *models.User) {
-		user.Name = "Test User"
-		user.Email = "test@example.com"
-	})
-
-	return err
+	{Name: "permissions", Run: permissions},
+	{Name: "roles", Run: roles},
+	{Name: "users", Run: users},
 }

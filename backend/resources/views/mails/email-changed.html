@@ -1,0 +1,11 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.User.Nickname}}</h1>
+<p>El correo de tu cuenta cambió a <strong>{{.User.Email}}</strong>. Ya no recibirás avisos de la cuenta en este correo.</p>
+<p>Si no fuiste tú, deshaz el cambio: tu cuenta vuelve a este correo y se cierran todas las sesiones abiertas.</p>
+
+{{template "mail::button" (dict "Label" "Deshacer el cambio" "URL" (printf "%s?token=%s" (url "/revert-email") .Token))}}
+
+<p>Puedes deshacerlo durante {{.Days}} días.</p>
+{{end}}

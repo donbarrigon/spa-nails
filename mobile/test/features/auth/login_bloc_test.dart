@@ -27,7 +27,9 @@ final _challenge = 'a' * 64;
 LoginBloc _bloc(Map<String, http.Response Function(http.Request)> routes) {
   final api = ApiClient(
     baseUrl: Uri.parse('https://api.test'),
-    httpClient: MockClient((r) async => routes[r.url.path]!(r)),
+    httpClient: MockClient(
+      (r) async => r.url.path == '/api/csrf-cookie' ? http.Response('', 204) : routes[r.url.path]!(r),
+    ),
   );
   return LoginBloc(userApi: UserApi(api), google: GoogleAuth());
 }
@@ -52,7 +54,7 @@ void main() {
   });
 
   test('sin segundo factor termina con la sesión', () async {
-    final bloc = _bloc({'/api/users/auth/login': (_) => http.Response(jsonEncode(_user), 200)});
+    final bloc = _bloc({'/api/users/auth/session': (_) => http.Response(jsonEncode(_user), 200)});
     final state = await _send(bloc, LoginSubmitted(_form()));
 
     expect(state, isA<LoginDone>());
@@ -61,7 +63,7 @@ void main() {
 
   test('credenciales incorrectas muestran el mensaje del servidor', () async {
     final bloc = _bloc({
-      '/api/users/auth/login': (_) => _json({'message': 'El correo, teléfono o contraseña no son correctos.'}, 401),
+      '/api/users/auth/session': (_) => _json({'message': 'El correo, teléfono o contraseña no son correctos.'}, 401),
     });
     final state = await _send(bloc, LoginSubmitted(_form()));
 
@@ -74,11 +76,9 @@ void main() {
 
     setUp(() async {
       bloc = _bloc({
-        '/api/users/auth/login': (_) => http.Response(
-              jsonEncode({'challenge': _challenge, 'method': 'whatsapp', 'expires_in': 600}),
-              202,
-            ),
-        '/api/users/auth/login/two-factor': (r) => twoFactor(r),
+        '/api/users/auth/session': (_) =>
+            http.Response(jsonEncode({'challenge': _challenge, 'method': 'whatsapp', 'expires_in': 600}), 202),
+        '/api/users/auth/two-factor-challenge': (r) => twoFactor(r),
       });
       await _send(bloc, LoginSubmitted(_form()));
     });

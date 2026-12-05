@@ -52,15 +52,18 @@ class AppButton extends StatelessWidget {
     final Widget? iconWidget = icon == null || loading ? null : Icon(icon, size: 20);
 
     final Widget button = switch (_variant) {
-      _Variant.primary => iconWidget == null
-          ? FilledButton(onPressed: onPressed, child: child)
-          : FilledButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
-      _Variant.outlined => iconWidget == null
-          ? OutlinedButton(onPressed: onPressed, child: child)
-          : OutlinedButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
-      _Variant.text => iconWidget == null
-          ? TextButton(onPressed: onPressed, child: child)
-          : TextButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
+      _Variant.primary =>
+        iconWidget == null
+            ? FilledButton(onPressed: onPressed, child: child)
+            : FilledButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
+      _Variant.outlined =>
+        iconWidget == null
+            ? OutlinedButton(onPressed: onPressed, child: child)
+            : OutlinedButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
+      _Variant.text =>
+        iconWidget == null
+            ? TextButton(onPressed: onPressed, child: child)
+            : TextButton.icon(onPressed: onPressed, icon: iconWidget, label: child),
     };
 
     return expand ? SizedBox(width: double.infinity, child: button) : button;

@@ -16,17 +16,21 @@ final class ApiResponse {
   Map<String, Object?> get json => body as Map<String, Object?>;
 }
 
-/// Habla JSON con el backend y lleva la cookie de sesión.
+/// Habla JSON con el backend y lleva sus cookies, para mobile y escritorio.
 ///
-/// En el navegador la cookie la maneja el navegador (es `HttpOnly`). Fuera de él
-/// (mobile y escritorio) no hay quien la guarde, así que este cliente la lee de
-/// cada `Set-Cookie` y la reenvía en `Cookie`.
+/// En el navegador las cookies las maneja el navegador. Fuera de él no hay
+/// quien las guarde, así que este cliente las lee de cada `Set-Cookie` y las
+/// reenvía en `Cookie`: la de sesión, la de "Recordarme" y `XSRF-TOKEN`.
+///
+/// La API de Laravel protege contra CSRF todo lo que no es `GET`: este cliente
+/// manda el valor de `XSRF-TOKEN` en el header `X-XSRF-TOKEN`. Si todavía no
+/// tiene esa cookie, la pide antes a `/api/csrf-cookie`.
 class ApiClient {
-  ApiClient({required this.baseUrl, http.Client? httpClient, this.headers = const {}, this.sessionCookie})
+  ApiClient({required this.baseUrl, http.Client? httpClient, this.headers = const {}})
     : _http = httpClient ?? http.Client();
 
-  /// Nombre de la cookie de sesión del backend (`session.cookie_name` en su env.json).
-  static const sessionCookieName = 'forge_session';
+  /// Cookie con el token CSRF; Laravel la renueva en cada respuesta.
+  static const xsrfCookie = 'XSRF-TOKEN';
 
   final Uri baseUrl;
   final http.Client _http;
@@ -34,11 +38,31 @@ class ApiClient {
   /// Headers extra en cada request (ej. `accept-language`).
   final Map<String, String> headers;
 
-  /// Valor de la cookie de sesión; `null` sin sesión. Solo fuera del navegador.
-  String? sessionCookie;
+  final _cookies = <String, String>{};
 
-  /// Se llama cuando el backend cambia la cookie: login, logout o regeneración.
-  void Function(String? value)? onSessionCookieChanged;
+  /// Se llama cuando cambian las cookies que hay que guardar ([cookies]):
+  /// login, logout o cuando el backend las renueva.
+  void Function(String? cookies)? onCookiesChanged;
+
+  /// Las cookies de la sesión como un header `Cookie` (`a=1; b=2`), para
+  /// guardarlas en el dispositivo; `null` sin cookies. No incluye
+  /// `XSRF-TOKEN`, que se pide de nuevo cuando hace falta.
+  String? get cookies {
+    final saved = [
+      for (final MapEntry(:key, :value) in _cookies.entries)
+        if (key != xsrfCookie) '$key=$value',
+    ];
+    return saved.isEmpty ? null : saved.join('; ');
+  }
+
+  /// Restaura las cookies guardadas con [cookies]; `null` las borra todas.
+  set cookies(String? header) {
+    _cookies.clear();
+    for (final pair in header?.split(';') ?? const <String>[]) {
+      final at = pair.indexOf('=');
+      if (at > 0) _cookies[pair.substring(0, at).trim()] = pair.substring(at + 1).trim();
+    }
+  }
 
   Future<ApiResponse> get(String path) => _send('GET', path);
 
@@ -73,12 +97,19 @@ class ApiClient {
   }
 
   Future<ApiResponse> _sendRequest(http.BaseRequest request) async {
+    if (request.method != 'GET' && !_cookies.containsKey(xsrfCookie)) {
+      await get('/api/csrf-cookie');
+    }
+
     request.headers
       ..addAll(headers)
-      // Así las rutas web de Laravel también responden los errores (401, 422…) en JSON.
+      // Así Laravel también responde los errores (401, 422…) en JSON.
       ..['accept'] = 'application/json';
-    if (sessionCookie case final cookie?) {
-      request.headers['cookie'] = '$sessionCookieName=$cookie';
+    if (_cookies.isNotEmpty) {
+      request.headers['cookie'] = _cookies.entries.map((c) => '${c.key}=${c.value}').join('; ');
+    }
+    if (_cookies[xsrfCookie] case final token?) {
+      request.headers['x-xsrf-token'] = Uri.decodeComponent(token);
     }
 
     final http.Response response;
@@ -88,7 +119,7 @@ class ApiClient {
       throw ApiException.network(e.toString());
     }
 
-    _readSessionCookie(response.headers['set-cookie']);
+    _readCookies(response.headers['set-cookie']);
 
     // JSON siempre es UTF-8; `response.body` usaría latin1 si falta el charset.
     final bytes = decodeContent(response.headers['content-encoding'], response.bodyBytes);
@@ -107,19 +138,29 @@ class ApiClient {
     }
   }
 
-  /// `package:http` une varios `Set-Cookie` con comas; se busca solo la de sesión.
-  void _readSessionCookie(String? header) {
+  /// `package:http` une varios `Set-Cookie` con comas. Se separan por la coma
+  /// que va antes de `nombre=`: la de `Expires=Wed, 21 Oct …` no la tiene.
+  void _readCookies(String? header) {
     if (header == null) return;
-    final match = RegExp('(?:^|,\\s*)$sessionCookieName=([^;,]*)([^,]*)').firstMatch(header);
-    if (match == null) return;
+    final before = cookies;
 
-    final value = match.group(1)!;
-    final attributes = match.group(2)!.toLowerCase();
-    final cleared = value.isEmpty || attributes.contains('max-age=0');
-    final next = cleared ? null : value;
-    if (next == sessionCookie) return;
+    for (final cookie in header.split(RegExp(r',(?=\s*[^;,=\s]+=)'))) {
+      final [pair, ...attributes] = cookie.split(';');
+      final at = pair.indexOf('=');
+      if (at <= 0) continue;
+      final name = pair.substring(0, at).trim();
+      final value = pair.substring(at + 1).trim();
 
-    sessionCookie = next;
-    onSessionCookieChanged?.call(next);
+      final cleared =
+          value.isEmpty || attributes.any((a) => RegExp(r'^\s*max-age=(0|-\d+)\s*$', caseSensitive: false).hasMatch(a));
+      if (cleared) {
+        _cookies.remove(name);
+      } else {
+        _cookies[name] = value;
+      }
+    }
+
+    final after = cookies;
+    if (after != before) onCookiesChanged?.call(after);
   }
 }

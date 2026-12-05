@@ -78,96 +78,100 @@ class _ProfileHeaderState extends State<ProfileHeader> {
         if (file == null) return;
         final bytes = await file.readAsBytes();
         _success = image == ProfileImage.avatar ? 'Foto actualizada' : 'Imagen de fondo actualizada';
-        submit(() => switch (image) {
-              ProfileImage.avatar => api.updateAvatar(bytes, file.name),
-              ProfileImage.banner => api.updateBanner(bytes, file.name),
-            });
+        submit(
+          () => switch (image) {
+            ProfileImage.avatar => api.updateAvatar(bytes, file.name),
+            ProfileImage.banner => api.updateBanner(bytes, file.name),
+          },
+        );
       case _Action.remove:
         _success = image == ProfileImage.avatar ? 'Foto eliminada' : 'Imagen de fondo eliminada';
-        submit(() => switch (image) {
-              ProfileImage.avatar => api.deleteAvatar(),
-              ProfileImage.banner => api.deleteBanner(),
-            });
+        submit(
+          () => switch (image) {
+            ProfileImage.avatar => api.deleteAvatar(),
+            ProfileImage.banner => api.deleteBanner(),
+          },
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) => ProfileForm(
-        successMessage: (_) => _success,
-        builder: (context, state, submit) {
-          final user = widget.user;
-          final text = Theme.of(context).textTheme;
-          final scheme = Theme.of(context).colorScheme;
-          final busy = state.submitting;
+    successMessage: (_) => _success,
+    builder: (context, state, submit) {
+      final user = widget.user;
+      final text = Theme.of(context).textTheme;
+      final scheme = Theme.of(context).colorScheme;
+      final busy = state.submitting;
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          // Flutter solo entrega toques dentro de los límites del Stack: el
+          // espacio de la foto que cuelga bajo el fondo va dentro, como padding.
+          Stack(
             children: [
-              // Flutter solo entrega toques dentro de los límites del Stack: el
-              // espacio de la foto que cuelga bajo el fondo va dentro, como padding.
-              Stack(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: ProfileHeader._overhang),
-                    child: _Banner(url: backendUrl(user.banner)),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: _EditButton(
-                      tooltip: 'Imagen de fondo',
-                      onPressed: busy ? null : () => _openMenu(ProfileImage.banner, submit),
-                    ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    bottom: 0,
-                    child: Stack(
-                      children: [
-                        // Anillo del color del fondo para separar la foto del banner.
-                        DecoratedBox(
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surface),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: UserAvatar(
-                              name: user.name,
-                              imageUrl: backendUrl(user.avatar),
-                              size: ProfileHeader._avatarSize,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: _EditButton(
-                            tooltip: 'Foto de perfil',
-                            onPressed: busy ? null : () => _openMenu(ProfileImage.avatar, submit),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: ProfileHeader._overhang),
+                child: _Banner(url: backendUrl(user.banner)),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(user.name, style: text.headlineSmall),
-                  Text('@${user.nickname}', style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-                  Text(
-                    'Cuenta creada el ${formatDate(user.createdAt)}',
-                    style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
+              Positioned(
+                top: 8,
+                right: 8,
+                child: _EditButton(
+                  tooltip: 'Imagen de fondo',
+                  onPressed: busy ? null : () => _openMenu(ProfileImage.banner, submit),
+                ),
               ),
-              if (busy) const LinearProgressIndicator(),
-              if (state.error case final error?) MessageBanner(error),
+              Positioned(
+                left: 16,
+                bottom: 0,
+                child: Stack(
+                  children: [
+                    // Anillo del color del fondo para separar la foto del banner.
+                    DecoratedBox(
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surface),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: UserAvatar(
+                          name: user.name,
+                          imageUrl: backendUrl(user.avatar),
+                          size: ProfileHeader._avatarSize,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: _EditButton(
+                        tooltip: 'Foto de perfil',
+                        onPressed: busy ? null : () => _openMenu(ProfileImage.avatar, submit),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
-          );
-        },
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(user.name, style: text.headlineSmall),
+              Text('@${user.nickname}', style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(
+                'Cuenta creada el ${formatDate(user.createdAt)}',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (state.error case final error?) MessageBanner(error),
+        ],
       );
+    },
+  );
 }
 
 enum _Action { pick, remove }
@@ -200,11 +204,11 @@ class _Banner extends StatelessWidget {
           height: (constraints.maxWidth / 3).clamp(120, 200),
           child: switch (url) {
             final url? => Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-                frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : placeholder,
-              ),
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => placeholder,
+              frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : placeholder,
+            ),
             null => placeholder,
           },
         ),
@@ -221,9 +225,9 @@ class _EditButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.photo_camera_outlined, size: 20),
-      );
+    tooltip: tooltip,
+    onPressed: onPressed,
+    visualDensity: VisualDensity.compact,
+    icon: const Icon(Icons.photo_camera_outlined, size: 20),
+  );
 }

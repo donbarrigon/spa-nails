@@ -72,11 +72,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     }
   }
 
-  Stream<RegisterState> _submit(
-    Validator form,
-    bool remember,
-    Future<SessionUser> Function() send,
-  ) async* {
+  Stream<RegisterState> _submit(Validator form, bool remember, Future<SessionUser> Function() send) async* {
     form.prepareForValidation();
     final errors = {..._stillTaken(form.toJson()), ...form.validate()};
     if (errors.isNotEmpty) {
@@ -97,9 +93,9 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
 
   /// Los "ya está en uso" que siguen valiendo para lo que está escrito ahora.
   Map<String, String> _stillTaken(Map<String, Object?> json) => {
-        for (final MapEntry(key: field, :value) in _taken.entries)
-          if (_normalized(field, '${json[field] ?? ''}') == value) field: AuthErrors.registerTaken[field]!,
-      };
+    for (final MapEntry(key: field, :value) in _taken.entries)
+      if (_normalized(field, '${json[field] ?? ''}') == value) field: AuthErrors.registerTaken[field]!,
+  };
 
   /// El ID token de Google dura una hora: si venció mientras llenaba el
   /// formulario (`401`), se pide otro y se reintenta una vez.

@@ -16,8 +16,7 @@ abstract final class Routes {
   static const register = '/register';
   static const forgotPassword = '/forgot-password';
 
-  static Future<void> toLogin(BuildContext context) =>
-      Navigator.of(context, rootNavigator: true).pushNamed(login);
+  static Future<void> toLogin(BuildContext context) => Navigator.of(context, rootNavigator: true).pushNamed(login);
 
   static Future<void> toRegister(BuildContext context) =>
       Navigator.of(context, rootNavigator: true).pushNamed(register);
@@ -42,24 +41,20 @@ abstract final class Routes {
 Route<Object?>? onGenerateRoute(RouteSettings settings) {
   final Widget Function(AppDeps deps)? page = switch (settings.name) {
     Routes.login => (deps) => BlocProvider(
-          create: () => LoginBloc(userApi: deps.userApi, google: deps.google),
-          child: const LoginPage(),
-        ),
+      create: () => LoginBloc(userApi: deps.userApi, google: deps.google),
+      child: const LoginPage(),
+    ),
     Routes.register => (deps) => BlocProvider(
-          create: () => RegisterBloc(userApi: deps.userApi, google: deps.google),
-          child: RegisterPage(google: settings.arguments as GoogleRegistration?),
-        ),
+      create: () => RegisterBloc(userApi: deps.userApi, google: deps.google),
+      child: RegisterPage(google: settings.arguments as GoogleRegistration?),
+    ),
     Routes.forgotPassword => (deps) => BlocProvider(
-          create: () => ForgotPasswordBloc(userApi: deps.userApi),
-          child: ForgotPasswordPage(user: settings.arguments as String?),
-        ),
+      create: () => ForgotPasswordBloc(userApi: deps.userApi),
+      child: ForgotPasswordPage(user: settings.arguments as String?),
+    ),
     _ => null,
   };
   if (page == null) return null;
 
-  return MaterialPageRoute(
-    settings: settings,
-    fullscreenDialog: true,
-    builder: (context) => page(AppDeps.of(context)),
-  );
+  return MaterialPageRoute(settings: settings, fullscreenDialog: true, builder: (context) => page(AppDeps.of(context)));
 }

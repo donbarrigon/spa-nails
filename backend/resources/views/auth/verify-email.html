@@ -1,0 +1,57 @@
+{{- /* Verificar correo: a esta página llega el enlace del correo (?token=...).
+     No verifica al abrirla: los antivirus de correo abren los enlaces y
+     gastarían el token. El JS lo envía a la API cuando la persona pulsa el
+     botón y muestra el estado (data-state): verificado, enlace no válido o
+     enlace reenviado. Reenviar pide sesión; sin ella se ofrece iniciar sesión. */ -}}
+{{template "auth.layout" .}}
+
+{{define "form"}}
+<div class="auth-form" id="verify-email" aria-live="polite">
+    <div class="auth-form__brand">{{template "components.brand-mark" (dict "Size" 36)}}</div>
+
+    <section class="auth-state" data-state="ready">
+        <h1 class="text-headline-large">Verifica tu correo</h1>
+        <p class="auth-form__intro text-variant">Confirma tu dirección de correo electrónico para terminar de activar tu cuenta.</p>
+        {{template "components.message-banner" (dict "ID" "verify-email-error")}}
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Verificar mi correo" "Kind" "button" "ID" "verify-email-submit")}}
+        </div>
+    </section>
+
+    <section class="auth-state" data-state="verified" hidden>
+        <h1 class="text-headline-large">Correo verificado</h1>
+        <p class="auth-form__intro text-variant">Tu dirección de correo electrónico se verificó correctamente. Ya puedes acceder a todas las funciones de tu cuenta.</p>
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Ir al inicio" "Href" "/")}}
+        </div>
+    </section>
+
+    <section class="auth-state" data-state="invalid" hidden>
+        <h1 class="text-headline-large">El enlace ya no es válido</h1>
+        <p class="auth-form__intro text-variant" id="verify-email-reason">Este enlace de verificación venció o ya fue utilizado. Solicita uno nuevo y te lo enviaremos a tu correo electrónico.</p>
+        {{template "components.message-banner" (dict "ID" "verify-email-resend-error")}}
+        {{- if .User}}
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Reenviar enlace" "Kind" "button" "ID" "verify-email-resend")}}
+        </div>
+        {{- else}}
+        <p class="text-variant">Inicia sesión para solicitar un nuevo enlace de verificación.</p>
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Iniciar sesión" "Href" "/login")}}
+        </div>
+        {{- end}}
+        <div class="auth-form__links">
+            {{template "components.app-button" (dict "Label" "Ir al inicio" "Variant" "text" "Href" "/")}}
+        </div>
+    </section>
+
+    <section class="auth-state" data-state="sent" hidden>
+        <h1 class="text-headline-large">Revisa tu correo</h1>
+        <p class="auth-form__intro text-variant">Te enviamos un nuevo enlace de verificación. Abre el mensaje en tu bandeja de entrada y sigue las instrucciones para confirmar tu dirección de correo electrónico.</p>
+        {{template "components.message-banner" (dict "Message" "Si no lo recibes en unos minutos, revisa la carpeta de spam o correo no deseado." "Tone" "info")}}
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Ir al inicio" "Href" "/")}}
+        </div>
+    </section>
+</div>
+{{end}}

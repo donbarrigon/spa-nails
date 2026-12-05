@@ -1,0 +1,66 @@
+{{- /* Resumen del perfil: los datos por grupos; "Editar" lleva a cada pantalla. */ -}}
+{{template "profile.layout" .}}
+
+{{define "content"}}
+{{- with .User}}
+<div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{- /* Fondo y foto: los botones de cámara abren el menú para cambiarlas o quitarlas (profile_images.dart). */}}
+    <section class="profile-hero" data-profile-images>
+        <div class="profile-hero__banner">
+            <img class="profile-hero__banner-image" src="{{.BannerURL}}" alt="" data-image="banner"{{if not .BannerURL}} hidden{{end}}>
+            <button class="icon-button profile-hero__edit" type="button" aria-label="Imagen de fondo" aria-haspopup="menu" aria-expanded="false" data-image-menu="banner">
+                {{- icon "photo_camera" -}}
+            </button>
+        </div>
+        <div class="profile-hero__avatar">
+            {{template "components.user-avatar" (dict "Initials" .Initials "Size" 88 "Image" .AvatarURL)}}
+            <button class="icon-button profile-hero__edit" type="button" aria-label="Foto de perfil" aria-haspopup="menu" aria-expanded="false" data-image-menu="avatar">
+                {{- icon "photo_camera" -}}
+            </button>
+        </div>
+        <div class="image-menu" role="menu" hidden data-menu>
+            <button class="image-menu__item" type="button" role="menuitem" data-action="pick">
+                {{- icon "photo_library"}}<span data-pick-label></span>
+            </button>
+            <button class="image-menu__item" type="button" role="menuitem" data-action="remove">
+                {{- icon "delete"}}<span data-remove-label></span>
+            </button>
+            <p class="image-menu__hint text-body-small text-variant" data-hint></p>
+        </div>
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-file>
+        <div class="profile-hero__text">
+            <h2 class="text-headline-small">{{.Name}}</h2>
+            <p class="text-variant">@{{.Nickname}}</p>
+            <p class="text-body-small text-variant">Cuenta creada el {{.CreatedAt}}</p>
+        </div>
+        <div class="profile-hero__progress" hidden data-progress></div>
+        {{template "components.message-banner" (dict "ID" "profile-images-error")}}
+    </section>
+    {{template "components.info-panel" (dict "Title" "Autenticación" "Icon" "lock" "ActionHref" "/profile/account" "Content" (render "profile.show.account" .))}}
+    {{template "components.info-panel" (dict "Title" "Datos personales" "Icon" "badge" "ActionHref" "/profile/personal" "Content" (render "profile.show.personal" .))}}
+    {{template "components.info-panel" (dict "Title" "Preferencias" "Icon" "tune" "ActionHref" "/profile/preferences" "Content" (render "profile.show.preferences" .))}}
+</div>
+{{- end}}
+{{end}}
+
+{{define "profile.show.account"}}
+{{template "components.info-row" (dict "Label" "Correo" "Value" .Email)}}
+{{template "components.info-row" (dict "Label" "Estado del correo" "Value" (verifiedChip .EmailVerified))}}
+{{template "components.info-row" (dict "Label" "Teléfono" "Value" .Phone)}}
+{{template "components.info-row" (dict "Label" "Estado del teléfono" "Value" (verifiedChip .PhoneVerified))}}
+{{template "components.info-row" (dict "Label" "Verificación en dos pasos" "Value" (twoFactorChip .TwoFactor))}}
+{{template "components.info-row" (dict "Label" "Google" "Value" (googleChip .GoogleLinked))}}
+{{end}}
+
+{{define "profile.show.personal"}}
+{{template "components.info-row" (dict "Label" "Nombre" "Value" .Name)}}
+{{template "components.info-row" (dict "Label" "Usuario" "Value" (print "@" .Nickname))}}
+{{template "components.info-row" (dict "Label" "Fecha de nacimiento" "Value" .Birthdate)}}
+{{template "components.info-row" (dict "Label" "Documento" "Value" .Document)}}
+{{template "components.info-row" (dict "Label" "Dirección" "Value" (.OrEmpty .Address))}}
+{{template "components.info-row" (dict "Label" "Ciudad" "Value" (.OrEmpty .City))}}
+{{end}}
+
+{{define "profile.show.preferences"}}
+{{template "components.info-row" (dict "Label" "Tema" "Value" .ThemeLabel)}}
+{{end}}

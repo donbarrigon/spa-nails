@@ -1,12 +1,16 @@
-@import 'tailwindcss';
+/* Todas las páginas: tema, tipografía, marco de la app y componentes. Es el
+   mismo CSS de las páginas de Rust; cada módulo carga además su hoja
+   (auth.css, home.css, profile.css, catalog.css). */
 
-@source '../views';
-
-@source not '../../storage';
-
-@theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
-}
+@import './main.css';
+@import './components/app_button.css';
+@import './components/app_text_field.css';
+@import './components/app_top_bar.css';
+@import './components/brand_mark.css';
+@import './components/info_panel.css';
+@import './components/message_banner.css';
+@import './components/page_body.css';
+@import './components/service_card.css';
+@import './components/snack_bar.css';
+@import './components/status_chip.css';
+@import './components/user_avatar.css';

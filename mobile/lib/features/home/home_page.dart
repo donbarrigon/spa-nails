@@ -28,22 +28,19 @@ class HomePage extends StatelessWidget {
         bloc: session,
         builder: (context, state) => PageBody(
           children: [
-            Text(
-              switch (state) {
-                SessionActive(:final user) => 'Hola, ${user.name.split(' ').first}',
-                _ => 'Te damos la bienvenida a ${AppConfig.appName}',
-              },
-              style: text.headlineMedium,
-            ),
+            Text(switch (state) {
+              SessionActive(:final user) => 'Hola, ${user.name.split(' ').first}',
+              _ => 'Te damos la bienvenida a ${AppConfig.appName}',
+            }, style: text.headlineMedium),
             switch (state) {
               SessionActive(:final user, :final remember) => _SessionCard(user: user, remember: remember),
               SessionGuest(offline: true) => MessageBanner(
-                  'No pudimos conectar con el servidor para revisar tu sesión.',
-                  action: TextButton(
-                    onPressed: () => session.add(const SessionChecked()),
-                    child: const Text('Reintentar'),
-                  ),
+                'No pudimos conectar con el servidor para revisar tu sesión.',
+                action: TextButton(
+                  onPressed: () => session.add(const SessionChecked()),
+                  child: const Text('Reintentar'),
                 ),
+              ),
               SessionGuest() => const _GuestCard(),
               SessionChecking() => const LinearProgressIndicator(),
             },
@@ -103,10 +100,10 @@ class _SessionCard extends StatelessWidget {
   }
 
   static String _method(TwoFactorMethod method) => switch (method) {
-        TwoFactorMethod.email => 'Por correo',
-        TwoFactorMethod.whatsapp => 'Por WhatsApp',
-        TwoFactorMethod.totp => 'App de autenticación',
-      };
+    TwoFactorMethod.email => 'Por correo',
+    TwoFactorMethod.whatsapp => 'Por WhatsApp',
+    TwoFactorMethod.totp => 'App de autenticación',
+  };
 
   StatusChip _verified(bool verified) => verified
       ? const StatusChip(label: 'Verificado', tone: StatusTone.success)
@@ -150,10 +147,7 @@ class _SessionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'TU SESIÓN',
-              style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1),
-            ),
+            Text('TU SESIÓN', style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1)),
             const SizedBox(height: 8),
             for (final (i, (label, value)) in rows.indexed) ...[
               if (i > 0) const Divider(),

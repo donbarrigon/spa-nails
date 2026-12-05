@@ -29,9 +29,8 @@ abstract final class Rules {
   }
 
   /// Email válido, o teléfono con código de país conocido.
-  static bool isEmailOrPhone(String value) => value.contains('@')
-      ? isEmail(value)
-      : isPhoneCode(value) && knownPhoneCode(value);
+  static bool isEmailOrPhone(String value) =>
+      value.contains('@') ? isEmail(value) : isPhoneCode(value) && knownPhoneCode(value);
 
   /// Solo letras (con tildes) y espacios.
   static bool isAlphaSpaces(String value) => _alphaSpaces.hasMatch(value);
@@ -85,8 +84,7 @@ abstract final class Rules {
   /// Formato del documento según su tipo; sin tipo, el documento va vacío.
   /// Igual que `document_for_type` de `validators::profile` del backend.
   static bool isDocument(String value, DocumentType? type) {
-    bool digits(int min, int max) =>
-        value.length >= min && value.length <= max && RegExp(r'^[0-9]+$').hasMatch(value);
+    bool digits(int min, int max) => value.length >= min && value.length <= max && RegExp(r'^[0-9]+$').hasMatch(value);
     return switch (type) {
       null => value.isEmpty,
       DocumentType.cc || DocumentType.ti => digits(6, 10),
@@ -104,6 +102,5 @@ abstract final class Rules {
   }
 
   /// Quita espacios de los extremos y deja uno solo entre palabras.
-  static String collapseSpaces(String value) =>
-      value.trim().replaceAll(RegExp(r'\s+'), ' ');
+  static String collapseSpaces(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
 }

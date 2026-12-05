@@ -1,0 +1,75 @@
+{{- /* Detalle de un servicio publicado (catalog.ServicePage). */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/catalog.css"}}{{end}}
+
+{{define "main"}}
+{{- $card := .Detail.Card}}
+<header class="app-top-bar">
+    <a class="icon-button" href="{{.BackHref}}" aria-label="Volver">{{icon "arrow_back"}}</a>
+    <h1 class="app-top-bar__title">{{$card.Name}}</h1>
+</header>
+<main class="service-detail">
+    <section class="service-hero service-card--{{$card.Background}}"{{with $card.ImageURL}} style="background-image: url('{{.}}')"{{end}}>
+        {{- with $card.Badge}}<span class="service-card__badge">{{.}}</span>{{end}}
+        <span class="text-overline">{{$card.Category}}</span>
+        <h2 class="text-headline-large">{{$card.Name}}</h2>
+        <p class="text-body-large">{{$card.ShortDescription}}</p>
+        <div class="service-hero__meta">
+            <span class="service-hero__price">{{$card.Price}}</span>
+            <span class="service-card__duration">{{icon "schedule"}}{{$card.Duration}}</span>
+        </div>
+        {{- if $card.HasExtras}}
+        <p class="text-body-small">El precio puede cambiar si agregas extras.</p>
+        {{- end}}
+    </section>
+
+    {{- range .Detail.Sections}}
+    <section class="card service-section service-section--{{.Kind}}">
+        {{- with .Title}}<h2 class="service-section__title">{{.}}</h2>{{end}}
+        {{- if eq .Kind "process"}}
+        <ol class="service-steps">{{range .Items}}<li>{{.}}</li>{{end}}</ol>
+        {{- else if eq .Kind "includes"}}
+        <div class="service-includes">
+            {{- with .Items}}
+            <ul class="service-list service-list--yes">{{range .}}<li>{{icon "check"}}<span>{{.}}</span></li>{{end}}</ul>
+            {{- end}}
+            {{- with .OtherItems}}
+            <p class="text-overline">No incluye</p>
+            <ul class="service-list service-list--no">{{range .}}<li>{{icon "close"}}<span>{{.}}</span></li>{{end}}</ul>
+            {{- end}}
+        </div>
+        {{- else if eq .Kind "warnings"}}
+        <ul class="service-list service-list--warning">{{range .Items}}<li>{{icon "warning"}}<span>{{.}}</span></li>{{end}}</ul>
+        {{- else if eq .Kind "extras"}}
+        <p class="text-body-small text-variant">Se suman al precio y al tiempo de la cita.</p>
+        <ul class="service-extras">
+            {{- range .Extras}}
+            <li class="service-extra">
+                <div><p class="text-title-medium">{{.Name}}</p>{{with .Description}}<p class="text-body-small text-variant">{{.}}</p>{{end}}</div>
+                <div class="service-extra__meta"><span class="text-title-medium">+{{.Price}}</span><span class="text-body-small text-variant">{{.Duration}}</span></div>
+            </li>
+            {{- end}}
+        </ul>
+        {{- else if eq .Kind "recommended"}}
+        <div class="catalog-grid catalog-grid--compact">
+            {{- range .Cards}}
+            {{template "components.service-card" .}}
+            {{- end}}
+        </div>
+        {{- else if eq .Kind "faq"}}
+        {{- range .FAQ}}
+        <details class="service-faq"><summary class="text-title-medium">{{.Question}}</summary><p>{{.Answer}}</p></details>
+        {{- end}}
+        {{- else if .HTML}}
+        <div class="service-section__markdown">{{.HTML}}</div>
+        {{- else}}
+        {{- range .Paragraphs}}<p class="service-section__paragraph">{{.}}</p>{{end}}
+        {{- with .Facts}}
+        <div class="service-facts">{{range .}}{{statusChip . "neutral"}}{{end}}</div>
+        {{- end}}
+        {{- end}}
+    </section>
+    {{- end}}
+</main>
+{{end}}

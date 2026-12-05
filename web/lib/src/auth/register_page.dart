@@ -42,7 +42,7 @@ void initRegisterPage() {
 
     checked[field] = validator.value;
     try {
-      await api('/api/users/auth/register/available', body: validator.toJson());
+      await api('/api/users/auth/availability', body: validator.toJson());
       if (available(field).value == validator.value) input.error = null;
     } on ApiException catch (e) {
       // Sin conexión o demasiadas peticiones: se revisa de nuevo al enviar.
@@ -76,7 +76,7 @@ void initRegisterPage() {
       ..show()
       ..busy = true;
     try {
-      await api('/api/users/auth/register', body: validator.toJson());
+      await api('/api/users/auth/registration', body: validator.toJson());
       go('/');
     } on ApiException catch (e) {
       form

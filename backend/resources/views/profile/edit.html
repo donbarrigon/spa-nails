@@ -1,0 +1,28 @@
+{{- /* Datos personales. */ -}}
+{{template "profile.layout" .}}
+
+{{define "content"}}
+{{- $types := .DocumentTypes}}
+{{- with .User}}
+<form id="personal-form" novalidate>
+<div class="page-body" style="--page-max: 720px; --page-spacing: 14px">
+    {{template "components.app-text-field" (dict "Name" "name" "Label" "Nombre completo" "Value" .Name "Autocomplete" "name")}}
+    {{template "components.app-text-field" (dict "Name" "nickname" "Label" "Nombre de usuario" "Value" .Nickname "Autocomplete" "username")}}
+    {{template "components.app-text-field" (dict "Name" "birthdate" "Label" "Fecha de nacimiento" "Value" .BirthdateISO "Kind" "date" "Helper" "Opcional")}}
+    {{template "components.app-select" (dict "Name" "document_type" "Label" "Tipo de documento" "Options" (render "profile.edit.document-types" (dict "Types" $types "Selected" .DocumentType)))}}
+    {{template "components.app-text-field" (dict "Name" "document" "Label" "Número de documento" "Value" .DocumentNumber "Disabled" (not .DocumentType))}}
+    {{template "components.app-text-field" (dict "Name" "address" "Label" "Dirección" "Value" .Address "Hint" "Opcional" "Maxlength" 120 "Autocomplete" "street-address")}}
+    {{template "components.app-text-field" (dict "Name" "city" "Label" "Ciudad" "Value" .City "Hint" "Opcional" "Maxlength" 60 "Autocomplete" "address-level2")}}
+    {{template "components.message-banner" (dict "ID" "personal-error")}}
+    {{template "components.app-button" (dict "Label" "Guardar cambios")}}
+</div>
+</form>
+{{- end}}
+{{end}}
+
+{{define "profile.edit.document-types"}}
+<option value=""{{if not .Selected}} selected{{end}}>Sin documento</option>
+{{- range .Types}}
+<option value="{{.Value}}"{{if eq .Value $.Selected}} selected{{end}}>{{.Label}}</option>
+{{- end}}
+{{end}}

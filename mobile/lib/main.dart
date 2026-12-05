@@ -30,6 +30,8 @@ void main() {
       api: api,
       userApi: userApi,
       profileApi: ProfileApi(api),
+      catalogApi: CatalogAdminApi(api),
+      trashApi: TrashApi(api),
       google: google,
       sessionStorage: storage,
       child: BlocProvider<SessionBloc>(
@@ -43,10 +45,7 @@ void main() {
 /// Las fuentes son OFL: su licencia aparece en la pantalla de licencias.
 void _registerFontLicenses() {
   LicenseRegistry.addLicense(() async* {
-    for (final (font, file) in [
-      ('DM Sans', 'OFL-DMSans.txt'),
-      ('Playfair Display', 'OFL-PlayfairDisplay.txt'),
-    ]) {
+    for (final (font, file) in [('DM Sans', 'OFL-DMSans.txt'), ('Playfair Display', 'OFL-PlayfairDisplay.txt')]) {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/$file'));
     }
   });

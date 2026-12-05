@@ -1,0 +1,25 @@
+{{- /* Menú lateral: secciones arriba y la cuenta abajo (AppDrawer en mobile). */ -}}
+<nav class="app-drawer" id="app-drawer" aria-label="Menú">
+    <div class="app-drawer__brand">{{template "components.brand-mark" (dict)}}</div>
+    {{- with .User}}
+    <div class="app-drawer__user">
+        <span class="text-title-medium">{{.Name}}</span>
+        <span class="text-body-small text-variant">{{.Email}}</span>
+    </div>
+    {{- end}}
+    <div class="app-drawer__nav">
+        <a class="nav-tile" href="/"{{if eq .Section "home"}} aria-current="page"{{end}}>{{icon "home"}}<span>Inicio</span></a>
+        <a class="nav-tile" href="/services"{{if eq .Section "services"}} aria-current="page"{{end}}>{{icon "list"}}<span>Servicios</span></a>
+        {{- with .User}}
+        <a class="nav-tile" href="/profile"{{if eq $.Section "profile"}} aria-current="page"{{end}}>{{icon "person"}}<span>Mi perfil</span></a>
+        {{- end}}
+    </div>
+    <div class="app-drawer__account">
+        {{- if .User}}
+        {{template "components.app-button" (dict "Label" "Cerrar sesión" "Variant" "outlined" "Kind" "button" "Icon" "logout" "Action" "logout")}}
+        {{- else}}
+        {{template "components.app-button" (dict "Label" "Iniciar sesión" "Variant" "outlined" "Href" "/login")}}
+        {{template "components.app-button" (dict "Label" "Crear cuenta" "Variant" "text" "Href" "/register")}}
+        {{- end}}
+    </div>
+</nav>

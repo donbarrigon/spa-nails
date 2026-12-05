@@ -1,0 +1,22 @@
+{{- /* Marco de login, registro y los enlaces de la cuenta (AuthLayout en
+     mobile): celular a pantalla completa, tablet en tarjeta, escritorio con
+     el panel de marca. */ -}}
+{{template "layout" .}}
+
+{{define "styles"}}{{vite "resources/css/auth.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/auth.js"}}{{end}}
+
+{{define "body"}}
+<div class="auth-layout">
+    <aside class="auth-layout__brand">
+        {{template "components.brand-mark" (dict "Size" 56 "HideName" true "OnPastel" true)}}
+        <div class="auth-layout__brand-text">
+            <p class="text-display-medium">{{appName}}</p>
+            <p class="text-body-large">Reserva tus citas y consulta tus servicios desde cualquier dispositivo.</p>
+        </div>
+    </aside>
+    <main class="auth-layout__form">
+        {{- block "form" .}}{{end}}
+    </main>
+</div>
+{{end}}

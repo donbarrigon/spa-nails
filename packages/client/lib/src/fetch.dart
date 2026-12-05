@@ -12,7 +12,7 @@ const _json = 'application/json';
 /// Hace un request al backend en JSON y devuelve el body ya decodificado.
 ///
 /// - `path`: relativo a [baseUrl] (por defecto la página actual en el
-///   navegador), ej. `/api/users/auth/login`. También acepta una URL completa.
+///   navegador), ej. `/api/users/auth/session`. También acepta una URL completa.
 /// - `headers`: se agregan (o reemplazan) a los de por defecto.
 /// - `cookies`: se envían en `cookie`. Solo fuera del navegador: el navegador
 ///   no deja poner ese header y manda las suyas solo.

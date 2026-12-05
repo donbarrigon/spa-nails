@@ -1,0 +1,9 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.User.Nickname}}</h1>
+<p>Se desactivó la verificación en dos pasos de tu cuenta.</p>
+<p>Si no fuiste tú, recupera tu cuenta ahora:</p>
+
+{{template "mail::button" (dict "Label" "Recuperar mi cuenta" "URL" (url "/forgot-password"))}}
+{{end}}

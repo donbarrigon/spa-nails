@@ -12,8 +12,7 @@ abstract final class AppConfig {
 
   /// Acepta el certificado autofirmado del backend en desarrollo
   /// (`server.auto_cert`). Nunca aplica en compilaciones release.
-  static const allowBadCertificates =
-      bool.fromEnvironment('ALLOW_BAD_CERTIFICATES') && !kReleaseMode;
+  static const allowBadCertificates = bool.fromEnvironment('ALLOW_BAD_CERTIFICATES') && !kReleaseMode;
 
   /// Client ID de Google para iOS y macOS. En Android no se usa.
   static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
@@ -26,9 +25,7 @@ abstract final class AppConfig {
   /// Falla al arrancar si la app se compiló sin `env.json`.
   static void ensureLoaded() {
     if (appName.isEmpty || apiUrl.isEmpty) {
-      throw StateError(
-        'Falta la configuración: ejecuta con --dart-define-from-file=env.json',
-      );
+      throw StateError('Falta la configuración: ejecuta con --dart-define-from-file=env.json');
     }
   }
 }

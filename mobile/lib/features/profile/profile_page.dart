@@ -44,56 +44,59 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => BlocBuilder<SessionState>(
-        bloc: BlocProvider.of<SessionBloc>(context),
-        builder: (context, state) {
-          // El shell solo muestra el perfil con sesión.
-          if (state is! SessionActive) return const SizedBox.shrink();
-          final user = state.user;
+    bloc: BlocProvider.of<SessionBloc>(context),
+    builder: (context, state) {
+      // El shell solo muestra el perfil con sesión.
+      if (state is! SessionActive) return const SizedBox.shrink();
+      final user = state.user;
 
-          // Cada pantalla conserva lo que se estaba escribiendo al cambiar de pestaña.
-          final body = IndexedStack(
-            index: _tab.index,
-            children: [
-              ProfileOverview(user: user, onEdit: _select),
-              AccountPage(user: user),
-              PersonalPage(user: user),
-              PreferencesPage(user: user),
-            ],
-          );
-          final appBar = AppTopBar(title: _tab.title, showMenu: true);
-
-          if (context.windowSize == WindowSize.expanded) {
-            return Scaffold(
-              appBar: appBar,
-              body: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: body),
-                  const VerticalDivider(width: 1),
-                  SizedBox(width: 280, child: _SidePanel(selected: _tab, onSelected: _select)),
-                ],
-              ),
-            );
-          }
-          return Scaffold(
-            appBar: appBar,
-            body: body,
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _tab.index,
-              onDestinationSelected: (i) => _select(ProfileTab.values[i]),
-              destinations: [
-                for (final tab in ProfileTab.values)
-                  NavigationDestination(
-                    icon: Icon(tab.icon),
-                    selectedIcon: Icon(tab.selectedIcon),
-                    label: tab.shortLabel,
-                    tooltip: tab.title,
-                  ),
-              ],
-            ),
-          );
-        },
+      // Cada pantalla conserva lo que se estaba escribiendo al cambiar de pestaña.
+      final body = IndexedStack(
+        index: _tab.index,
+        children: [
+          ProfileOverview(user: user, onEdit: _select),
+          AccountPage(user: user),
+          PersonalPage(user: user),
+          PreferencesPage(user: user),
+        ],
       );
+      final appBar = AppTopBar(title: _tab.title, showMenu: true);
+
+      if (context.windowSize == WindowSize.expanded) {
+        return Scaffold(
+          appBar: appBar,
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: body),
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 280,
+                child: _SidePanel(selected: _tab, onSelected: _select),
+              ),
+            ],
+          ),
+        );
+      }
+      return Scaffold(
+        appBar: appBar,
+        body: body,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab.index,
+          onDestinationSelected: (i) => _select(ProfileTab.values[i]),
+          destinations: [
+            for (final tab in ProfileTab.values)
+              NavigationDestination(
+                icon: Icon(tab.icon),
+                selectedIcon: Icon(tab.selectedIcon),
+                label: tab.shortLabel,
+                tooltip: tab.title,
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// Navegación del perfil en escritorio, a la derecha del contenido.

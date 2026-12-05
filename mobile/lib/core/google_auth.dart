@@ -29,8 +29,7 @@ class GoogleAuth {
   Future<void>? _initialized;
 
   bool get isAvailable =>
-      AppConfig.googleServerClientId.isNotEmpty &&
-      (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
+      AppConfig.googleServerClientId.isNotEmpty && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
 
   /// Abre el selector de cuentas. `null` si el usuario cancela.
   Future<GoogleIdentity?> signIn() async {

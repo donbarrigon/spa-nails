@@ -1,0 +1,45 @@
+{{- /* Catálogo público: búsqueda en la barra de arriba y chips de categoría.
+     Todo es un formulario GET, así que funciona sin JS. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/catalog.css"}}{{end}}
+
+{{define "main"}}
+<header class="app-top-bar catalog-top-bar">
+    <button type="button" class="icon-button app-top-bar__menu" data-drawer-open aria-label="Menú" aria-controls="app-drawer" aria-expanded="false">
+        {{- icon "menu" -}}
+    </button>
+    <form class="catalog-search" action="/services" method="get" role="search">
+        {{- icon "search"}}
+        <input class="catalog-search__input" type="search" name="q" value="{{.Q}}" placeholder="Buscar servicios" aria-label="Buscar servicios" maxlength="60">
+        {{- with .Category}}<input type="hidden" name="category" value="{{.}}">{{end}}
+    </form>
+</header>
+<main class="catalog-page">
+    {{- if .Categories}}
+    <nav class="catalog-chips" aria-label="Categorías">
+        <a class="catalog-chip" href="/services{{with .Q}}?q={{.}}{{end}}"{{if not .Category}} aria-current="true"{{end}}>Todos</a>
+        {{- range .Categories}}
+        <a class="catalog-chip" href="/services?category={{.}}{{with $.Q}}&q={{.}}{{end}}"{{if eq . $.Category}} aria-current="true"{{end}}>{{.}}</a>
+        {{- end}}
+    </nav>
+    {{- end}}
+
+    {{- if not .Cards}}
+    <div class="catalog-empty">
+        {{- if and (not .Q) (not .Category)}}
+        <p class="text-title-medium">Pronto vas a ver nuestros servicios aquí</p>
+        {{- else}}
+        <p class="text-title-medium">No encontramos servicios con esa búsqueda</p>
+        <a class="app-button app-button--text app-button--inline" href="/services"><span>Ver todos</span></a>
+        {{- end}}
+    </div>
+    {{- else}}
+    <div class="catalog-grid">
+        {{- range .Cards}}
+        {{template "components.service-card" .}}
+        {{- end}}
+    </div>
+    {{- end}}
+</main>
+{{end}}

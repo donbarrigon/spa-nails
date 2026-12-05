@@ -60,7 +60,7 @@ func TestValidationErrorsAreInSpanishInJSON(t *testing.T) {
 		AssertUnprocessable().
 		AssertJSONPath("message", "El campo correo electrónico es obligatorio. (y 2 errores más)").
 		AssertJSONPath("errors.email", []string{"El campo correo electrónico es obligatorio."}).
-		AssertJSONPath("errors.nickname", []string{"El campo nickname no puede tener más de 10 caracteres."}).
+		AssertJSONPath("errors.nickname", []string{"El campo nombre de usuario no puede tener más de 10 caracteres."}).
 		AssertJSONPath("errors.age", []string{"El campo age debe ser al menos 18."})
 }
 

@@ -20,30 +20,30 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageBody(
-        children: [
-          _EmailPanel(user: user),
-          _PhonePanel(user: user),
-          InfoPanel(
-            title: 'Contraseña',
-            icon: Icons.password_outlined,
-            footer: [
-              _Actions([
-                AppButton.outlined(
-                  label: 'Cambiar contraseña',
-                  expand: false,
-                  onPressed: () => showAccountDialog(context, ChangePasswordDialog(email: user.email)),
-                ),
-              ]),
-            ],
-          ),
-          _TwoFactorPanel(user: user),
-          InfoPanel(
-            title: 'Google',
-            icon: Icons.account_circle_outlined,
-            rows: [('Inicio de sesión con Google', AccountLabels.google(user.googleLinked))],
-          ),
+    children: [
+      _EmailPanel(user: user),
+      _PhonePanel(user: user),
+      InfoPanel(
+        title: 'Contraseña',
+        icon: Icons.password_outlined,
+        footer: [
+          _Actions([
+            AppButton.outlined(
+              label: 'Cambiar contraseña',
+              expand: false,
+              onPressed: () => showAccountDialog(context, ChangePasswordDialog(email: user.email)),
+            ),
+          ]),
         ],
-      );
+      ),
+      _TwoFactorPanel(user: user),
+      InfoPanel(
+        title: 'Google',
+        icon: Icons.account_circle_outlined,
+        rows: [('Inicio de sesión con Google', AccountLabels.google(user.googleLinked))],
+      ),
+    ],
+  );
 }
 
 /// Botones de un panel, alineados a la izquierda y que bajan de línea si no caben.
@@ -74,16 +74,10 @@ class _EmailPanel extends StatelessWidget {
       builder: (context, state, submit) => InfoPanel(
         title: 'Correo',
         icon: Icons.mail_outline,
-        rows: [
-          ('Correo', Text(user.email)),
-          ('Estado', AccountLabels.verified(user.emailVerified)),
-        ],
+        rows: [('Correo', Text(user.email)), ('Estado', AccountLabels.verified(user.emailVerified))],
         footer: [
           if (user.pendingEmail case final pending?)
-            MessageBanner(
-              'Te enviamos un enlace a $pending. Ábrelo para confirmar el cambio.',
-              tone: MessageTone.info,
-            ),
+            MessageBanner('Te enviamos un enlace a $pending. Ábrelo para confirmar el cambio.', tone: MessageTone.info),
           if (state.error case final error?) MessageBanner(error),
           _Actions([
             AppButton.outlined(
@@ -136,16 +130,12 @@ class _PhonePanel extends StatelessWidget {
     final pending = user.pendingPhone;
 
     return ProfileForm(
-      successMessage: (result) => result is SessionUser
-          ? 'Cancelamos el cambio de teléfono'
-          : 'Te enviamos un código nuevo por WhatsApp',
+      successMessage: (result) =>
+          result is SessionUser ? 'Cancelamos el cambio de teléfono' : 'Te enviamos un código nuevo por WhatsApp',
       builder: (context, state, submit) => InfoPanel(
         title: 'Teléfono',
         icon: Icons.phone_outlined,
-        rows: [
-          ('Teléfono', Text(user.phone)),
-          ('Estado', AccountLabels.verified(user.phoneVerified)),
-        ],
+        rows: [('Teléfono', Text(user.phone)), ('Estado', AccountLabels.verified(user.phoneVerified))],
         footer: [
           if (pending != null)
             MessageBanner(

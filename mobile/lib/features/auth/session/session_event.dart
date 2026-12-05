@@ -19,7 +19,8 @@ final class SessionStarted extends SessionEvent {
   final bool remember;
 }
 
-/// El backend cambió la cookie (la renovó con otro valor o la borró).
+/// El backend cambió las cookies de la sesión (las renovó o las borró);
+/// [cookie] es el header `Cookie` para guardar, o `null`.
 final class SessionCookieChanged extends SessionEvent {
   const SessionCookieChanged(this.cookie);
   final String? cookie;

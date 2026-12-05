@@ -14,22 +14,19 @@ class PageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final gutter = switch (context.windowSize) {
-            WindowSize.compact => 16.0,
-            WindowSize.medium => 24.0,
-            WindowSize.expanded => 32.0,
-          };
-          final side = ((constraints.maxWidth - maxWidth) / 2).clamp(gutter, double.infinity);
-          return ListView(
-            padding: EdgeInsets.fromLTRB(side, 8, side, 32),
-            children: [
-              for (final (i, child) in children.indexed) ...[
-                if (i > 0) SizedBox(height: spacing),
-                child,
-              ],
-            ],
-          );
-        },
+    builder: (context, constraints) {
+      final gutter = switch (context.windowSize) {
+        WindowSize.compact => 16.0,
+        WindowSize.medium => 24.0,
+        WindowSize.expanded => 32.0,
+      };
+      final side = ((constraints.maxWidth - maxWidth) / 2).clamp(gutter, double.infinity);
+      return ListView(
+        padding: EdgeInsets.fromLTRB(side, 8, side, 32),
+        children: [
+          for (final (i, child) in children.indexed) ...[if (i > 0) SizedBox(height: spacing), child],
+        ],
       );
+    },
+  );
 }

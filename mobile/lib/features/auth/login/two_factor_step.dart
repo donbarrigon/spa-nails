@@ -39,16 +39,16 @@ class _TwoFactorStepState extends State<TwoFactorStep> {
   void _submit() => _bloc.add(TwoFactorSubmitted(_code.text));
 
   static String _where(TwoFactorMethod method) => switch (method) {
-        TwoFactorMethod.email => 'Te enviamos un código de 6 dígitos a tu correo.',
-        TwoFactorMethod.whatsapp => 'Te enviamos un código de 6 dígitos por WhatsApp.',
-        TwoFactorMethod.totp => 'Escribe el código de 6 dígitos de tu app de autenticación.',
-      };
+    TwoFactorMethod.email => 'Te enviamos un código de 6 dígitos a tu correo.',
+    TwoFactorMethod.whatsapp => 'Te enviamos un código de 6 dígitos por WhatsApp.',
+    TwoFactorMethod.totp => 'Escribe el código de 6 dígitos de tu app de autenticación.',
+  };
 
   static String _switchLabel(TwoFactorMethod method) => switch (method) {
-        TwoFactorMethod.email => 'Enviar al correo',
-        TwoFactorMethod.whatsapp => 'Enviar por WhatsApp',
-        TwoFactorMethod.totp => 'Usar app de autenticación',
-      };
+    TwoFactorMethod.email => 'Enviar al correo',
+    TwoFactorMethod.whatsapp => 'Enviar por WhatsApp',
+    TwoFactorMethod.totp => 'Usar app de autenticación',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +87,7 @@ class _TwoFactorStepState extends State<TwoFactorStep> {
           maxLength: 6,
           onSubmitted: (_) => _submit(),
         ),
-        if (state.error case final error?) ...[
-          const SizedBox(height: 12),
-          MessageBanner(error),
-        ],
+        if (state.error case final error?) ...[const SizedBox(height: 12), MessageBanner(error)],
         if (state.notice case final notice?) ...[
           const SizedBox(height: 12),
           MessageBanner(notice, tone: MessageTone.info),

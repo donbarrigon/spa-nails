@@ -1,0 +1,12 @@
+{{- /* Marco de la app con el menú lateral (AppShell en mobile). */ -}}
+{{template "layout" .}}
+
+{{define "body"}}
+<div class="app-shell">
+    {{template "shell.drawer" .}}
+    <div class="app-drawer__scrim" data-drawer-close></div>
+    <div class="app-shell__main">
+        {{- block "main" .}}{{end}}
+    </div>
+</div>
+{{end}}

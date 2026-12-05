@@ -32,12 +32,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
   );
 
   @override
-  StatusColors copyWith({
-    Color? success,
-    Color? successContainer,
-    Color? warning,
-    Color? warningContainer,
-  }) =>
+  StatusColors copyWith({Color? success, Color? successContainer, Color? warning, Color? warningContainer}) =>
       StatusColors(
         success: success ?? this.success,
         successContainer: successContainer ?? this.successContainer,

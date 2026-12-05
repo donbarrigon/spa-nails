@@ -31,10 +31,8 @@ class UserAvatar extends StatelessWidget {
       onForegroundImageError: imageUrl == null ? null : (_, _) {},
       child: Text(
         initials(name),
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: scheme.onPrimaryContainer,
-              fontSize: size * 0.36,
-            ),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: scheme.onPrimaryContainer, fontSize: size * 0.36),
       ),
     );
   }

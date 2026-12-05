@@ -9,22 +9,19 @@ class RememberMe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onChanged == null ? null : () => onChanged!(!value),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Checkbox(
-                  value: value,
-                  onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
-                ),
-                Text('Recordarme', style: Theme.of(context).textTheme.bodyMedium),
-              ],
-            ),
-          ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Checkbox(value: value, onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false)),
+            Text('Recordarme', style: Theme.of(context).textTheme.bodyMedium),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

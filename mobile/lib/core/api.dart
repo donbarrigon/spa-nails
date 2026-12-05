@@ -17,11 +17,7 @@ ApiClient createApiClient() {
     io.badCertificateCallback = (_, host, _) => host == baseUrl.host;
   }
 
-  return ApiClient(
-    baseUrl: baseUrl,
-    httpClient: IOClient(io),
-    headers: const {'accept-language': 'es'},
-  );
+  return ApiClient(baseUrl: baseUrl, httpClient: IOClient(io), headers: const {'accept-language': 'es'});
 }
 
 /// URL completa de un archivo del backend (`/storage/...`); `null` si [path] está vacío.

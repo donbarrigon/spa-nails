@@ -50,15 +50,14 @@ final class LoginTwoFactor extends LoginState {
     String? codeError,
     String? error,
     String? notice,
-  }) =>
-      LoginTwoFactor(
-        challenge: challenge ?? this.challenge,
-        remember: remember,
-        submitting: submitting,
-        codeError: codeError,
-        error: error,
-        notice: notice,
-      );
+  }) => LoginTwoFactor(
+    challenge: challenge ?? this.challenge,
+    remember: remember,
+    submitting: submitting,
+    codeError: codeError,
+    error: error,
+    notice: notice,
+  );
 }
 
 /// Sesión iniciada.

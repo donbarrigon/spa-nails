@@ -22,8 +22,15 @@ export default defineConfig({
     },
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', ...dartPages],
-            assets: ['resources/images/**'],
+            input: [
+                'resources/css/app.css',
+                'resources/css/auth.css',
+                'resources/css/home.css',
+                'resources/css/profile.css',
+                'resources/css/catalog.css',
+                ...dartPages,
+            ],
+            assets: ['resources/images/**', 'resources/fonts/**'],
             refresh: false,
             detectTls: false,
         }),

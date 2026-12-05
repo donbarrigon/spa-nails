@@ -55,10 +55,7 @@ class InfoPanel extends StatelessWidget {
                         spacing: 16,
                         children: [
                           Expanded(
-                            child: Text(
-                              label,
-                              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
+                            child: Text(label, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                           ),
                           Expanded(
                             child: Align(
@@ -76,10 +73,7 @@ class InfoPanel extends StatelessWidget {
                   ],
                   if (footer.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    for (final (i, child) in footer.indexed) ...[
-                      if (i > 0) const SizedBox(height: 10),
-                      child,
-                    ],
+                    for (final (i, child) in footer.indexed) ...[if (i > 0) const SizedBox(height: 10), child],
                   ],
                 ],
               ),

@@ -1,0 +1,6 @@
+{{- /* BrandMark: monograma del local en un círculo rosa pastel, con el nombre al
+     lado. Size en px (40 si falta); HideName y OnPastel cambian su forma. */ -}}
+<a href="/" class="brand-mark{{if .OnPastel}} brand-mark--on-pastel{{end}}" style="--brand-size: {{or .Size 40}}px" aria-label="{{appName}}, inicio">
+    <span class="brand-mark__circle" aria-hidden="true">{{brandInitials}}</span>
+    {{- if not .HideName}}<span class="brand-mark__name" aria-hidden="true">{{appName}}</span>{{end}}
+</a>

@@ -1,0 +1,23 @@
+/* UserAvatar: la foto en un círculo, encima de las iniciales del nombre. */
+
+.user-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size, 56px);
+  height: var(--avatar-size, 56px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: calc(var(--avatar-size, 56px) * 0.36);
+  font-weight: 600;
+}
+.user-avatar__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

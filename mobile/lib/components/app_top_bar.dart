@@ -29,11 +29,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     // Cada página tiene su propio Scaffold: el menú está en el más externo (el del shell).
     final shell = context.findRootAncestorStateOfType<ScaffoldState>();
     final menu = showMenu && (shell?.hasDrawer ?? false)
-        ? IconButton(
-            tooltip: 'Menú',
-            icon: const Icon(Icons.menu),
-            onPressed: shell!.openDrawer,
-          )
+        ? IconButton(tooltip: 'Menú', icon: const Icon(Icons.menu), onPressed: shell!.openDrawer)
         : null;
 
     return AppBar(

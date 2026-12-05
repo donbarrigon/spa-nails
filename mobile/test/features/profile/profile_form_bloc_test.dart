@@ -34,13 +34,15 @@ void main() {
   });
 
   test('el error de un campo va a ese campo, sin mensaje general', () async {
-    final states = await _send(ProfileFormSubmitted(
-      () async => throw const ApiException(
-        422,
-        'La contraseña no es correcta.',
-        fields: {'password': 'La contraseña no es correcta.'},
+    final states = await _send(
+      ProfileFormSubmitted(
+        () async => throw const ApiException(
+          422,
+          'La contraseña no es correcta.',
+          fields: {'password': 'La contraseña no es correcta.'},
+        ),
       ),
-    ));
+    );
 
     expect(
       states.last,
@@ -51,9 +53,9 @@ void main() {
   });
 
   test('un error sin campo muestra el mensaje del servidor', () async {
-    final states = await _send(ProfileFormSubmitted(
-      () async => throw const ApiException(409, 'Tu app de autenticación ya está configurada.'),
-    ));
+    final states = await _send(
+      ProfileFormSubmitted(() async => throw const ApiException(409, 'Tu app de autenticación ya está configurada.')),
+    );
     expect((states.last as ProfileFormIdle).error, 'Tu app de autenticación ya está configurada.');
   });
 

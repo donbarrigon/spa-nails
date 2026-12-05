@@ -1,0 +1,12 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.User.Nickname}}</h1>
+<p>Tu código para iniciar sesión es:</p>
+
+{{template "mail::panel" (render "code" .)}}
+
+<p>Vence en {{.Minutes}} minutos. Si no estás iniciando sesión, cambia tu contraseña: alguien la conoce.</p>
+{{end}}
+
+{{define "code"}}<strong style="font-size: 24px; letter-spacing: 4px;">{{.Code}}</strong>{{end}}

@@ -1,0 +1,29 @@
+{{- /* AppTextField: campo relleno con etiqueta, ayuda y error. Name es el nombre
+     del campo en la API: el JS pone ahí los errores que vuelven del backend. */ -}}
+{{- $kind := or .Kind "text"}}{{if .Password}}{{$kind = "password"}}{{end -}}
+<div class="app-text-field{{if eq $kind "date"}} app-text-field--date{{end}}{{if .Error}} app-text-field--invalid{{end}}" data-field="{{.Name}}">
+    <div class="app-text-field__box">
+        <input class="app-text-field__input" id="field-{{.Name}}" name="{{.Name}}"
+            type="{{$kind}}"
+            value="{{.Value}}"
+            placeholder="{{or .Hint " "}}"
+            {{- with .Autocomplete}} autocomplete="{{.}}"{{end}}
+            {{- with .Inputmode}} inputmode="{{.}}"{{end}}
+            {{- with .Maxlength}} maxlength="{{.}}"{{end}}
+            {{- with .List}} list="{{.}}"{{end}}
+            {{- if .Password}} autocapitalize="none" spellcheck="false"{{end}}
+            {{- if .Autofocus}} autofocus{{end}}
+            {{- if .Disabled}} disabled{{end}}
+            aria-describedby="field-{{.Name}}-error{{if .Helper}} field-{{.Name}}-helper{{end}}">
+        <label class="app-text-field__label" for="field-{{.Name}}">{{.Label}}</label>
+        {{- if .Password}}
+        <button type="button" class="app-text-field__suffix" data-toggle-password aria-label="Mostrar contraseña" aria-pressed="false">
+            {{- icon "visibility"}}{{icon "visibility_off"}}
+        </button>
+        {{- end}}
+    </div>
+    {{- with .Helper}}
+    <p class="app-text-field__helper" id="field-{{$.Name}}-helper">{{.}}</p>
+    {{- end}}
+    <p class="app-text-field__error" id="field-{{.Name}}-error" role="alert"{{if not .Error}} hidden{{end}}>{{.Error}}</p>
+</div>

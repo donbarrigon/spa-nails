@@ -11,6 +11,8 @@ class AppDeps extends InheritedWidget {
     required this.api,
     required this.userApi,
     required this.profileApi,
+    required this.catalogApi,
+    required this.trashApi,
     required this.google,
     required this.sessionStorage,
     required super.child,
@@ -19,11 +21,12 @@ class AppDeps extends InheritedWidget {
   final ApiClient api;
   final UserApi userApi;
   final ProfileApi profileApi;
+  final CatalogAdminApi catalogApi;
+  final TrashApi trashApi;
   final GoogleAuth google;
   final SessionStorage sessionStorage;
 
-  static AppDeps of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<AppDeps>()!;
+  static AppDeps of(BuildContext context) => context.getInheritedWidgetOfExactType<AppDeps>()!;
 
   @override
   bool updateShouldNotify(AppDeps oldWidget) => false;

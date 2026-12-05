@@ -24,14 +24,14 @@ class AuthLayout extends StatelessWidget {
     final canPop = showBack && Navigator.of(context).canPop();
 
     Widget form(double maxWidth, EdgeInsets padding) => Center(
-          child: SingleChildScrollView(
-            padding: padding,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: AutofillGroup(child: child),
-            ),
-          ),
-        );
+      child: SingleChildScrollView(
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: AutofillGroup(child: child),
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: size == WindowSize.medium ? scheme.surfaceContainerLow : scheme.surface,
@@ -40,25 +40,25 @@ class AuthLayout extends StatelessWidget {
         child: switch (size) {
           WindowSize.compact => form(480, const EdgeInsets.fromLTRB(20, 16, 20, 24)),
           WindowSize.medium => Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: AutofillGroup(child: child),
-                    ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: AutofillGroup(child: child),
                   ),
                 ),
               ),
             ),
+          ),
           WindowSize.expanded => Row(
-              children: [
-                const Expanded(flex: 5, child: _BrandPanel()),
-                Expanded(flex: 6, child: form(420, const EdgeInsets.all(40))),
-              ],
-            ),
+            children: [
+              const Expanded(flex: 5, child: _BrandPanel()),
+              Expanded(flex: 6, child: form(420, const EdgeInsets.all(40))),
+            ],
+          ),
         },
       ),
     );
@@ -85,10 +85,7 @@ class _BrandPanel extends StatelessWidget {
         children: [
           const BrandMark(size: 56, showName: false, onPastel: true),
           const Spacer(),
-          Text(
-            AppConfig.appName,
-            style: text.displayMedium?.copyWith(color: scheme.onPrimaryContainer),
-          ),
+          Text(AppConfig.appName, style: text.displayMedium?.copyWith(color: scheme.onPrimaryContainer)),
           const SizedBox(height: 12),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),

@@ -1,0 +1,10 @@
+{{- /* AppTopBar: con ShowMenu muestra la hamburguesa (solo cuando el menú es
+     desplegable: en escritorio está siempre visible). */ -}}
+<header class="app-top-bar">
+    {{- if .ShowMenu}}
+    <button type="button" class="icon-button app-top-bar__menu" data-drawer-open aria-label="Menú" aria-controls="app-drawer" aria-expanded="false">
+        {{- icon "menu" -}}
+    </button>
+    {{- end}}
+    <h1 class="app-top-bar__title">{{.Title}}</h1>
+</header>

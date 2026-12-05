@@ -1,0 +1,26 @@
+{{- /* Perfil (ui.ProfilePage): un resumen y una pantalla por grupo. Celular y
+     tablet cambian de pantalla con la barra de abajo; escritorio, con el panel
+     de la derecha. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/profile.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/profile.js"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" .Tab.Title "ShowMenu" true)}}
+<div class="profile-layout">
+    <main class="profile-page">
+        {{- block "content" .}}{{end}}
+    </main>
+    <nav class="profile-nav" aria-label="Tu cuenta">
+        <p class="profile-nav__title text-overline">Tu cuenta</p>
+        {{- range .Tabs}}
+        <a class="profile-nav__item" href="{{.Href}}"{{if eq .Href $.Tab.Href}} aria-current="page"{{end}}>
+            {{- icon .Icon -}}
+            <span class="profile-nav__short">{{.Short}}</span>
+            <span class="profile-nav__long">{{.Title}}</span>
+        </a>
+        {{- end}}
+    </nav>
+</div>
+{{end}}

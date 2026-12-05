@@ -35,7 +35,7 @@ void initVerifyEmailPage() {
     error.message = null;
     submit.loading = true;
     try {
-      await api('/api/users/auth/verify/email', body: {'token': token});
+      await api('/api/users/auth/email-verification', method: 'PUT', body: {'token': token});
       show('verified');
     } on ApiException catch (e) {
       switch (e.status) {
@@ -65,7 +65,7 @@ void initVerifyEmailPage() {
       resendError.message = null;
       resend.loading = true;
       try {
-        await api('/api/users/auth/verify/email/resend');
+        await api('/api/users/auth/email-verification');
         show('sent');
       } on ApiException catch (e) {
         switch (e.status) {

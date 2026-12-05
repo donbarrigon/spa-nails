@@ -38,7 +38,7 @@ void initResetPasswordPage() {
       ..show()
       ..busy = true;
     try {
-      await api('/api/users/auth/password/reset', body: validator.toJson());
+      await api('/api/users/auth/password-reset', method: 'PUT', body: validator.toJson());
       showState(root, 'done');
     } on ApiException catch (e) {
       form.busy = false;

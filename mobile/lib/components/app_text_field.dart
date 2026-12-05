@@ -62,36 +62,36 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) => TextField(
-        controller: widget.controller,
-        obscureText: widget.password && _obscured,
-        enableSuggestions: !widget.password,
-        autocorrect: !widget.password,
-        keyboardType: widget.password ? TextInputType.visiblePassword : widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        autofillHints: widget.enabled ? widget.autofillHints : null,
-        inputFormatters: widget.inputFormatters,
-        maxLength: widget.maxLength,
-        enabled: widget.enabled,
-        readOnly: widget.readOnly,
-        autofocus: widget.autofocus,
-        textCapitalization: widget.textCapitalization,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        onTap: widget.onTap,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          hintText: widget.hint,
-          helperText: widget.helper,
-          helperMaxLines: 2,
-          errorText: widget.error,
-          counterText: '',
-          suffixIcon: widget.password
-              ? IconButton(
-                  tooltip: _obscured ? 'Mostrar contraseña' : 'Ocultar contraseña',
-                  icon: Icon(_obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                  onPressed: () => setState(() => _obscured = !_obscured),
-                )
-              : widget.suffix,
-        ),
-      );
+    controller: widget.controller,
+    obscureText: widget.password && _obscured,
+    enableSuggestions: !widget.password,
+    autocorrect: !widget.password,
+    keyboardType: widget.password ? TextInputType.visiblePassword : widget.keyboardType,
+    textInputAction: widget.textInputAction,
+    autofillHints: widget.enabled ? widget.autofillHints : null,
+    inputFormatters: widget.inputFormatters,
+    maxLength: widget.maxLength,
+    enabled: widget.enabled,
+    readOnly: widget.readOnly,
+    autofocus: widget.autofocus,
+    textCapitalization: widget.textCapitalization,
+    onChanged: widget.onChanged,
+    onSubmitted: widget.onSubmitted,
+    onTap: widget.onTap,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      hintText: widget.hint,
+      helperText: widget.helper,
+      helperMaxLines: 2,
+      errorText: widget.error,
+      counterText: '',
+      suffixIcon: widget.password
+          ? IconButton(
+              tooltip: _obscured ? 'Mostrar contraseña' : 'Ocultar contraseña',
+              icon: Icon(_obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              onPressed: () => setState(() => _obscured = !_obscured),
+            )
+          : widget.suffix,
+    ),
+  );
 }

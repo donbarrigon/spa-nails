@@ -71,7 +71,7 @@ final class TwoFactorStep {
       ..busy = true;
     _notice.message = null;
     try {
-      await api('/api/users/auth/login/two-factor', body: validator.toJson());
+      await api('/api/users/auth/two-factor-challenge', body: validator.toJson());
       go('/');
     } on ApiException catch (e) {
       form.busy = false;
@@ -91,7 +91,8 @@ final class TwoFactorStep {
     form.busy = true;
     try {
       final res = await api(
-        '/api/users/auth/login/two-factor/resend',
+        '/api/users/auth/two-factor-challenge',
+        method: 'PUT',
         body: {'challenge': _challenge.challenge, if (method != null) 'method': method.name},
       );
       form.busy = false;

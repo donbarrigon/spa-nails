@@ -1,0 +1,31 @@
+{{- /* Login: correo o teléfono y contraseña; si la cuenta tiene segundo paso,
+     el JS muestra el del código (auth.two-factor-step). */ -}}
+{{template "auth.layout" .}}
+
+{{define "form"}}
+<form class="auth-form" id="login-form" novalidate>
+    <div class="auth-form__brand">{{template "components.brand-mark" (dict "Size" 36)}}</div>
+    <h1 class="text-headline-large">Hola de nuevo</h1>
+    <p class="auth-form__intro text-variant">Inicia sesión para reservar y ver tus citas.</p>
+    <div class="auth-form__lead">
+        {{template "components.app-text-field" (dict "Name" "user" "Label" "Correo o teléfono" "Hint" "tu@correo.com o +57 300 123 4567" "Autocomplete" "username" "Inputmode" "email" "Autofocus" true)}}
+    </div>
+    {{template "components.app-text-field" (dict "Name" "password" "Label" "Contraseña" "Password" true "Autocomplete" "current-password")}}
+    <div class="auth-form__row">
+        {{template "auth.remember-me"}}
+        {{template "components.app-button" (dict "Label" "¿Olvidaste tu contraseña?" "Variant" "text" "Href" "/forgot-password" "Inline" true)}}
+    </div>
+    {{template "components.message-banner" (dict "ID" "login-error")}}
+    <div class="auth-form__actions">
+        {{template "components.app-button" (dict "Label" "Iniciar sesión")}}
+    </div>
+    <div class="auth-form__links">
+        {{template "components.app-button" (dict "Label" "Ahora no" "Variant" "text" "Href" "/")}}
+    </div>
+    <p class="auth-form__switch">
+        <span>¿No tienes cuenta?</span>
+        {{template "components.app-button" (dict "Label" "Crear cuenta" "Variant" "text" "Href" "/register")}}
+    </p>
+</form>
+{{template "auth.two-factor-step"}}
+{{end}}

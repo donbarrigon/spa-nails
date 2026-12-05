@@ -6,8 +6,7 @@ enum TwoFactorMethod {
   /// App de autenticación (Google Authenticator, Authy, ...).
   totp;
 
-  static TwoFactorMethod? tryParse(Object? value) =>
-      values.where((m) => m.name == value).firstOrNull;
+  static TwoFactorMethod? tryParse(Object? value) => values.where((m) => m.name == value).firstOrNull;
 }
 
 /// Respuesta `202` del login cuando la cuenta tiene segundo factor:
@@ -19,10 +18,11 @@ final class TwoFactorChallenge {
   final TwoFactorMethod method;
 
   factory TwoFactorChallenge.fromJson(Map<String, Object?> json) => TwoFactorChallenge(
-        challenge: json['challenge'] as String,
-        method: TwoFactorMethod.tryParse(json['method']) ??
-            (throw FormatException('Unknown two-factor method: ${json['method']}')),
-      );
+    challenge: json['challenge'] as String,
+    method:
+        TwoFactorMethod.tryParse(json['method']) ??
+        (throw FormatException('Unknown two-factor method: ${json['method']}')),
+  );
 }
 
 /// Respuesta de `POST /api/users/auth/totp`: el secreto para la app de
@@ -39,9 +39,6 @@ final class TotpSetup {
   /// QR como PNG en base64.
   final String qr;
 
-  factory TotpSetup.fromJson(Map<String, Object?> json) => TotpSetup(
-        secret: json['secret'] as String,
-        url: json['url'] as String,
-        qr: json['qr'] as String,
-      );
+  factory TotpSetup.fromJson(Map<String, Object?> json) =>
+      TotpSetup(secret: json['secret'] as String, url: json['url'] as String, qr: json['qr'] as String);
 }

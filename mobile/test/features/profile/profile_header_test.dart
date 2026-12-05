@@ -21,9 +21,13 @@ void main() {
   // Flutter dibuja el botón pero no le entrega los toques.
   for (final (tooltip, title) in [('Foto de perfil', 'Elegir foto'), ('Imagen de fondo', 'Elegir imagen de fondo')]) {
     testWidgets('el botón "$tooltip" abre su menú', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: ListView(children: [ProfileHeader(user: _user)])),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(children: [ProfileHeader(user: _user)]),
+          ),
+        ),
+      );
 
       await tester.tap(find.byTooltip(tooltip));
       await tester.pumpAndSettle();

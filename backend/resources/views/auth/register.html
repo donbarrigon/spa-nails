@@ -1,0 +1,27 @@
+{{- /* Registro con correo. */ -}}
+{{template "auth.layout" .}}
+
+{{define "form"}}
+<form class="auth-form" id="register-form" novalidate>
+    <a class="icon-button auth-form__back" href="/" aria-label="Volver">{{icon "arrow_back"}}</a>
+    <h1 class="text-headline-large">Crea tu cuenta</h1>
+    <p class="auth-form__intro text-variant">Con tu cuenta puedes reservar y ver tus citas.</p>
+    <div class="auth-form__lead">
+        {{template "components.app-text-field" (dict "Name" "name" "Label" "Nombre completo" "Autocomplete" "name" "Autofocus" true)}}
+    </div>
+    {{template "components.app-text-field" (dict "Name" "nickname" "Label" "Nombre de usuario" "Hint" "ej. ana.perez" "Autocomplete" "username")}}
+    {{template "components.app-text-field" (dict "Name" "email" "Label" "Correo" "Kind" "email" "Autocomplete" "email" "Inputmode" "email")}}
+    {{template "components.app-text-field" (dict "Name" "phone" "Label" "Teléfono" "Kind" "tel" "Hint" "+57 300 123 4567" "Helper" "Con el código de país. Te enviaremos un código por WhatsApp para verificarlo." "Autocomplete" "tel" "Inputmode" "tel")}}
+    {{template "components.app-text-field" (dict "Name" "password" "Label" "Contraseña" "Helper" "De 8 a 32 caracteres." "Password" true "Autocomplete" "new-password")}}
+    {{template "components.app-text-field" (dict "Name" "password_confirmation" "Label" "Repite la contraseña" "Password" true "Autocomplete" "new-password")}}
+    {{template "auth.remember-me"}}
+    {{template "components.message-banner" (dict "ID" "register-error")}}
+    <div class="auth-form__actions">
+        {{template "components.app-button" (dict "Label" "Crear cuenta")}}
+    </div>
+    <p class="auth-form__switch">
+        <span>¿Ya tienes cuenta?</span>
+        {{template "components.app-button" (dict "Label" "Inicia sesión" "Variant" "text" "Href" "/login")}}
+    </p>
+</form>
+{{end}}

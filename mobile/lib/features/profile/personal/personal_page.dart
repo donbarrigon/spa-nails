@@ -46,8 +46,10 @@ class _PersonalPageState extends State<PersonalPage> {
     super.dispose();
   }
 
-  void _showBirthdate() =>
-      _birthdateText.text = switch (_birthdate) { final d? => formatDate(d, utc: true), null => '' };
+  void _showBirthdate() => _birthdateText.text = switch (_birthdate) {
+    final d? => formatDate(d, utc: true),
+    null => '',
+  };
 
   /// Lo que guardó el backend (con mayúsculas y espacios normalizados).
   void _reset(SessionUser user) {
@@ -85,7 +87,10 @@ class _PersonalPageState extends State<PersonalPage> {
     final form = UpdateProfileValidator(
       nickname: _nickname.text,
       name: _name.text,
-      birthdate: switch (_birthdate) { final d? => Rules.isoDate(d), null => '' },
+      birthdate: switch (_birthdate) {
+        final d? => Rules.isoDate(d),
+        null => '',
+      },
       documentType: _documentType,
       document: _document.text,
       address: _address.text,
@@ -97,113 +102,110 @@ class _PersonalPageState extends State<PersonalPage> {
 
   @override
   Widget build(BuildContext context) => ProfileForm(
-        successMessage: (_) => 'Guardamos tus datos',
-        onDone: (result) => _reset(result! as SessionUser),
-        builder: (context, state, submit) {
-          final busy = state.submitting;
-          final fields = state.fields;
+    successMessage: (_) => 'Guardamos tus datos',
+    onDone: (result) => _reset(result! as SessionUser),
+    builder: (context, state, submit) {
+      final busy = state.submitting;
+      final fields = state.fields;
 
-          return PageBody(
-            spacing: 14,
-            children: [
-              AppTextField(
-                label: 'Nombre completo',
-                controller: _name,
-                error: fields['name'],
-                enabled: !busy,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.name],
-              ),
-              AppTextField(
-                label: 'Nombre de usuario',
-                controller: _nickname,
-                error: fields['nickname'],
-                enabled: !busy,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.username],
-              ),
-              AppTextField(
-                label: 'Fecha de nacimiento',
-                hint: 'Opcional',
-                controller: _birthdateText,
-                error: fields['birthdate'],
-                enabled: !busy,
-                readOnly: true,
-                onTap: _pickBirthdate,
-                suffix: _birthdate == null
-                    ? const Icon(Icons.calendar_today_outlined)
-                    : IconButton(
-                        tooltip: 'Quitar fecha',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() {
-                          _birthdate = null;
-                          _showBirthdate();
-                        }),
-                      ),
-              ),
-              DropdownButtonFormField<DocumentType?>(
-                // `initialValue` solo se lee al crear el campo: la key lo recrea
-                // cuando el valor cambia desde afuera (al guardar).
-                key: ValueKey(_documentType),
-                initialValue: _documentType,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Tipo de documento',
-                  errorText: fields['document_type'],
+      return PageBody(
+        spacing: 14,
+        children: [
+          AppTextField(
+            label: 'Nombre completo',
+            controller: _name,
+            error: fields['name'],
+            enabled: !busy,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+          ),
+          AppTextField(
+            label: 'Nombre de usuario',
+            controller: _nickname,
+            error: fields['nickname'],
+            enabled: !busy,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.username],
+          ),
+          AppTextField(
+            label: 'Fecha de nacimiento',
+            hint: 'Opcional',
+            controller: _birthdateText,
+            error: fields['birthdate'],
+            enabled: !busy,
+            readOnly: true,
+            onTap: _pickBirthdate,
+            suffix: _birthdate == null
+                ? const Icon(Icons.calendar_today_outlined)
+                : IconButton(
+                    tooltip: 'Quitar fecha',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() {
+                      _birthdate = null;
+                      _showBirthdate();
+                    }),
+                  ),
+          ),
+          DropdownButtonFormField<DocumentType?>(
+            // `initialValue` solo se lee al crear el campo: la key lo recrea
+            // cuando el valor cambia desde afuera (al guardar).
+            key: ValueKey(_documentType),
+            initialValue: _documentType,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: 'Tipo de documento', errorText: fields['document_type']),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Sin documento')),
+              for (final type in DocumentType.values)
+                DropdownMenuItem(
+                  value: type,
+                  child: Text(type.label, overflow: TextOverflow.ellipsis),
                 ),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Sin documento')),
-                  for (final type in DocumentType.values)
-                    DropdownMenuItem(
-                      value: type,
-                      child: Text(type.label, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: busy
-                    ? null
-                    : (type) => setState(() {
-                          _documentType = type;
-                          if (type == null) _document.clear();
-                        }),
-              ),
-              AppTextField(
-                label: 'Número de documento',
-                controller: _document,
-                error: fields['document'],
-                enabled: !busy && _documentType != null,
-                keyboardType: switch (_documentType) {
-                  DocumentType.ce || DocumentType.pp => TextInputType.text,
-                  _ => TextInputType.number,
-                },
-                textInputAction: TextInputAction.next,
-              ),
-              AppTextField(
-                label: 'Dirección',
-                hint: 'Opcional',
-                controller: _address,
-                error: fields['address'],
-                enabled: !busy,
-                maxLength: 120,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.streetAddressLine1],
-              ),
-              AppTextField(
-                label: 'Ciudad',
-                hint: 'Opcional',
-                controller: _city,
-                error: fields['city'],
-                enabled: !busy,
-                maxLength: 60,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.addressCity],
-                onSubmitted: (_) => _submit(submit),
-              ),
-              if (state.error case final error?) MessageBanner(error),
-              AppButton(label: 'Guardar cambios', loading: busy, onPressed: () => _submit(submit)),
             ],
-          );
-        },
+            onChanged: busy
+                ? null
+                : (type) => setState(() {
+                    _documentType = type;
+                    if (type == null) _document.clear();
+                  }),
+          ),
+          AppTextField(
+            label: 'Número de documento',
+            controller: _document,
+            error: fields['document'],
+            enabled: !busy && _documentType != null,
+            keyboardType: switch (_documentType) {
+              DocumentType.ce || DocumentType.pp => TextInputType.text,
+              _ => TextInputType.number,
+            },
+            textInputAction: TextInputAction.next,
+          ),
+          AppTextField(
+            label: 'Dirección',
+            hint: 'Opcional',
+            controller: _address,
+            error: fields['address'],
+            enabled: !busy,
+            maxLength: 120,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.streetAddressLine1],
+          ),
+          AppTextField(
+            label: 'Ciudad',
+            hint: 'Opcional',
+            controller: _city,
+            error: fields['city'],
+            enabled: !busy,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.addressCity],
+            onSubmitted: (_) => _submit(submit),
+          ),
+          if (state.error case final error?) MessageBanner(error),
+          AppButton(label: 'Guardar cambios', loading: busy, onPressed: () => _submit(submit)),
+        ],
       );
+    },
+  );
 }

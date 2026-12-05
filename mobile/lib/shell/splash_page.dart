@@ -8,15 +8,15 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 28,
-            children: [
-              BrandMark(size: 56),
-              SizedBox(width: 120, child: LinearProgressIndicator()),
-            ],
-          ),
-        ),
-      );
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 28,
+        children: [
+          BrandMark(size: 56),
+          SizedBox(width: 120, child: LinearProgressIndicator()),
+        ],
+      ),
+    ),
+  );
 }

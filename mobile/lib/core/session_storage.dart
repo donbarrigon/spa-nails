@@ -1,18 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Guarda la cookie de sesión cuando el usuario marca "Recordarme".
+/// Guarda las cookies de la sesión (la de sesión y la de "Recordarme") cuando
+/// el usuario marca "Recordarme".
 ///
-/// Es una credencial (vale 30 días), por eso va al almacén seguro del sistema:
+/// Son una credencial, por eso va al almacén seguro del sistema:
 /// Keychain (iOS/macOS), Keystore (Android), Credential Manager (Windows) y
 /// libsecret (Linux).
 class SessionStorage {
   static const _key = 'session_cookie';
 
   // En macOS el llavero "legacy" no exige Keychain Sharing ni perfil de aprovisionamiento.
-  final _storage = const FlutterSecureStorage(
-    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-  );
+  final _storage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
 
   /// `null` si no hay sesión guardada o el almacén no está disponible.
   Future<String?> read() async {

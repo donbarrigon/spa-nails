@@ -12,16 +12,12 @@ export 'session_state.dart';
 
 /// Sesión de toda la app. Vive encima de `MaterialApp`.
 ///
-/// La cookie solo se guarda en el dispositivo con "Recordarme"; sin eso queda
-/// en memoria y al cerrar la app se pierde (y al abrir se ofrece el login).
+/// Las cookies solo se guardan en el dispositivo con "Recordarme"; sin eso queda
+/// en memoria y al cerrar la app se pierden (y al abrir se ofrece el login).
 class SessionBloc extends Bloc<SessionEvent, SessionState> {
-  SessionBloc({
-    required this._api,
-    required this._userApi,
-    required this._storage,
-    required this._google,
-  }) : super(const SessionChecking()) {
-    _api.onSessionCookieChanged = (cookie) => add(SessionCookieChanged(cookie));
+  SessionBloc({required this._api, required this._userApi, required this._storage, required this._google})
+    : super(const SessionChecking()) {
+    _api.onCookiesChanged = (cookies) => add(SessionCookieChanged(cookies));
   }
 
   final ApiClient _api;
@@ -36,9 +32,9 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
         yield* _check();
 
       case SessionStarted(:final user, :final remember):
-        final cookie = _api.sessionCookie;
-        if (remember && cookie != null) {
-          await _storage.write(cookie);
+        final cookies = _api.cookies;
+        if (remember && cookies != null) {
+          await _storage.write(cookies);
         } else {
           await _storage.clear();
         }
@@ -64,7 +60,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
           // Sin red igual se cierra en el dispositivo; el backend la vence sola.
           debugPrint('logout: $e');
         }
-        _api.sessionCookie = null;
+        _api.cookies = null;
         await _storage.clear();
         await _google.signOut().catchError((Object e) => debugPrint('google signOut: $e'));
         yield const SessionGuest();
@@ -74,8 +70,8 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   Stream<SessionState> _check() async* {
     if (state is! SessionChecking) yield const SessionChecking();
 
-    _api.sessionCookie ??= await _storage.read();
-    if (_api.sessionCookie == null) {
+    _api.cookies ??= await _storage.read();
+    if (_api.cookies == null) {
       yield const SessionGuest(promptLogin: true);
       return;
     }
@@ -87,7 +83,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
         return;
       }
       // Venció o la cerraron desde otro dispositivo.
-      _api.sessionCookie = null;
+      _api.cookies = null;
       await _storage.clear();
       yield const SessionGuest(promptLogin: true);
     } on ApiException catch (e) {
@@ -108,7 +104,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
           yield SessionActive(user, remember: remember);
         } else {
           // Venció o la cerraron desde otro dispositivo.
-          _api.sessionCookie = null;
+          _api.cookies = null;
           await _storage.clear();
           yield const SessionGuest(promptLogin: true);
         }

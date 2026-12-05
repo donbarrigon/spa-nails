@@ -37,9 +37,8 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() => _bloc.add(LoginSubmitted(
-        UserLoginValidator(user: _user.text, password: _password.text, remember: _remember),
-      ));
+  void _submit() =>
+      _bloc.add(LoginSubmitted(UserLoginValidator(user: _user.text, password: _password.text, remember: _remember)));
 
   /// Abre la recuperación con lo que ya escribió en "Correo o teléfono".
   void _forgot() {
@@ -64,24 +63,23 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) => BlocListener<LoginState>(
+    bloc: _bloc,
+    listener: _onState,
+    child: AuthLayout(
+      child: BlocBuilder<LoginState>(
         bloc: _bloc,
-        listener: _onState,
-        child: AuthLayout(
-          child: BlocBuilder<LoginState>(
-            bloc: _bloc,
-            builder: (context, state) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: switch (state) {
-                LoginTwoFactor() => TwoFactorStep(key: const ValueKey('two-factor'), state: state),
-                LoginCredentials() => _credentials(state),
-                // Mientras navega, deja el formulario quieto.
-                LoginDone() || LoginNeedsGoogleRegistration() =>
-                  _credentials(const LoginCredentials(submitting: true)),
-              },
-            ),
-          ),
+        builder: (context, state) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: switch (state) {
+            LoginTwoFactor() => TwoFactorStep(key: const ValueKey('two-factor'), state: state),
+            LoginCredentials() => _credentials(state),
+            // Mientras navega, deja el formulario quieto.
+            LoginDone() || LoginNeedsGoogleRegistration() => _credentials(const LoginCredentials(submitting: true)),
+          },
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _credentials(LoginCredentials state) {
     final text = Theme.of(context).textTheme;
@@ -127,20 +125,11 @@ class _LoginPageState extends State<LoginPage> {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            RememberMe(
-              value: _remember,
-              onChanged: busy ? null : (v) => setState(() => _remember = v),
-            ),
-            AppButton.text(
-              label: '¿Olvidaste tu contraseña?',
-              onPressed: busy ? null : _forgot,
-            ),
+            RememberMe(value: _remember, onChanged: busy ? null : (v) => setState(() => _remember = v)),
+            AppButton.text(label: '¿Olvidaste tu contraseña?', onPressed: busy ? null : _forgot),
           ],
         ),
-        if (state.error case final error?) ...[
-          const SizedBox(height: 8),
-          MessageBanner(error),
-        ],
+        if (state.error case final error?) ...[const SizedBox(height: 8), MessageBanner(error)],
         const SizedBox(height: 16),
         AppButton(label: 'Iniciar sesión', loading: busy, onPressed: _submit),
         if (google.isAvailable) ...[
@@ -155,10 +144,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 8),
         if (Navigator.of(context).canPop())
           Center(
-            child: AppButton.text(
-              label: 'Ahora no',
-              onPressed: busy ? null : () => Navigator.of(context).pop(),
-            ),
+            child: AppButton.text(label: 'Ahora no', onPressed: busy ? null : () => Navigator.of(context).pop()),
           ),
         const SizedBox(height: 16),
         Wrap(
@@ -166,10 +152,7 @@ class _LoginPageState extends State<LoginPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('¿No tienes cuenta?', style: text.bodyMedium),
-            AppButton.text(
-              label: 'Crear cuenta',
-              onPressed: busy ? null : () => Routes.replaceWithRegister(context),
-            ),
+            AppButton.text(label: 'Crear cuenta', onPressed: busy ? null : () => Routes.replaceWithRegister(context)),
           ],
         ),
       ],
@@ -182,11 +165,11 @@ class _OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        spacing: 12,
-        children: [
-          const Expanded(child: Divider()),
-          Text('o', style: Theme.of(context).textTheme.bodySmall),
-          const Expanded(child: Divider()),
-        ],
-      );
+    spacing: 12,
+    children: [
+      const Expanded(child: Divider()),
+      Text('o', style: Theme.of(context).textTheme.bodySmall),
+      const Expanded(child: Divider()),
+    ],
+  );
 }

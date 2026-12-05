@@ -15,10 +15,12 @@ import (
 	"app/jobs"
 	"app/lang"
 	"app/listeners"
+	"app/mails"
 	"app/models"
 	"app/resources"
 	"app/routes"
 	"app/services"
+	"app/ui"
 )
 
 func Options() laravel.Options {
@@ -31,10 +33,22 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
+			// La API usa la misma sesión por cookie que las páginas, también
+			// en la app, así que lleva la misma protección CSRF.
+			m.API.Append(m.Web...)
 		},
-		Views: resources.Views,
+		Views:     resources.Views,
+		ViewFuncs: ui.Funcs,
+
+		Register: func(app *laravel.Registrar) error {
+			app.Mailer("smtp", mails.NewSMTP(app.Env()))
+
+			return nil
+		},
 
 		Errors: web.Errors{Render: lang.Render, Respond: lang.Respond},
+
+		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,

@@ -31,7 +31,7 @@ void initLoginPage() {
       ..show()
       ..busy = true;
     try {
-      final res = await api('/api/users/auth/login', body: validator.toJson());
+      final res = await api('/api/users/auth/session', body: validator.toJson());
       if (res.status == 202) {
         form
           ..busy = false

@@ -13,8 +13,7 @@ enum DocumentType {
   final String code;
   final String label;
 
-  static DocumentType? tryParse(Object? value) =>
-      values.where((t) => t.code == value).firstOrNull;
+  static DocumentType? tryParse(Object? value) => values.where((t) => t.code == value).firstOrNull;
 }
 
 /// Tema de la app elegido en las preferencias. Igual que `Theme` del backend.
@@ -23,6 +22,5 @@ enum ThemePreference {
   light,
   dark;
 
-  static ThemePreference? tryParse(Object? value) =>
-      values.where((t) => t.name == value).firstOrNull;
+  static ThemePreference? tryParse(Object? value) => values.where((t) => t.name == value).firstOrNull;
 }

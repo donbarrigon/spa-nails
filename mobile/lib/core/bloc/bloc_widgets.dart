@@ -13,21 +13,16 @@ class BlocBuilder<S> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StreamBuilder<S>(
-        stream: bloc.stream,
-        initialData: bloc.state,
-        builder: (context, snapshot) => builder(context, snapshot.data as S),
-      );
+    stream: bloc.stream,
+    initialData: bloc.state,
+    builder: (context, snapshot) => builder(context, snapshot.data as S),
+  );
 }
 
 /// Ejecuta efectos (navegar, mostrar un mensaje) con cada estado nuevo,
 /// sin reconstruir [child].
 class BlocListener<S> extends StatefulWidget {
-  const BlocListener({
-    super.key,
-    required this.bloc,
-    required this.listener,
-    required this.child,
-  });
+  const BlocListener({super.key, required this.bloc, required this.listener, required this.child});
 
   final Bloc<Object?, S> bloc;
   final void Function(BuildContext context, S state) listener;
@@ -47,8 +42,8 @@ class _BlocListenerState<S> extends State<BlocListener<S>> {
   }
 
   StreamSubscription<S> _listen() => widget.bloc.stream.listen((state) {
-        if (mounted) widget.listener(context, state);
-      });
+    if (mounted) widget.listener(context, state);
+  });
 
   @override
   void didUpdateWidget(BlocListener<S> oldWidget) {

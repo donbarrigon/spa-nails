@@ -1,17 +1,20 @@
+{{- /* Documento HTML de todas las páginas (ui.Page). Cada módulo agrega su CSS
+     y su JS en los bloques styles y scripts. */ -}}
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es"{{with .Theme}} data-theme="{{.}}"{{end}}>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{csrfToken}}">
         <link rel="icon" href="/favicon.ico">
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
-        {{block "head" .}}{{head}}{{end}}
+        <title>{{.Title}} · {{appName}}</title>
         {{vite "resources/css/app.css"}}
-        {{block "scripts" .}}{{end}}
+        {{- block "styles" .}}{{end}}
+        {{vite "resources/js/dart/app.js"}}
+        {{- block "scripts" .}}{{end}}
     </head>
-    <body class="antialiased">
-        {{block "content" .}}{{end}}
+    <body>
+        {{block "body" .}}{{end}}
+        <div class="snack-bar" data-snack-bar role="status" aria-live="polite"></div>
     </body>
 </html>

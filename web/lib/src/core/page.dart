@@ -19,14 +19,7 @@ Future<ApiResponse> apiUpload(
   required Uint8List bytes,
   required String filename,
 }) =>
-    upload(
-      path,
-      method: method,
-      field: field,
-      bytes: bytes,
-      filename: filename,
-      headers: {'x-csrf-token': csrfToken},
-    );
+    upload(path, method: method, field: field, bytes: bytes, filename: filename, headers: {'x-csrf-token': csrfToken});
 
 /// Navega a otra página del sitio.
 void go(String path) => web.window.location.assign(path);

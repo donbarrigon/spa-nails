@@ -1,0 +1,6 @@
+{{- /* MessageBanner: mensaje en línea, Tone = "" (error) o "info". Con ID y sin
+     Message queda oculto y el JS lo llena (errores que vuelven de la API). */ -}}
+<div class="message-banner{{if eq .Tone "info"}} message-banner--info{{end}}"{{with .ID}} id="{{.}}"{{end}} role="{{if eq .Tone "info"}}status{{else}}alert{{end}}"{{if not .Message}} hidden{{end}}>
+    {{- if eq .Tone "info"}}{{icon "info"}}{{else}}{{icon "error"}}{{end}}
+    <p class="message-banner__text">{{.Message}}</p>
+</div>

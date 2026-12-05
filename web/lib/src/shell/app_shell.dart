@@ -34,7 +34,7 @@ void initAppShell() {
     logout.onClick.listen((_) async {
       button.loading = true;
       try {
-        await api('/api/users/auth/logout');
+        await api('/api/users/auth/session', method: 'DELETE');
         go('/');
       } on ApiException catch (e) {
         button.loading = false;

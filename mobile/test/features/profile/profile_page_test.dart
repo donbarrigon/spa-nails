@@ -40,24 +40,27 @@ Future<void> _pump(WidgetTester tester, Size size) async {
     baseUrl: Uri.parse('https://api.test'),
     httpClient: MockClient((_) async => http.Response('', 500)),
   );
-  final session = SessionBloc(
-    api: api,
-    userApi: UserApi(api),
-    storage: SessionStorage(),
-    google: GoogleAuth(),
-  )..add(SessionStarted(_user, remember: false));
+  final session = SessionBloc(api: api, userApi: UserApi(api), storage: SessionStorage(), google: GoogleAuth())
+    ..add(SessionStarted(_user, remember: false));
 
-  await tester.pumpWidget(AppDeps(
-    api: api,
-    userApi: UserApi(api),
-    profileApi: ProfileApi(api),
-    google: GoogleAuth(),
-    sessionStorage: SessionStorage(),
-    child: BlocProvider<SessionBloc>(
-      create: () => session,
-      child: MaterialApp(theme: AppTheme.light, home: const Scaffold(body: ProfilePage())),
+  await tester.pumpWidget(
+    AppDeps(
+      api: api,
+      userApi: UserApi(api),
+      profileApi: ProfileApi(api),
+      catalogApi: CatalogAdminApi(api),
+      trashApi: TrashApi(api),
+      google: GoogleAuth(),
+      sessionStorage: SessionStorage(),
+      child: BlocProvider<SessionBloc>(
+        create: () => session,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: ProfilePage()),
+        ),
+      ),
     ),
-  ));
+  );
   // `SessionStarted` toca el almacén seguro (un canal de plataforma): fuera del reloj falso.
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
   await tester.pumpAndSettle();

@@ -93,8 +93,7 @@ class _ProfileFormState extends State<ProfileForm> {
     super.dispose();
   }
 
-  void _submit(Future<Object?> Function() send, {Validator? form}) =>
-      _bloc.add(ProfileFormSubmitted(send, form: form));
+  void _submit(Future<Object?> Function() send, {Validator? form}) => _bloc.add(ProfileFormSubmitted(send, form: form));
 
   void _onState(BuildContext context, ProfileFormState state) {
     if (state is! ProfileFormDone) return;
@@ -109,18 +108,14 @@ class _ProfileFormState extends State<ProfileForm> {
 
   @override
   Widget build(BuildContext context) => BlocListener<ProfileFormState>(
-        bloc: _bloc,
-        listener: _onState,
-        child: BlocBuilder<ProfileFormState>(
-          bloc: _bloc,
-          builder: (context, state) => widget.builder(
-            context,
-            switch (state) {
-              final ProfileFormIdle idle => idle,
-              ProfileFormDone() => const ProfileFormIdle(),
-            },
-            _submit,
-          ),
-        ),
-      );
+    bloc: _bloc,
+    listener: _onState,
+    child: BlocBuilder<ProfileFormState>(
+      bloc: _bloc,
+      builder: (context, state) => widget.builder(context, switch (state) {
+        final ProfileFormIdle idle => idle,
+        ProfileFormDone() => const ProfileFormIdle(),
+      }, _submit),
+    ),
+  );
 }

@@ -20,17 +20,14 @@ abstract final class AppTheme {
   static const cardRadius = 20.0;
 
   static ThemeData _build(ColorScheme scheme, StatusColors status) {
-    final text = AppText.theme.apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    );
+    final text = AppText.theme.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     const pill = StadiumBorder();
     const buttonSize = Size(64, buttonHeight);
     const buttonPadding = EdgeInsets.symmetric(horizontal: 24);
     OutlineInputBorder fieldBorder(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(fieldRadius),
-          borderSide: width == 0 ? BorderSide.none : BorderSide(color: color, width: width),
-        );
+      borderRadius: BorderRadius.circular(fieldRadius),
+      borderSide: width == 0 ? BorderSide.none : BorderSide(color: color, width: width),
+    );
 
     return ThemeData(
       colorScheme: scheme,
@@ -65,11 +62,7 @@ abstract final class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 44),
-          shape: pill,
-          textStyle: text.labelLarge,
-        ),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 44), shape: pill, textStyle: text.labelLarge),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -87,8 +80,8 @@ abstract final class AppTheme {
             color: states.contains(WidgetState.error)
                 ? scheme.error
                 : states.contains(WidgetState.focused)
-                    ? scheme.primary
-                    : scheme.onSurfaceVariant,
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
           ),
         ),
         hintStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
@@ -103,9 +96,7 @@ abstract final class AppTheme {
           side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
-      checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-      ),
+      checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
       drawerTheme: DrawerThemeData(backgroundColor: scheme.surface),
       listTileTheme: ListTileThemeData(

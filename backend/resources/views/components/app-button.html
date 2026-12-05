@@ -1,0 +1,15 @@
+{{- /* AppButton: Variant = "" (principal, uno por pantalla), "outlined" o "text".
+     Con Href es un enlace; si no, un botón (Kind = "submit", el de siempre, o
+     "button"). Inline no ocupa todo el ancho. */ -}}
+{{- $class := "app-button"}}{{with .Variant}}{{$class = printf "%s app-button--%s" $class .}}{{end}}{{if .Inline}}{{$class = printf "%s app-button--inline" $class}}{{end -}}
+{{- if .Href -}}
+<a href="{{.Href}}" class="{{$class}}"{{with .ID}} id="{{.}}"{{end}}>
+    {{- with .Icon}}{{icon .}}{{end -}}
+    <span>{{.Label}}</span>
+</a>
+{{- else -}}
+<button type="{{or .Kind "submit"}}" class="{{$class}}"{{with .ID}} id="{{.}}"{{end}}{{with .Action}} data-action="{{.}}"{{end}}>
+    {{- with .Icon}}{{icon .}}{{end -}}
+    <span>{{.Label}}</span>
+</button>
+{{- end -}}

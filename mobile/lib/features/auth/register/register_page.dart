@@ -51,25 +51,31 @@ class _RegisterPageState extends State<RegisterPage> {
 
   void _submit() {
     final google = widget.google;
-    _bloc.add(google == null
-        ? RegisterSubmitted(UserRegisterValidator(
-            nickname: _nickname.text,
-            name: _name.text,
-            email: _email.text,
-            phone: _phone.text,
-            password: _password.text,
-            passwordConfirmation: _confirmation.text,
-            remember: _remember,
-          ))
-        : GoogleRegisterSubmitted(GoogleRegisterValidator(
-            idToken: google.identity.idToken,
-            nickname: _nickname.text,
-            name: _name.text,
-            phone: _phone.text,
-            password: _password.text,
-            passwordConfirmation: _confirmation.text,
-            remember: _remember,
-          )));
+    _bloc.add(
+      google == null
+          ? RegisterSubmitted(
+              UserRegisterValidator(
+                nickname: _nickname.text,
+                name: _name.text,
+                email: _email.text,
+                phone: _phone.text,
+                password: _password.text,
+                passwordConfirmation: _confirmation.text,
+                remember: _remember,
+              ),
+            )
+          : GoogleRegisterSubmitted(
+              GoogleRegisterValidator(
+                idToken: google.identity.idToken,
+                nickname: _nickname.text,
+                name: _name.text,
+                phone: _phone.text,
+                password: _password.text,
+                passwordConfirmation: _confirmation.text,
+                remember: _remember,
+              ),
+            ),
+    );
   }
 
   void _onState(BuildContext context, RegisterState state) {
@@ -81,19 +87,19 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) => BlocListener<RegisterState>(
+    bloc: _bloc,
+    listener: _onState,
+    child: AuthLayout(
+      showBack: true,
+      child: BlocBuilder<RegisterState>(
         bloc: _bloc,
-        listener: _onState,
-        child: AuthLayout(
-          showBack: true,
-          child: BlocBuilder<RegisterState>(
-            bloc: _bloc,
-            builder: (context, state) => _form(switch (state) {
-              final RegisterForm form => form,
-              RegisterDone() => const RegisterForm(submitting: true),
-            }),
-          ),
-        ),
-      );
+        builder: (context, state) => _form(switch (state) {
+          final RegisterForm form => form,
+          RegisterDone() => const RegisterForm(submitting: true),
+        }),
+      ),
+    ),
+  );
 
   Widget _form(RegisterForm state) {
     final text = Theme.of(context).textTheme;
@@ -152,12 +158,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
           gap,
         ] else ...[
-          AppTextField(
-            label: 'Correo de Google',
-            controller: _googleEmail,
-            readOnly: true,
-            enabled: false,
-          ),
+          AppTextField(label: 'Correo de Google', controller: _googleEmail, readOnly: true, enabled: false),
           gap,
         ],
         _LeaveCheck(
@@ -199,15 +200,9 @@ class _RegisterPageState extends State<RegisterPage> {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
-          child: RememberMe(
-            value: _remember,
-            onChanged: busy ? null : (v) => setState(() => _remember = v),
-          ),
+          child: RememberMe(value: _remember, onChanged: busy ? null : (v) => setState(() => _remember = v)),
         ),
-        if (state.error case final error?) ...[
-          const SizedBox(height: 8),
-          MessageBanner(error),
-        ],
+        if (state.error case final error?) ...[const SizedBox(height: 8), MessageBanner(error)],
         const SizedBox(height: 16),
         AppButton(label: 'Crear cuenta', loading: busy, onPressed: _submit),
         const SizedBox(height: 16),
@@ -216,10 +211,7 @@ class _RegisterPageState extends State<RegisterPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('¿Ya tienes cuenta?', style: text.bodyMedium),
-            AppButton.text(
-              label: 'Inicia sesión',
-              onPressed: busy ? null : () => Routes.replaceWithLogin(context),
-            ),
+            AppButton.text(label: 'Inicia sesión', onPressed: busy ? null : () => Routes.replaceWithLogin(context)),
           ],
         ),
       ],
@@ -236,11 +228,11 @@ class _LeaveCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onFocusChange: (focused) {
-          if (!focused) onLeave();
-        },
-        child: child,
-      );
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused) onLeave();
+    },
+    child: child,
+  );
 }

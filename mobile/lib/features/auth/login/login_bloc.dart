@@ -81,13 +81,12 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   }
 
   LoginState _afterFirstStep(LoginResult result, bool remember) => switch (result) {
-        LoggedIn(:final user) => LoginDone(user, remember: remember),
-        TwoFactorRequired(:final challenge) => LoginTwoFactor(challenge: challenge, remember: remember),
-      };
+    LoggedIn(:final user) => LoginDone(user, remember: remember),
+    TwoFactorRequired(:final challenge) => LoginTwoFactor(challenge: challenge, remember: remember),
+  };
 
   Stream<LoginState> _submitCode(LoginTwoFactor step, String code) async* {
-    final form = LoginTwoFactorValidator(challenge: step.challenge.challenge, code: code)
-      ..prepareForValidation();
+    final form = LoginTwoFactorValidator(challenge: step.challenge.challenge, code: code)..prepareForValidation();
     if (form.validate()['code'] case final error?) {
       yield step.copyWith(codeError: error);
       return;
@@ -120,9 +119,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     } on ApiException catch (e) {
       yield switch (e.status) {
         401 => const LoginCredentials(error: AuthErrors.signInExpired),
-        429 => const LoginCredentials(
-            error: 'Pediste demasiados códigos. Vuelve a ingresar tus datos.',
-          ),
+        429 => const LoginCredentials(error: 'Pediste demasiados códigos. Vuelve a ingresar tus datos.'),
         _ => step.copyWith(error: ApiErrors.of(e)),
       };
     }

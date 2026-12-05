@@ -3,22 +3,46 @@ import 'package:flutter/material.dart';
 import '../core/bloc/bloc_provider.dart';
 import '../core/bloc/bloc_widgets.dart';
 import '../core/layout.dart';
+
+import 'package:shared/shared.dart';
+
 import '../features/auth/session/session_bloc.dart';
+import '../features/dashboard/catalog/catalog_page.dart';
+import '../features/dashboard/extras/extras_page.dart';
+import '../features/dashboard/trash/trash_page.dart';
 import '../features/home/home_page.dart';
 import '../features/profile/profile_page.dart';
 import 'app_drawer.dart';
 
-/// Secciones del menú lateral.
+/// Secciones del menú lateral. Las del dashboard van dentro del grupo
+/// desplegable "Dashboard" y solo las ve quien tiene alguno de sus permisos.
 enum AppSection {
   home('Inicio', Icons.home_outlined),
 
   /// Solo con sesión.
-  profile('Mi perfil', Icons.person_outline);
+  profile('Mi perfil', Icons.person_outline),
 
-  const AppSection(this.label, this.icon);
+  catalog('Catálogo', Icons.design_services_outlined, permissions: ['services.viewAny']),
+  extras('Extras', Icons.add_circle_outline, permissions: ['extras.viewAny']),
+
+  /// Quien puede recuperar algo de ella.
+  trash('Papelera', Icons.delete_outline, permissions: ['services.restore', 'extras.restore', 'users.restore']);
+
+  const AppSection(this.label, this.icon, {this.permissions = const []});
 
   final String label;
   final IconData icon;
+
+  /// Alguno de estos permisos la muestra; vacío = no es del dashboard.
+  final List<String> permissions;
+
+  bool get inDashboard => permissions.isNotEmpty;
+
+  bool visibleTo(SessionUser? user) => switch (this) {
+    home => true,
+    profile => user != null,
+    _ => user != null && permissions.any(user.can),
+  };
 }
 
 /// Marco de la app. En celular y tablet el menú se abre con la hamburguesa;
@@ -35,32 +59,36 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) => BlocBuilder<SessionState>(
-        bloc: BlocProvider.of<SessionBloc>(context),
-        builder: (context, state) {
-          // Al cerrar sesión desde el perfil se vuelve a Inicio.
-          final section = state is SessionActive ? _section : AppSection.home;
-          final drawer = AppDrawer(
-            selected: section,
-            onSelected: (s) => setState(() => _section = s),
-            permanent: context.windowSize == WindowSize.expanded,
-          );
-          final page = switch (section) {
-            AppSection.home => const HomePage(),
-            AppSection.profile => const ProfilePage(),
-          };
-
-          if (context.windowSize == WindowSize.expanded) {
-            return Scaffold(
-              body: Row(
-                children: [
-                  SizedBox(width: 300, child: drawer),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: page),
-                ],
-              ),
-            );
-          }
-          return Scaffold(drawer: drawer, body: page);
-        },
+    bloc: BlocProvider.of<SessionBloc>(context),
+    builder: (context, state) {
+      // Al cerrar sesión, o sin el permiso de la sección, se vuelve a Inicio.
+      final user = state is SessionActive ? state.user : null;
+      final section = _section.visibleTo(user) ? _section : AppSection.home;
+      final drawer = AppDrawer(
+        selected: section,
+        onSelected: (s) => setState(() => _section = s),
+        permanent: context.windowSize == WindowSize.expanded,
       );
+      final page = switch (section) {
+        AppSection.home => const HomePage(),
+        AppSection.profile => const ProfilePage(),
+        AppSection.catalog => const CatalogPage(),
+        AppSection.extras => const ExtrasPage(),
+        AppSection.trash => const TrashPage(),
+      };
+
+      if (context.windowSize == WindowSize.expanded) {
+        return Scaffold(
+          body: Row(
+            children: [
+              SizedBox(width: 300, child: drawer),
+              const VerticalDivider(width: 1),
+              Expanded(child: page),
+            ],
+          ),
+        );
+      }
+      return Scaffold(drawer: drawer, body: page);
+    },
+  );
 }

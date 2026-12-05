@@ -1,0 +1,5 @@
+{{- /* UserAvatar: la foto en un círculo; sin foto (o si no carga), las iniciales. */ -}}
+<span class="user-avatar" style="--avatar-size: {{.Size}}px" aria-hidden="true">
+    <span class="user-avatar__initials">{{.Initials}}</span>
+    <img class="user-avatar__image" src="{{.Image}}" alt=""{{if not .Image}} hidden{{end}}>
+</span>

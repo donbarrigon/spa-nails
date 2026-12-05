@@ -1,0 +1,12 @@
+{{- /* InfoPanel: tarjeta con título y contenido (Content, filas info-row). Con
+     ActionHref muestra "Editar" junto al título. */ -}}
+<section class="card info-panel">
+    <div class="info-panel__header">
+        {{- with .Icon}}{{icon .}}{{end}}
+        <h2 class="info-panel__title">{{.Title}}</h2>
+        {{- with .ActionHref}}
+        <a href="{{.}}" class="app-button app-button--text">{{icon "edit"}}<span>Editar</span></a>
+        {{- end}}
+    </div>
+    <div class="info-panel__body">{{.Content}}</div>
+</section>

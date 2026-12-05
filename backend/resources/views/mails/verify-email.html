@@ -1,0 +1,10 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.User.Nickname}}</h1>
+<p>Confirma que este correo es tuyo para terminar de crear tu cuenta.</p>
+
+{{template "mail::button" (dict "Label" "Confirmar correo" "URL" (printf "%s?token=%s" (url "/verify-email") .Token))}}
+
+<p>El enlace vence en {{.Hours}} horas. Si no creaste una cuenta, ignora este correo.</p>
+{{end}}

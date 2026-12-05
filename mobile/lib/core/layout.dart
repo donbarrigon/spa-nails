@@ -14,10 +14,10 @@ enum WindowSize {
   expanded;
 
   static WindowSize of(double width) => switch (width) {
-        < 600 => compact,
-        < 840 => medium,
-        _ => expanded,
-      };
+    < 600 => compact,
+    < 840 => medium,
+    _ => expanded,
+  };
 }
 
 extension WindowSizeContext on BuildContext {

@@ -11,12 +11,7 @@ import 'app_shell.dart';
 /// Menú lateral: secciones arriba y la cuenta abajo.
 /// [permanent]: fijo en la pantalla (escritorio) en vez de desplegable.
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({
-    super.key,
-    required this.selected,
-    required this.onSelected,
-    this.permanent = false,
-  });
+  const AppDrawer({super.key, required this.selected, required this.onSelected, this.permanent = false});
 
   final AppSection selected;
   final ValueChanged<AppSection> onSelected;
@@ -37,56 +32,81 @@ class AppDrawer extends StatelessWidget {
     final content = SafeArea(
       child: BlocBuilder<SessionState>(
         bloc: session,
-        builder: (context, state) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Align(alignment: Alignment.centerLeft, child: BrandMark(size: 40)),
+        builder: (context, state) {
+          final user = state is SessionActive ? state.user : null;
+          final dashboard = [
+            for (final section in AppSection.values)
+              if (section.inDashboard && section.visibleTo(user)) section,
+          ];
+
+          Widget tile(AppSection section, {bool inset = true}) => Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset ? 12 : 0, vertical: 2),
+            child: ListTile(
+              selected: section == selected,
+              leading: Icon(section.icon),
+              title: Text(section.label),
+              onTap: () => go(() => onSelected(section)),
             ),
-            if (state case SessionActive(:final user))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Align(alignment: Alignment.centerLeft, child: BrandMark(size: 40)),
+              ),
+              if (state case SessionActive(:final user))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user.name, style: text.titleMedium),
+                      Text(
+                        user.email,
+                        style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
                   children: [
-                    Text(user.name, style: text.titleMedium),
-                    Text(
-                      user.email,
-                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    for (final section in AppSection.values)
+                      if (!section.inDashboard && section.visibleTo(user)) tile(section),
+                    if (dashboard.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                        child: ExpansionTile(
+                          key: const PageStorageKey('dashboard'),
+                          leading: const Icon(Icons.dashboard_outlined),
+                          title: const Text('Dashboard'),
+                          initiallyExpanded: selected.inDashboard,
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          childrenPadding: const EdgeInsets.only(left: 12),
+                          children: [for (final section in dashboard) tile(section, inset: false)],
+                        ),
+                      ),
                   ],
                 ),
               ),
-            for (final section in AppSection.values)
-              if (section != AppSection.profile || state is SessionActive)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                  child: ListTile(
-                    selected: section == selected,
-                    leading: Icon(section.icon),
-                    title: Text(section.label),
-                    onTap: () => go(() => onSelected(section)),
-                  ),
-                ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: switch (state) {
-                SessionActive() => AppButton.outlined(
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: switch (state) {
+                  SessionActive() => AppButton.outlined(
                     label: 'Cerrar sesión',
                     icon: Icons.logout,
                     onPressed: () => go(() => session.add(const SessionLogoutRequested())),
                   ),
-                // Botones secundarios: el principal ya está en el contenido.
-                SessionGuest() => Column(
+                  // Botones secundarios: el principal ya está en el contenido.
+                  SessionGuest() => Column(
                     spacing: 4,
                     children: [
-                      AppButton.outlined(
-                        label: 'Iniciar sesión',
-                        onPressed: () => go(() => Routes.toLogin(context)),
-                      ),
+                      AppButton.outlined(label: 'Iniciar sesión', onPressed: () => go(() => Routes.toLogin(context))),
                       AppButton.text(
                         label: 'Crear cuenta',
                         expand: true,
@@ -94,16 +114,15 @@ class AppDrawer extends StatelessWidget {
                       ),
                     ],
                   ),
-                SessionChecking() => const SizedBox.shrink(),
-              },
-            ),
-          ],
-        ),
+                  SessionChecking() => const SizedBox.shrink(),
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
 
-    return permanent
-        ? Material(color: scheme.surfaceContainerLow, child: content)
-        : Drawer(child: content);
+    return permanent ? Material(color: scheme.surfaceContainerLow, child: content) : Drawer(child: content);
   }
 }

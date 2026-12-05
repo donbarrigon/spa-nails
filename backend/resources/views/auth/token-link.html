@@ -1,0 +1,36 @@
+{{- /* Enlace de la cuenta que se usa con un botón: confirmar el correo nuevo o
+     deshacer un cambio de correo o teléfono (ui.LinkPage). Como verify-email,
+     no hace nada al abrirla: el JS envía el token de la URL a Endpoint cuando
+     la persona pulsa el botón. Un estado (data-state) a la vez. */ -}}
+{{template "auth.layout" .}}
+
+{{define "form"}}
+<div class="auth-form" id="token-link" data-endpoint="{{.Endpoint}}" data-method="{{.Method}}" aria-live="polite">
+    <div class="auth-form__brand">{{template "components.brand-mark" (dict "Size" 36)}}</div>
+
+    <section class="auth-state" data-state="ready">
+        <h1 class="text-headline-large">{{.Title}}</h1>
+        <p class="auth-form__intro text-variant">{{.Intro}}</p>
+        {{template "components.message-banner" (dict "ID" "token-link-error")}}
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" .Button "Kind" "button" "ID" "token-link-submit")}}
+        </div>
+    </section>
+
+    <section class="auth-state" data-state="done" hidden>
+        <h1 class="text-headline-large">{{.DoneTitle}}</h1>
+        <p class="auth-form__intro text-variant">{{.DoneText}}</p>
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Iniciar sesión" "Href" "/login")}}
+        </div>
+    </section>
+
+    <section class="auth-state" data-state="invalid" hidden>
+        <h1 class="text-headline-large">El enlace ya no es válido</h1>
+        <p class="auth-form__intro text-variant" id="token-link-reason">Este enlace venció o ya fue utilizado.</p>
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Ir al inicio" "Href" "/")}}
+        </div>
+    </section>
+</div>
+{{end}}

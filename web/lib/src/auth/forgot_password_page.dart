@@ -28,7 +28,7 @@ void initForgotPasswordPage() {
       ..busy = true;
     notice.message = null;
     try {
-      final res = await api('/api/users/auth/password/forgot', body: validator.toJson());
+      final res = await api('/api/users/auth/password-reset', body: validator.toJson());
       form.busy = false;
       user = validator.user;
       for (final slot in queryAll('[data-slot="user"]', root)) {
@@ -72,7 +72,7 @@ void initForgotPasswordPage() {
       ..busy = true;
     notice.message = null;
     try {
-      await api('/api/users/auth/password/reset/code', body: validator.toJson());
+      await api('/api/users/auth/phone-password-reset', method: 'PUT', body: validator.toJson());
       showState(root, 'done');
     } on ApiException catch (e) {
       reset.busy = false;

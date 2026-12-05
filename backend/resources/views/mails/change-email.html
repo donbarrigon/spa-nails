@@ -1,0 +1,10 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.User.Nickname}}</h1>
+<p>Pediste usar este correo en tu cuenta. Confírmalo para terminar el cambio.</p>
+
+{{template "mail::button" (dict "Label" "Confirmar correo nuevo" "URL" (printf "%s?token=%s" (url "/confirm-email-change") .Token))}}
+
+<p>El enlace vence en {{.Hours}} horas. Si no pediste este cambio, ignora este correo: tu cuenta sigue con el correo de antes.</p>
+{{end}}

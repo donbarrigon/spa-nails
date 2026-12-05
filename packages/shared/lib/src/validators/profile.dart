@@ -52,18 +52,10 @@ final class UpdateProfileValidator extends Validator {
     e.check('name', Rules.length(name) >= 3, 'Escribe al menos 3 letras');
     e.check('name', Rules.length(name) <= 80, 'Usa máximo 80 caracteres');
 
-    e.check(
-      'birthdate',
-      birthdate.isEmpty || Rules.parsePastDate(birthdate) != null,
-      'Elige una fecha pasada',
-    );
+    e.check('birthdate', birthdate.isEmpty || Rules.parsePastDate(birthdate) != null, 'Elige una fecha pasada');
 
     e.check('document_type', documentType != null || document.isEmpty, 'Elige el tipo de documento');
-    e.check(
-      'document',
-      documentType == null || document.isNotEmpty,
-      'Escribe el número de documento',
-    );
+    e.check('document', documentType == null || document.isNotEmpty, 'Escribe el número de documento');
     e.check('document', Rules.isDocument(document, documentType), 'El número no corresponde al tipo de documento');
 
     e.check('address', Rules.length(address) <= 120, 'Usa máximo 120 caracteres');
@@ -75,14 +67,14 @@ final class UpdateProfileValidator extends Validator {
 
   @override
   Map<String, Object?> toJson() => {
-        'nickname': nickname,
-        'name': name,
-        'birthdate': birthdate,
-        'document_type': documentType?.code,
-        'document': document,
-        'address': address,
-        'city': city,
-      };
+    'nickname': nickname,
+    'name': name,
+    'birthdate': birthdate,
+    'document_type': documentType?.code,
+    'document': document,
+    'address': address,
+    'city': city,
+  };
 }
 
 /// `PUT /api/users/profile/preferences`.

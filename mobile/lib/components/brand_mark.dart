@@ -29,10 +29,7 @@ class BrandMark extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: onPastel ? scheme.surface : scheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: onPastel ? scheme.surface : scheme.primaryContainer, shape: BoxShape.circle),
       child: Text(
         initials,
         style: text.titleMedium?.copyWith(

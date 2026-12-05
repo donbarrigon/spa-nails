@@ -1,0 +1,27 @@
+{{- /* Preferencias. Por ahora, el tema claro u oscuro. */ -}}
+{{template "profile.layout" .}}
+
+{{define "content"}}
+{{- with .User}}
+<div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{template "components.info-panel" (dict "Title" "Tema" "Icon" "palette" "Content" (render "profile.preferences.theme" .))}}
+</div>
+{{- end}}
+{{end}}
+
+{{define "profile.preferences.theme"}}
+<div class="info-panel__footer">
+    <p class="text-variant" id="theme-help">
+        {{- if not .Theme -}}
+        Ahora la app usa el tema de tu dispositivo. Elige uno para usarlo siempre.
+        {{- else -}}
+        Se aplica en todos tus dispositivos al iniciar sesión.
+        {{- end -}}
+    </p>
+    <div class="segmented" role="group" aria-label="Tema" id="theme-options">
+        <button type="button" class="segmented__option" data-theme-option="light" aria-pressed="{{eq .Theme "light"}}">{{icon "light_mode"}}<span>Claro</span></button>
+        <button type="button" class="segmented__option" data-theme-option="dark" aria-pressed="{{eq .Theme "dark"}}">{{icon "dark_mode"}}<span>Oscuro</span></button>
+    </div>
+    {{template "components.message-banner" (dict "ID" "preferences-error")}}
+</div>
+{{end}}

@@ -24,34 +24,50 @@ ApiClient _client(http.Response Function(http.Request) handler) =>
     ApiClient(baseUrl: Uri.parse('https://api.test'), httpClient: MockClient((r) async => handler(r)));
 
 void main() {
-  test('guarda la cookie del login y la reenvía', () async {
-    final seen = <String?>[];
+  test('pide la cookie XSRF antes de enviar, y la devuelve en X-XSRF-TOKEN', () async {
+    final seen = <String>[];
     final api = _client((r) {
-      seen.add(r.headers['cookie']);
+      seen.add('${r.method} ${r.url.path} ${r.headers['x-xsrf-token']} ${r.headers['cookie']}');
+      if (r.url.path == '/api/csrf-cookie') {
+        return http.Response(
+          '',
+          204,
+          headers: {'set-cookie': 'XSRF-TOKEN=ab%3D%3D; Path=/; Max-Age=7200, mr_nails_session=s1; Path=/; HttpOnly'},
+        );
+      }
       return http.Response(
         jsonEncode(_user),
         200,
-        headers: {'set-cookie': 'other=1; Path=/, forge_session=abc123; Path=/; Max-Age=2592000; Secure; HttpOnly'},
+        headers: {
+          'set-cookie': 'XSRF-TOKEN=cd; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, mr_nails_session=s2; Path=/; HttpOnly, remember_web=r1; Path=/',
+        },
       );
     });
-    String? changed;
-    api.onSessionCookieChanged = (v) => changed = v;
+    final saved = <String?>[];
+    api.onCookiesChanged = saved.add;
 
     await UserApi(api).login(UserLoginValidator(user: 'ana@correo.com', password: 'secreta123'));
-    await UserApi(api).me();
-
-    expect(changed, 'abc123');
-    expect(seen, [null, 'forge_session=abc123']);
-  });
-
-  test('borra la cookie con Max-Age=0', () async {
-    final api = _client(
-      (_) => http.Response('', 204, headers: {'set-cookie': 'forge_session=; Path=/; Max-Age=0; Secure; HttpOnly'}),
-    )..sessionCookie = 'abc123';
-
     await UserApi(api).logout();
 
-    expect(api.sessionCookie, isNull);
+    expect(seen, [
+      'GET /api/csrf-cookie null null',
+      'POST /api/users/auth/session ab== XSRF-TOKEN=ab%3D%3D; mr_nails_session=s1',
+      'DELETE /api/users/auth/session cd XSRF-TOKEN=cd; mr_nails_session=s2; remember_web=r1',
+    ]);
+    // XSRF-TOKEN no se guarda: se pide de nuevo al abrir la app.
+    expect(saved, ['mr_nails_session=s1', 'mr_nails_session=s2; remember_web=r1']);
+  });
+
+  test('restaura las cookies guardadas y borra las que vencen', () async {
+    final api = _client(
+      (_) => http.Response('', 204, headers: {'set-cookie': 'remember_web=; Path=/; Max-Age=0, XSRF-TOKEN=x; Path=/'}),
+    )..cookies = 'mr_nails_session=s1; remember_web=r1';
+
+    await api.get('/api/users/auth/session');
+
+    expect(api.cookies, 'mr_nails_session=s1');
+    api.cookies = null;
+    expect(api.cookies, isNull);
   });
 
   test('pide JSON', () async {
@@ -112,7 +128,7 @@ void main() {
   test('ProfileApi envía PUT a las rutas de perfil y lee el usuario', () async {
     final seen = <String>[];
     final api = _client((r) {
-      seen.add('${r.method} ${r.url.path} ${r.body}');
+      if (r.url.path != '/api/csrf-cookie') seen.add('${r.method} ${r.url.path} ${r.body}');
       return http.Response(
         jsonEncode({
           ..._user,
@@ -135,12 +151,12 @@ void main() {
       expect(r.method, 'PUT');
       expect(r.url.path, '/api/users/profile/avatar');
       expect(r.headers['content-type'], startsWith('multipart/form-data; boundary='));
-      expect(r.headers['cookie'], 'forge_session=abc123');
+      expect(r.headers['cookie'], 'mr_nails_session=abc123; XSRF-TOKEN=t');
       final body = latin1.decode(r.bodyBytes);
       expect(body, contains('name="avatar"; filename="yo.png"'));
       expect(body, contains('PNGDATA'));
       return http.Response(jsonEncode({..._user, 'avatar': '/storage/images/avatars/a.png'}), 200);
-    })..sessionCookie = 'abc123';
+    })..cookies = 'mr_nails_session=abc123; XSRF-TOKEN=t';
 
     final user = await ProfileApi(api).updateAvatar(Uint8List.fromList(utf8.encode('PNGDATA')), 'yo.png');
 

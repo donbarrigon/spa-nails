@@ -1,0 +1,19 @@
+{{- /* ServiceCard: tarjeta del catálogo (catalog.CardView). Todas tienen la
+     misma estructura; solo cambian el fondo, la insignia y si es destacada. */ -}}
+<a class="service-card service-card--{{.Background}}{{if .Featured}} service-card--featured{{end}}" href="/services/{{.ID}}">
+    <div class="service-card__media"{{with .ImageURL}} style="background-image: url('{{.}}')"{{end}}>
+        {{- with .Badge}}<span class="service-card__badge">{{.}}</span>{{end}}
+        <span class="service-card__category">{{.Category}}</span>
+    </div>
+    <div class="service-card__body">
+        <h3 class="service-card__name">{{.Name}}</h3>
+        <p class="service-card__description text-body-small text-variant">{{.ShortDescription}}</p>
+        <div class="service-card__meta">
+            <span class="service-card__price">{{.Price}}</span>
+            <span class="service-card__duration text-body-small text-variant">{{icon "schedule"}}{{.Duration}}</span>
+        </div>
+        {{- if .HasExtras}}
+        <p class="service-card__extras text-label-small text-variant">Puede tener costo adicional con extras</p>
+        {{- end}}
+    </div>
+</a>

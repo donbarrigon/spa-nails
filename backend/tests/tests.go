@@ -24,8 +24,15 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"SESSION_DRIVER":       "memory",
 			"SMS_SENDER":           "log",
 			"WORKFLOW_STORE":       "memory",
+
+			"WHATSAPP_PHONE_NUMBER_ID":        "123456",
+			"GOOGLE_CLIENT_IDS":               "web-client.apps.googleusercontent.com",
+			"WHATSAPP_ACCESS_TOKEN":           "test-token",
+			"WHATSAPP_OTP_TEMPLATE":           "codigo_verificacion",
+			"WHATSAPP_PHONE_CHANGED_TEMPLATE": "telefono_cambiado",
 		}),
 		laraveltest.RefreshDatabase,
+		laraveltest.SeedOnce("permissions", "roles"),
 	}, with...)
 
 	return laraveltest.New(t, bootstrap.Options(), with...)

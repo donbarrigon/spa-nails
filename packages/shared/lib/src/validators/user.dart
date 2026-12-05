@@ -8,14 +8,9 @@ import 'validator.dart';
 // Única excepción: `passwordConfirmation` (repetir la contraseña nueva) solo existe
 // aquí. Se valida en web y mobile y no se envía: el backend no la conoce.
 
-/// `POST /api/users/auth/login` — `user` es el email o el teléfono con código de país.
+/// `POST /api/users/auth/session` — `user` es el email o el teléfono con código de país.
 final class UserLoginValidator extends Validator {
-  UserLoginValidator({
-    required this.user,
-    required this.password,
-    this.remember = false,
-    this.method,
-  });
+  UserLoginValidator({required this.user, required this.password, this.remember = false, this.method});
 
   String user;
   String password;
@@ -37,11 +32,7 @@ final class UserLoginValidator extends Validator {
   Map<String, String> validate() {
     final e = FieldErrors();
     e.check('user', user.isNotEmpty, 'Escribe tu correo o tu teléfono');
-    e.check(
-      'user',
-      Rules.isEmailOrPhone(user),
-      'Escribe un correo válido o un teléfono con código de país (ej. +57)',
-    );
+    e.check('user', Rules.isEmailOrPhone(user), 'Escribe un correo válido o un teléfono con código de país (ej. +57)');
     // Sin reglas de longitud: el backend responde lo mismo que con credenciales
     // incorrectas para no revelar el formato.
     e.check('password', password.isNotEmpty, 'Escribe tu contraseña');
@@ -50,14 +41,14 @@ final class UserLoginValidator extends Validator {
 
   @override
   Map<String, Object?> toJson() => {
-        'user': user,
-        'password': password,
-        'remember': remember,
-        if (method != null) 'method': method!.name,
-      };
+    'user': user,
+    'password': password,
+    'remember': remember,
+    if (method != null) 'method': method!.name,
+  };
 }
 
-/// `POST /api/users/auth/login/two-factor` — el `challenge` del primer paso y el código.
+/// `POST /api/users/auth/two-factor-challenge` — el `challenge` del primer paso y el código.
 final class LoginTwoFactorValidator extends Validator {
   LoginTwoFactorValidator({required this.challenge, required this.code});
 
@@ -82,7 +73,7 @@ final class LoginTwoFactorValidator extends Validator {
   Map<String, Object?> toJson() => {'challenge': challenge, 'code': code};
 }
 
-/// `POST /api/users/auth/register`.
+/// `POST /api/users/auth/registration`.
 final class UserRegisterValidator extends Validator {
   UserRegisterValidator({
     required this.nickname,
@@ -126,16 +117,16 @@ final class UserRegisterValidator extends Validator {
 
   @override
   Map<String, Object?> toJson() => {
-        'nickname': nickname,
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'password': password,
-        'remember': remember,
-      };
+    'nickname': nickname,
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'password': password,
+    'remember': remember,
+  };
 }
 
-/// `POST /api/users/auth/register/available` — revisa si un campo del registro
+/// `POST /api/users/auth/availability` — revisa si un campo del registro
 /// ([field]: `nickname`, `email` o `phone`) ya está en uso, cuando el usuario sale
 /// de él. Solo se envía si el formato es válido.
 final class RegisterAvailableValidator extends Validator {
@@ -171,7 +162,7 @@ final class RegisterAvailableValidator extends Validator {
   Map<String, Object?> toJson() => {field: value};
 }
 
-/// `POST /api/users/auth/login/google` — el ID token que dio Google Sign-In.
+/// `POST /api/users/auth/google-session` — el ID token que dio Google Sign-In.
 final class GoogleLoginValidator extends Validator {
   GoogleLoginValidator({required this.idToken, this.remember = false, this.method});
 
@@ -188,13 +179,13 @@ final class GoogleLoginValidator extends Validator {
 
   @override
   Map<String, Object?> toJson() => {
-        'id_token': idToken,
-        'remember': remember,
-        if (method != null) 'method': method!.name,
-      };
+    'id_token': idToken,
+    'remember': remember,
+    if (method != null) 'method': method!.name,
+  };
 }
 
-/// `POST /api/users/auth/register/google` — el email sale del ID token; el resto lo
+/// `POST /api/users/auth/google-registration` — el email sale del ID token; el resto lo
 /// llena el usuario (el nombre puede venir prellenado con el de Google).
 final class GoogleRegisterValidator extends Validator {
   GoogleRegisterValidator({
@@ -234,13 +225,13 @@ final class GoogleRegisterValidator extends Validator {
 
   @override
   Map<String, Object?> toJson() => {
-        'id_token': idToken,
-        'nickname': nickname,
-        'name': name,
-        'phone': phone,
-        'password': password,
-        'remember': remember,
-      };
+    'id_token': idToken,
+    'nickname': nickname,
+    'name': name,
+    'phone': phone,
+    'password': password,
+    'remember': remember,
+  };
 }
 
 /// Reglas comunes del registro con email y con Google.
@@ -276,7 +267,7 @@ void _profileRules(
 // Recuperar contraseña (sin sesión)
 // ===============================================================================
 
-/// `POST /api/users/auth/password/forgot` — `user` es el email (llega un enlace)
+/// `POST /api/users/auth/password-reset` — `user` es el email (llega un enlace)
 /// o el teléfono con código de país (llega un código por WhatsApp).
 final class ForgotPasswordValidator extends Validator {
   ForgotPasswordValidator({required this.user});
@@ -295,11 +286,7 @@ final class ForgotPasswordValidator extends Validator {
   Map<String, String> validate() {
     final e = FieldErrors();
     e.check('user', user.isNotEmpty, 'Escribe tu correo o tu teléfono');
-    e.check(
-      'user',
-      Rules.isEmailOrPhone(user),
-      'Escribe un correo válido o un teléfono con código de país (ej. +57)',
-    );
+    e.check('user', Rules.isEmailOrPhone(user), 'Escribe un correo válido o un teléfono con código de país (ej. +57)');
     return e.errors;
   }
 
@@ -307,7 +294,7 @@ final class ForgotPasswordValidator extends Validator {
   Map<String, Object?> toJson() => {'user': user};
 }
 
-/// `POST /api/users/auth/password/reset` — el token del enlace del email.
+/// `PUT /api/users/auth/password-reset` — el token del enlace del email.
 final class ResetPasswordValidator extends Validator {
   ResetPasswordValidator({required this.token, required this.password, required this.passwordConfirmation});
 
@@ -332,7 +319,7 @@ final class ResetPasswordValidator extends Validator {
   Map<String, Object?> toJson() => {'token': token, 'password': password};
 }
 
-/// `POST /api/users/auth/password/reset/code` — el código que llegó por WhatsApp.
+/// `PUT /api/users/auth/phone-password-reset` — el código que llegó por WhatsApp.
 final class ResetPasswordCodeValidator extends Validator {
   ResetPasswordCodeValidator({
     required this.phone,
@@ -384,7 +371,7 @@ void _newPasswordRules(FieldErrors e, String password) {
 // Cuenta (con sesión)
 // ===============================================================================
 
-/// `PUT /api/users/auth/email` — el correo nuevo queda pendiente hasta confirmarlo.
+/// `POST /api/users/auth/email-change` — el correo nuevo queda pendiente hasta confirmarlo.
 final class ChangeEmailValidator extends Validator {
   ChangeEmailValidator({required this.email, required this.password});
 
@@ -407,7 +394,7 @@ final class ChangeEmailValidator extends Validator {
   Map<String, Object?> toJson() => {'email': email, 'password': password};
 }
 
-/// `PUT /api/users/auth/phone` — el teléfono nuevo queda pendiente hasta
+/// `POST /api/users/auth/phone-change` — el teléfono nuevo queda pendiente hasta
 /// confirmarlo con el código que llega por WhatsApp.
 final class ChangePhoneValidator extends Validator {
   ChangePhoneValidator({required this.phone, required this.password});
@@ -434,11 +421,7 @@ final class ChangePhoneValidator extends Validator {
 
 /// `PUT /api/users/auth/password`.
 final class ChangePasswordValidator extends Validator {
-  ChangePasswordValidator({
-    required this.currentPassword,
-    required this.password,
-    required this.passwordConfirmation,
-  });
+  ChangePasswordValidator({required this.currentPassword, required this.password, required this.passwordConfirmation});
 
   String currentPassword;
   String password;
