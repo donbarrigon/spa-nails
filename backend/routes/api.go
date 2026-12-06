@@ -32,7 +32,9 @@ import (
 	"app/handlers/auth/whatsappcodes"
 	"app/handlers/auth/whatsappsessions"
 	"app/handlers/catalog/services"
+	"app/handlers/dashboard/bannerimages"
 	"app/handlers/dashboard/extras"
+	"app/handlers/dashboard/pageimages"
 	"app/handlers/dashboard/previews"
 	"app/handlers/dashboard/publications"
 	"app/handlers/dashboard/restorations"
@@ -126,6 +128,8 @@ func admin(route *routing.Router) {
 		route.Prefix("/services/{service}").Name("services.").Group(func(route *routing.Router) {
 			route.Singleton("publication", routing.Singleton{Store: publications.Store, Destroy: publications.Destroy})
 			route.Singleton("preview", routing.Singleton{Show: previews.Show})
+			route.Singleton("banner-image", routing.Singleton{Update: bannerimages.Update, Destroy: bannerimages.Destroy})
+			route.Singleton("page-image", routing.Singleton{Update: pageimages.Update, Destroy: pageimages.Destroy})
 		})
 		route.Resource("extras", routing.Resource{
 			Index:   extras.Index,

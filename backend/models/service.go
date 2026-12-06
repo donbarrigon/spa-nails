@@ -56,15 +56,33 @@ type ServiceContent struct {
 	Active bool `json:"active"`
 }
 
-// Card es cómo se ve la tarjeta del catálogo: la estructura es igual para
-// todas, solo cambian el fondo, la insignia y si es destacada.
+// Card es cómo se ven la tarjeta del catálogo y la página del detalle: la
+// estructura es igual para todas, solo cambian los fondos, la insignia y si
+// es destacada.
 type Card struct {
-	// Image es una ruta en el disco público; sin imagen se usa Background.
+	// Image es la imagen del banner (la cabecera del detalle y la tarjeta):
+	// una ruta en el disco público. Sin imagen se usa Background.
 	Image      *string    `json:"image"`
 	Background Background `json:"background"`
 	// Badge "Promo" no va aquí: sale sola de una promoción vigente.
 	Badge    *Badge `json:"badge"`
 	Featured bool   `json:"featured"`
+	// PageImage es la imagen de fondo de la página del detalle; si está,
+	// gana sobre PageBackground. Sin ninguno de los dos, el fondo normal.
+	PageImage      *string     `json:"page_image"`
+	PageBackground *Background `json:"page_background"`
+}
+
+// Images son las rutas de las imágenes de la tarjeta que existen.
+func (c Card) Images() []string {
+	var paths []string
+	for _, path := range []*string{c.Image, c.PageImage} {
+		if path != nil {
+			paths = append(paths, *path)
+		}
+	}
+
+	return paths
 }
 
 // Background es un fondo de la paleta de la marca.

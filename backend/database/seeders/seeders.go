@@ -8,4 +8,6 @@ var All = []laravel.Seeder{
 	{Name: "permissions", Run: permissions},
 	{Name: "roles", Run: roles},
 	{Name: "users", Run: users},
+	{Name: "owner", Run: owner},
+	{Name: "catalog", Run: catalog},
 }

@@ -9,8 +9,11 @@
     <a class="icon-button" href="{{.BackHref}}" aria-label="Volver">{{icon "arrow_back"}}</a>
     <h1 class="app-top-bar__title">{{$card.Name}}</h1>
 </header>
+<div class="service-page{{with .Detail.PageBackground}} service-page--color service-card--{{.}}{{end}}{{if .Detail.PageImageURL}} service-page--image{{end}}"
+    {{- with .Detail.PageImageURL}} style="background-image: url('{{.}}')"{{end}}>
 <main class="service-detail">
-    <section class="service-hero service-card--{{$card.Background}}"{{with $card.ImageURL}} style="background-image: url('{{.}}')"{{end}}>
+    <section class="service-hero service-card--{{$card.Background}}{{if $card.ImageURL}} service-hero--image{{end}}"
+        {{- with $card.ImageURL}} style="--hero-image: url('{{.}}')"{{end}}>
         {{- with $card.Badge}}<span class="service-card__badge">{{.}}</span>{{end}}
         <span class="text-overline">{{$card.Category}}</span>
         <h2 class="text-headline-large">{{$card.Name}}</h2>
@@ -52,9 +55,11 @@
             {{- end}}
         </ul>
         {{- else if eq .Kind "recommended"}}
-        <div class="catalog-grid catalog-grid--compact">
+        <div class="service-recommended">
             {{- range .Cards}}
-            {{template "components.service-card" .}}
+            <a class="recommended-chip service-card--{{.Background}}" href="/services/{{.ID}}">
+                <span class="recommended-chip__name">{{.Name}}</span><strong>{{.Price}}</strong>{{icon "chevron_right"}}
+            </a>
             {{- end}}
         </div>
         {{- else if eq .Kind "faq"}}
@@ -72,4 +77,5 @@
     </section>
     {{- end}}
 </main>
+</div>
 {{end}}

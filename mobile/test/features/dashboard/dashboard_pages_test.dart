@@ -13,6 +13,7 @@ import 'package:spa_nails_mobile/core/session_storage.dart';
 import 'package:spa_nails_mobile/core/theme/app_theme.dart';
 import 'package:spa_nails_mobile/features/auth/session/session_bloc.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/catalog_page.dart';
+import 'package:spa_nails_mobile/features/dashboard/catalog/editor_commands.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/service_editor_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/trash/trash_page.dart';
 
@@ -79,6 +80,8 @@ final _service = {
 };
 
 final _routes = <String, Object?>{
+  // Los POST piden antes la cookie XSRF-TOKEN.
+  '/api/csrf-cookie': <String, Object?>{},
   '/api/admin/catalog/services': [
     _service,
     {
@@ -87,6 +90,12 @@ final _routes = <String, Object?>{
       'draft': {...(_service['draft']! as Map<String, Object?>), 'name': 'Pedicure', 'sections': <Object?>[]},
     },
   ],
+  '/api/admin/catalog/services/1/publication': {
+    ..._service,
+    'published': _service['draft'],
+    'published_at': '2026-12-06T10:00:00Z',
+    'has_unpublished_changes': false,
+  },
   '/api/admin/catalog/extras': [
     {
       'id': '7',
@@ -111,8 +120,8 @@ final _routes = <String, Object?>{
   ],
 };
 
-Future<void> _pump(WidgetTester tester, Widget page) async {
-  tester.view.physicalSize = const Size(400, 900);
+Future<void> _pump(WidgetTester tester, Widget page, {Size size = const Size(400, 900)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
@@ -139,7 +148,8 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
       api: api,
       userApi: UserApi(api),
       profileApi: ProfileApi(api),
-      catalogApi: CatalogAdminApi(api),
+      catalogApi: CatalogApi(api),
+      catalogAdminApi: CatalogAdminApi(api),
       trashApi: TrashApi(api),
       google: GoogleAuth(),
       sessionStorage: SessionStorage(),
@@ -166,6 +176,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('desde la lista se publica el borrador', (tester) async {
+    await _pump(tester, const CatalogPage());
+
+    expect(find.byTooltip('Publicar el borrador'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Publicar el borrador').first);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Publicado'), findsOneWidget);
+    expect(find.byTooltip('Publicar el borrador'), findsOneWidget);
+  });
+
   testWidgets('el editor dibuja todas las secciones del borrador', (tester) async {
     await _pump(tester, const ServiceEditorPage(serviceId: '1'));
 
@@ -174,7 +196,70 @@ void main() {
       await tester.scrollUntilVisible(find.text(type.label.toUpperCase()), 300, scrollable: _page);
       expect(find.text(type.label.toUpperCase()), findsOneWidget);
     }
-    await tester.scrollUntilVisible(find.text('Guardar borrador'), 300, scrollable: _page);
+    await tester.scrollUntilVisible(find.text('Apariencia'), -300, scrollable: _page);
+    expect(find.text('Banner'), findsOneWidget);
+    expect(find.text('Fondo de la página'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en celular las acciones del editor van en la barra inferior', (tester) async {
+    await _pump(tester, const ServiceEditorPage(serviceId: '1'));
+
+    final bar = find.byType(EditorCommandBar);
+    expect(bar, findsOneWidget);
+    for (final label in ['Vista previa', 'Guardar', 'Publicar', 'Más']) {
+      expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
+    }
+    expect(find.byType(EditorCommandPanel), findsNothing);
+
+    await tester.tap(find.byTooltip('Más acciones'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar'), findsOneWidget);
+  });
+
+  testWidgets('en escritorio las acciones del editor van en el panel derecho', (tester) async {
+    await _pump(tester, const ServiceEditorPage(serviceId: '1'), size: const Size(1280, 900));
+
+    final panel = find.byType(EditorCommandPanel);
+    expect(panel, findsOneWidget);
+    for (final label in ['Guardar y publicar', 'Guardar borrador', 'Vista previa del borrador', 'Eliminar']) {
+      expect(find.descendant(of: panel, matching: find.text(label)), findsOneWidget);
+    }
+    expect(find.byType(EditorCommandBar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('descartar cambios vuelve al último borrador guardado', (tester) async {
+    await _pump(tester, const ServiceEditorPage(serviceId: '1'));
+
+    Future<void> discard() async {
+      await tester.tap(find.byTooltip('Más acciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar cambios'));
+      await tester.pumpAndSettle();
+    }
+
+    await discard();
+    expect(find.text('No hay cambios sin guardar.'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Otro nombre');
+    await discard();
+    await tester.tap(find.text('Descartar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Manicure rusa'), findsOneWidget);
+    expect(find.text('Otro nombre'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el banner con imagen deja subir una', (tester) async {
+    await _pump(tester, const ServiceEditorPage(serviceId: '1'));
+
+    await tester.scrollUntilVisible(find.text('Banner'), 300, scrollable: _page);
+    await tester.tap(find.text('Imagen').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subir imagen'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

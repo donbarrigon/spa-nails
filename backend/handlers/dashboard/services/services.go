@@ -67,7 +67,7 @@ func Store(r *web.Request) *web.Response {
 		position = *last + 1
 	}
 
-	service := models.Service{Draft: db.NewJSON(form.content(nil)), Position: position}
+	service := models.Service{Draft: db.NewJSON(form.content(models.Card{})), Position: position}
 	if err := model.Create(r, &service); err != nil {
 		return web.Fail(err)
 	}
@@ -97,7 +97,7 @@ func Update(r *web.Request) *web.Response {
 		return web.InvalidErrors(invalid)
 	}
 
-	draft := db.NewJSON(form.content(service.Draft.V.Card.Image))
+	draft := db.NewJSON(form.content(service.Draft.V.Card))
 	if err := model.Update(r, &service, db.Values{"draft": draft}); err != nil {
 		return web.Fail(err)
 	}

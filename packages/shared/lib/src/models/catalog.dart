@@ -160,26 +160,42 @@ final class ServiceExtra {
   Map<String, Object?> toJson() => {'extra_id': extraId, 'price': price, 'duration_min': durationMin, 'active': active};
 }
 
-/// Cómo se ve la tarjeta del catálogo.
+/// Cómo se ven la tarjeta del catálogo y la página del detalle.
 final class ServiceCard {
-  const ServiceCard({this.image, this.background = CardBackground.rose, this.badge, this.featured = false});
+  const ServiceCard({
+    this.image,
+    this.background = CardBackground.rose,
+    this.badge,
+    this.featured = false,
+    this.pageImage,
+    this.pageBackground,
+  });
 
-  /// Ruta en el disco público del backend; sin imagen se usa [background].
+  /// Imagen del banner (cabecera del detalle y tarjeta): ruta en el disco
+  /// público del backend. Sin imagen se usa [background].
   final String? image;
   final CardBackground background;
   final CardBadge? badge;
   final bool featured;
+
+  /// Imagen de fondo de la página del detalle; gana sobre [pageBackground].
+  final String? pageImage;
+
+  /// Color de fondo de la página; `null` = el fondo normal.
+  final CardBackground? pageBackground;
 
   factory ServiceCard.fromJson(Map<String, Object?> json) => ServiceCard(
     image: json['image'] as String?,
     background: CardBackground.parse(json['background']),
     badge: CardBadge.tryParse(json['badge']),
     featured: json['featured'] as bool? ?? false,
+    pageImage: json['page_image'] as String?,
+    pageBackground: json['page_background'] == null ? null : CardBackground.parse(json['page_background']),
   );
 }
 
 /// Todo lo que se edita y se publica de un servicio. [toJson] es el body del
-/// borrador (la imagen se sube aparte).
+/// borrador (las imágenes se suben aparte).
 final class ServiceContent {
   const ServiceContent({
     this.name = '',
@@ -232,6 +248,7 @@ final class ServiceContent {
     'background': card.background.name,
     'badge': card.badge?.value,
     'featured': card.featured,
+    'page_background': card.pageBackground?.name,
     'extras': [for (final extra in extras) extra.toJson()],
     'sections': [for (final section in sections) section.toJson()],
     'active': active,

@@ -22,7 +22,7 @@ class ExtrasPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      BlocProvider(create: () => ExtrasBloc(AppDeps.of(context).catalogApi), child: const _ExtrasView());
+      BlocProvider(create: () => ExtrasBloc(AppDeps.of(context).catalogAdminApi), child: const _ExtrasView());
 }
 
 class _ExtrasView extends StatelessWidget {
@@ -151,7 +151,7 @@ class _ExtraDialogState extends State<ExtraDialog> {
   }
 
   Future<void> _save() async {
-    final api = AppDeps.of(context).catalogApi;
+    final api = AppDeps.of(context).catalogAdminApi;
     final extra = Extra(
       id: widget.extra?.id ?? '',
       name: _name.text.trim(),

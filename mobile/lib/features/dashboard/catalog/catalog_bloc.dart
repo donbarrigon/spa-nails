@@ -22,6 +22,13 @@ final class CatalogReordered extends CatalogEvent {
   final int to;
 }
 
+/// Publica el último borrador guardado del servicio [id].
+final class CatalogPublished extends CatalogEvent {
+  const CatalogPublished(this.id);
+
+  final String id;
+}
+
 sealed class CatalogState {
   const CatalogState();
 }
@@ -41,7 +48,7 @@ final class CatalogLoaded extends CatalogState {
 
   final List<Service> services;
 
-  /// Guardando el orden nuevo.
+  /// Guardando el orden nuevo o publicando.
   final bool saving;
   final String? error;
 }
@@ -73,6 +80,16 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
           try {
             await _api.reorder([for (final service in reordered) service.id]);
             yield CatalogLoaded(reordered);
+          } on Object catch (e) {
+            yield CatalogLoaded(services, error: errorMessage(e));
+          }
+        }
+      case CatalogPublished(:final id):
+        if (state case CatalogLoaded(:final services) when !(state as CatalogLoaded).saving) {
+          yield CatalogLoaded(services, saving: true);
+          try {
+            final published = await _api.publish(id);
+            yield CatalogLoaded([for (final service in services) service.id == id ? published : service]);
           } on Object catch (e) {
             yield CatalogLoaded(services, error: errorMessage(e));
           }

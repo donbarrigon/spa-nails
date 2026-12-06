@@ -25,6 +25,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	previous := publishedImages(&service)
 	published := db.NewJSON(service.Draft.V)
 	err = model.Update(r, &service, db.Values{"published": &published, "published_at": date.Now(r)})
 	if err != nil {
@@ -33,6 +34,7 @@ func Store(r *web.Request) *web.Response {
 	if err := history.Record(r, models.ActionUpdate, &service, "Service publish"); err != nil {
 		return web.Fail(err)
 	}
+	catalog.DeleteUnusedImages(r, &service, previous...)
 
 	return web.JSON(service)
 }
@@ -47,12 +49,24 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	previous := publishedImages(&service)
 	if err := model.Update(r, &service, db.Values{"published": nil, "published_at": nil}); err != nil {
 		return web.Fail(err)
 	}
 	if err := history.Record(r, models.ActionUpdate, &service, "Service unpublish"); err != nil {
 		return web.Fail(err)
 	}
+	catalog.DeleteUnusedImages(r, &service, previous...)
 
 	return web.JSON(service)
+}
+
+// publishedImages son las imágenes de lo publicado antes del cambio: las que
+// el borrador ya no usa se borran después.
+func publishedImages(service *models.Service) []string {
+	if service.Published == nil {
+		return nil
+	}
+
+	return service.Published.V.Card.Images()
 }

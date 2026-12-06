@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:client/client.dart';
 import 'package:shared/shared.dart';
 
@@ -19,12 +21,33 @@ final class EditorSaved extends EditorEvent {
   final ServiceContent draft;
 }
 
+/// Publica el servicio. Con [draft] lo guarda antes (y lo crea si no
+/// existe): se publica lo que está en el formulario. Sin él, el último
+/// borrador guardado.
 final class EditorPublished extends EditorEvent {
-  const EditorPublished();
+  const EditorPublished([this.draft]);
+
+  final ServiceContent? draft;
 }
 
 final class EditorUnpublished extends EditorEvent {
   const EditorUnpublished();
+}
+
+/// Sube una imagen al borrador. El servicio ya debe existir.
+final class EditorImageUploaded extends EditorEvent {
+  const EditorImageUploaded(this.slot, this.bytes, this.filename);
+
+  final ServiceImage slot;
+  final Uint8List bytes;
+  final String filename;
+}
+
+/// Quita una imagen del borrador.
+final class EditorImageRemoved extends EditorEvent {
+  const EditorImageRemoved(this.slot);
+
+  final ServiceImage slot;
 }
 
 /// Manda el servicio a la papelera.
@@ -47,7 +70,7 @@ final class EditorFailed extends EditorState {
 }
 
 /// Lo que se hace con el servicio en este momento.
-enum EditorAction { saving, publishing, unpublishing, deleting }
+enum EditorAction { saving, publishing, unpublishing, deleting, uploading }
 
 final class EditorReady extends EditorState {
   const EditorReady({
@@ -58,6 +81,7 @@ final class EditorReady extends EditorState {
     this.error,
     this.fields = const {},
     this.notice,
+    this.saved = false,
     this.deleted = false,
   });
 
@@ -78,6 +102,9 @@ final class EditorReady extends EditorState {
   /// Aviso de que la acción salió bien ("Borrador guardado").
   final String? notice;
 
+  /// Lo del formulario se acaba de guardar en el borrador.
+  final bool saved;
+
   /// Ya está en la papelera: la pantalla se cierra.
   final bool deleted;
 
@@ -89,6 +116,7 @@ final class EditorReady extends EditorState {
     String? error,
     Map<String, String> fields = const {},
     String? notice,
+    bool saved = false,
     bool deleted = false,
   }) => EditorReady(
     service: service ?? this.service,
@@ -98,6 +126,7 @@ final class EditorReady extends EditorState {
     error: error,
     fields: fields,
     notice: notice,
+    saved: saved,
     deleted: deleted,
   );
 }
@@ -138,14 +167,35 @@ class ServiceEditorBloc extends Bloc<EditorEvent, EditorState> {
     if (ready is! EditorReady || ready.busy) return;
     final id = ready.service?.id;
 
+    /// Guardado antes de que fallara la publicación: la pantalla debe saber
+    /// que ya existe, o el próximo guardado lo crearía otra vez.
+    Service? saved;
+
     final (action, notice, run) = switch (event) {
       EditorSaved(:final draft) => (
         EditorAction.saving,
         'Borrador guardado.',
         () => id == null ? _api.createService(draft) : _api.updateService(id, draft),
       ),
-      EditorPublished() => (EditorAction.publishing, 'Publicado: los clientes ya lo ven.', () => _api.publish(id!)),
+      EditorPublished(:final draft) => (
+        EditorAction.publishing,
+        'Publicado: los clientes ya lo ven.',
+        () async {
+          if (draft != null) saved = await (id == null ? _api.createService(draft) : _api.updateService(id, draft));
+          return _api.publish(saved?.id ?? id!);
+        },
+      ),
       EditorUnpublished() => (EditorAction.unpublishing, 'Quitado del catálogo.', () => _api.unpublish(id!)),
+      EditorImageUploaded(:final slot, :final bytes, :final filename) => (
+        EditorAction.uploading,
+        'Imagen guardada en el borrador. Los clientes la ven al publicar.',
+        () => _api.uploadImage(id!, slot, bytes, filename),
+      ),
+      EditorImageRemoved(:final slot) => (
+        EditorAction.uploading,
+        'Imagen quitada del borrador.',
+        () => _api.deleteImage(id!, slot),
+      ),
       EditorDeleted() => (
         EditorAction.deleting,
         'Enviado a la papelera.',
@@ -160,11 +210,16 @@ class ServiceEditorBloc extends Bloc<EditorEvent, EditorState> {
     yield ready.copyWith(action: action);
     try {
       final service = await run();
-      yield ready.copyWith(service: service, notice: notice, deleted: event is EditorDeleted);
+      yield ready.copyWith(
+        service: service,
+        notice: notice,
+        saved: event is EditorSaved || (event is EditorPublished && event.draft != null),
+        deleted: event is EditorDeleted,
+      );
     } on ApiException catch (e) {
-      yield ready.copyWith(error: ApiErrors.of(e), fields: e.fields);
+      yield ready.copyWith(service: saved, error: ApiErrors.of(e), fields: e.fields);
     } on Object catch (e) {
-      yield ready.copyWith(error: errorMessage(e));
+      yield ready.copyWith(service: saved, error: errorMessage(e));
     }
   }
 }

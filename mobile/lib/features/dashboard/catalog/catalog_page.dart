@@ -19,7 +19,7 @@ class CatalogPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      BlocProvider(create: () => CatalogBloc(AppDeps.of(context).catalogApi), child: const _CatalogView());
+      BlocProvider(create: () => CatalogBloc(AppDeps.of(context).catalogAdminApi), child: const _CatalogView());
 }
 
 class _CatalogView extends StatelessWidget {
@@ -34,6 +34,7 @@ class _CatalogView extends StatelessWidget {
     final bloc = BlocProvider.of<CatalogBloc>(context);
     final canCreate = userCan(context, 'services.create');
     final canReorder = userCan(context, 'services.update');
+    final canPublish = userCan(context, 'services.publish');
 
     Future<void> open({String? id, List<Section>? sections}) async {
       final changed = await Navigator.of(context).push<bool>(
@@ -94,6 +95,9 @@ class _CatalogView extends StatelessWidget {
                     index: i,
                     canReorder: canReorder && !saving,
                     onTap: () => open(id: services[i].id),
+                    onPublish: canPublish && !saving && _needsPublishing(services[i])
+                        ? () => bloc.add(CatalogPublished(services[i].id))
+                        : null,
                   ),
                 ),
               ),
@@ -109,7 +113,7 @@ class _CatalogView extends StatelessWidget {
     context: context,
     showDragHandle: true,
     builder: (context) => FutureBuilder(
-      future: AppDeps.of(context).catalogApi.templates(),
+      future: AppDeps.of(context).catalogAdminApi.templates(),
       builder: (context, snapshot) => SafeArea(
         child: switch (snapshot) {
           AsyncSnapshot(hasError: true, :final error) => Padding(
@@ -153,12 +157,16 @@ class _ServiceTile extends StatelessWidget {
     required this.index,
     required this.canReorder,
     required this.onTap,
+    this.onPublish,
   });
 
   final Service service;
   final int index;
   final bool canReorder;
   final VoidCallback onTap;
+
+  /// Publica el último borrador guardado; `null` = sin botón.
+  final VoidCallback? onPublish;
 
   @override
   Widget build(BuildContext context) {
@@ -177,15 +185,25 @@ class _ServiceTile extends StatelessWidget {
             : const SizedBox(width: 8),
         title: Text(draft.name),
         subtitle: Text('${draft.category} · ${formatMoney(draft.price)} · ${formatDuration(draft.durationMin)}'),
-        trailing: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 150),
-          child: StatusChip(label: label, tone: tone),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: StatusChip(label: label, tone: tone),
+            ),
+            if (onPublish != null)
+              IconButton(tooltip: 'Publicar el borrador', icon: const Icon(Icons.publish), onPressed: onPublish),
+          ],
         ),
         onTap: onTap,
       ),
     );
   }
 }
+
+/// Sin publicar, o con un borrador distinto de lo publicado.
+bool _needsPublishing(Service service) => service.published == null || service.hasUnpublishedChanges;
 
 /// Estado de publicación de un servicio y el tono de su chip.
 (String, StatusTone) serviceStatus(Service service) => switch (service) {

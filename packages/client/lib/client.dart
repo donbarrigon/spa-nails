@@ -6,6 +6,7 @@ library;
 export 'src/api_client.dart';
 export 'src/api_exception.dart';
 export 'src/catalog_admin_api.dart';
+export 'src/catalog_api.dart';
 export 'src/errors/api_errors.dart';
 export 'src/errors/auth_errors.dart';
 export 'src/errors/profile_errors.dart';

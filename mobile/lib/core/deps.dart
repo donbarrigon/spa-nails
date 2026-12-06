@@ -12,6 +12,7 @@ class AppDeps extends InheritedWidget {
     required this.userApi,
     required this.profileApi,
     required this.catalogApi,
+    required this.catalogAdminApi,
     required this.trashApi,
     required this.google,
     required this.sessionStorage,
@@ -21,7 +22,12 @@ class AppDeps extends InheritedWidget {
   final ApiClient api;
   final UserApi userApi;
   final ProfileApi profileApi;
-  final CatalogAdminApi catalogApi;
+
+  /// Catálogo público, el que ve el cliente.
+  final CatalogApi catalogApi;
+
+  /// Catálogo del dashboard: borradores, publicación y extras.
+  final CatalogAdminApi catalogAdminApi;
   final TrashApi trashApi;
   final GoogleAuth google;
   final SessionStorage sessionStorage;

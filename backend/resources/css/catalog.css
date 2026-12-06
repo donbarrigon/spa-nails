@@ -26,17 +26,15 @@
     color: var(--on-surface);
 }
 
+/* El mismo ancho que las demás páginas (.page-body) y que la app. */
 .catalog-page,
 .service-detail {
     display: grid;
     gap: 16px;
     width: 100%;
-    max-width: calc(1080px + 2 * var(--gutter));
+    max-width: calc(720px + 2 * var(--gutter));
     margin: 0 auto;
-    padding: 8px var(--gutter) 40px;
-}
-.service-detail {
-    max-width: calc(760px + 2 * var(--gutter));
+    padding: 8px var(--gutter) 32px;
 }
 
 .catalog-chips {
@@ -62,21 +60,54 @@
     color: var(--on-secondary-container);
 }
 
+/* Como la app: una columna en celular y hasta dos desde tablet, para que se
+   lea como una lista que baja. Las destacadas ocupan la fila entera. */
 .catalog-grid {
     display: grid;
     gap: 16px;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
 }
-.catalog-grid .service-card--featured {
-    grid-column: span 2;
-}
-.catalog-grid--compact .service-card--featured {
-    grid-column: auto;
-}
-@media (max-width: 599px) {
-    .catalog-grid .service-card--featured {
-        grid-column: auto;
+@media (min-width: 600px) {
+    .catalog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .catalog-grid .service-card--featured {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Recomendados del detalle: una píldora con los colores de su tarjeta,
+   legible en modo claro y oscuro. */
+.service-recommended {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.recommended-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--card-ink);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: filter 0.15s ease;
+}
+.recommended-chip:hover {
+    filter: brightness(0.95);
+}
+.recommended-chip__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.recommended-chip .icon {
+    width: 18px;
+    height: 18px;
 }
 .catalog-empty {
     display: grid;
@@ -88,6 +119,19 @@
 
 /* Detalle */
 
+/* Fondo de la página: un color de la paleta o una imagen fija detrás. */
+.service-page {
+    flex: 1;
+    min-height: 100%;
+}
+.service-page--color {
+    background: var(--card-bg);
+}
+.service-page--image {
+    background: var(--surface) center / cover no-repeat fixed;
+}
+
+
 .service-hero {
     display: grid;
     gap: 8px;
@@ -95,6 +139,18 @@
     border-radius: var(--card-radius);
     background: var(--card-bg) center / cover no-repeat;
     color: var(--card-ink);
+}
+/* Con imagen, el texto va claro sobre un degradado oscuro para leerse. */
+.service-hero--image {
+    min-height: 220px;
+    align-content: end;
+    background-image: linear-gradient(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.7)), var(--hero-image);
+    color: #fff;
+}
+.service-hero--image .service-card__badge {
+    justify-self: start;
+    background: #fff;
+    color: #000;
 }
 .service-hero .text-overline {
     color: inherit;

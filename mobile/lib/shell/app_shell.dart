@@ -7,6 +7,7 @@ import '../core/layout.dart';
 import 'package:shared/shared.dart';
 
 import '../features/auth/session/session_bloc.dart';
+import '../features/catalog/services_page.dart';
 import '../features/dashboard/catalog/catalog_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
 import '../features/dashboard/trash/trash_page.dart';
@@ -18,6 +19,9 @@ import 'app_drawer.dart';
 /// desplegable "Dashboard" y solo las ve quien tiene alguno de sus permisos.
 enum AppSection {
   home('Inicio', Icons.home_outlined),
+
+  /// El catálogo público: con o sin sesión.
+  services('Servicios', Icons.spa_outlined),
 
   /// Solo con sesión.
   profile('Mi perfil', Icons.person_outline),
@@ -39,7 +43,7 @@ enum AppSection {
   bool get inDashboard => permissions.isNotEmpty;
 
   bool visibleTo(SessionUser? user) => switch (this) {
-    home => true,
+    home || services => true,
     profile => user != null,
     _ => user != null && permissions.any(user.can),
   };
@@ -71,6 +75,7 @@ class _AppShellState extends State<AppShell> {
       );
       final page = switch (section) {
         AppSection.home => const HomePage(),
+        AppSection.services => const ServicesPage(),
         AppSection.profile => const ProfilePage(),
         AppSection.catalog => const CatalogPage(),
         AppSection.extras => const ExtrasPage(),

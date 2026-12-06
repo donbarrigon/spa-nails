@@ -16,6 +16,10 @@ import (
 	"app/models"
 )
 
+var backgrounds = []models.Background{
+	models.BackgroundRose, models.BackgroundNude, models.BackgroundLilac, models.BackgroundMint, models.BackgroundGold,
+}
+
 const (
 	maxSections    = 15
 	maxExtras      = 30
@@ -23,8 +27,8 @@ const (
 	maxRecommended = 6
 )
 
-// Draft es el borrador de un servicio. La imagen de la tarjeta no viene aquí:
-// se sube aparte.
+// Draft es el borrador de un servicio. Las imágenes del banner y del fondo
+// de la página no vienen aquí: se suben aparte (handlers/dashboard/serviceimages).
 type Draft struct {
 	Name             string            `json:"name"`
 	ShortDescription string            `json:"short_description"`
@@ -34,9 +38,11 @@ type Draft struct {
 	Background       models.Background `json:"background"`
 	Badge            *models.Badge     `json:"badge"`
 	Featured         bool              `json:"featured"`
-	Extras           []ServiceExtra    `json:"extras"`
-	Sections         []Section         `json:"sections"`
-	Active           bool              `json:"active"`
+	// PageBackground es el color del fondo de la página; null = el normal.
+	PageBackground *models.Background `json:"page_background"`
+	Extras         []ServiceExtra     `json:"extras"`
+	Sections       []Section          `json:"sections"`
+	Active         bool               `json:"active"`
 }
 
 func (f *Draft) Rules() validation.Rules {
@@ -46,8 +52,8 @@ func (f *Draft) Rules() validation.Rules {
 		rule.Field(&f.Price, rule.Between(0, catalog.MaxPrice)),
 		rule.Field(&f.DurationMin, rule.Between(5, catalog.MaxDuration)),
 		rule.Field(&f.Category, rule.Required, rule.Max(40)),
-		rule.Field(&f.Background, rule.Required, rule.In(
-			models.BackgroundRose, models.BackgroundNude, models.BackgroundLilac, models.BackgroundMint, models.BackgroundGold)),
+		rule.Field(&f.Background, rule.Required, rule.In(backgrounds...)),
+		rule.Field(&f.PageBackground, rule.In(backgrounds...)),
 		rule.Field(&f.Badge, rule.In(models.BadgeNew, models.BadgePopular)),
 		rule.Field(&f.Extras, rule.Max(maxExtras)),
 		rule.Field(&f.Sections, rule.Max(maxSections)),
@@ -130,9 +136,9 @@ func (e *ServiceExtra) Rules() validation.Rules {
 	)
 }
 
-// content es el contenido del borrador, sin espacios de más; image es la que
-// ya tenía el servicio.
-func (f *Draft) content(image *string) models.ServiceContent {
+// content es el contenido del borrador, sin espacios de más. Las imágenes
+// salen de current, la tarjeta que ya tenía el servicio.
+func (f *Draft) content(current models.Card) models.ServiceContent {
 	extras := make([]models.ServiceExtra, len(f.Extras))
 	for i, e := range f.Extras {
 		extras[i] = models.ServiceExtra(e)
@@ -148,10 +154,17 @@ func (f *Draft) content(image *string) models.ServiceContent {
 		Price:            f.Price,
 		DurationMin:      f.DurationMin,
 		Category:         str.Title(catalog.Squish(f.Category)),
-		Card:             models.Card{Image: image, Background: f.Background, Badge: f.Badge, Featured: f.Featured},
-		Extras:           extras,
-		Sections:         sections,
-		Active:           f.Active,
+		Card: models.Card{
+			Image:          current.Image,
+			Background:     f.Background,
+			Badge:          f.Badge,
+			Featured:       f.Featured,
+			PageImage:      current.PageImage,
+			PageBackground: f.PageBackground,
+		},
+		Extras:   extras,
+		Sections: sections,
+		Active:   f.Active,
 	}
 }
 

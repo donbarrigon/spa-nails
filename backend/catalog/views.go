@@ -91,6 +91,10 @@ func PublishedCards(services []models.Service) []CardView {
 type DetailView struct {
 	Card     CardView
 	Sections []SectionView
+	// PageBackground es la clase del color de fondo de la página ("" = el
+	// normal) y PageImageURL su imagen, que gana sobre el color.
+	PageBackground string
+	PageImageURL   string
 }
 
 // SectionView es una sección lista para pintar. Kind es su tipo.
@@ -136,6 +140,12 @@ func NewDetail(id int64, content models.ServiceContent, extras []models.Extra, r
 	}
 
 	detail := DetailView{Card: NewCard(id, content)}
+	if background := content.Card.PageBackground; background != nil {
+		detail.PageBackground = string(*background)
+	}
+	if image := content.Card.PageImage; image != nil {
+		detail.PageImageURL = models.PublicURL(*image)
+	}
 	detail.Card.HasExtras = len(extraViews) > 0
 	extrasShown := false
 

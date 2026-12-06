@@ -1,6 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:shared/shared.dart';
 
 import 'api_client.dart';
+
+/// Las imágenes de un servicio, cada una con su ruta.
+enum ServiceImage {
+  /// Cabecera del detalle e imagen de la tarjeta.
+  banner('banner-image'),
+
+  /// Fondo de la página del detalle.
+  page('page-image');
+
+  const ServiceImage(this.path);
+
+  final String path;
+}
 
 /// Dashboard del catálogo: `/api/admin/catalog/...`. Cada ruta revisa su
 /// policy en el backend (`403` sin el permiso).
@@ -38,6 +53,16 @@ class CatalogAdminApi {
   /// Quita el servicio del catálogo público; el borrador se conserva.
   Future<Service> unpublish(String id) async =>
       Service.fromJson((await _api.delete('$_base/services/$id/publication')).json);
+
+  /// Sube la imagen [slot] al borrador (JPG, PNG o WebP de hasta 5 MB). El
+  /// cliente la ve al publicar. `422` si el archivo no sirve.
+  Future<Service> uploadImage(String id, ServiceImage slot, Uint8List bytes, String filename) async => Service.fromJson(
+    (await _api.upload('$_base/services/$id/${slot.path}', field: 'image', bytes: bytes, filename: filename)).json,
+  );
+
+  /// Quita la imagen [slot] del borrador.
+  Future<Service> deleteImage(String id, ServiceImage slot) async =>
+      Service.fromJson((await _api.delete('$_base/services/$id/${slot.path}')).json);
 
   /// El borrador con la misma forma que el detalle público.
   Future<ServiceDetail> preview(String id) async =>
