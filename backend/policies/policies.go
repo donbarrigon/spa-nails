@@ -47,6 +47,9 @@ var Permissions = []models.Permission{
 	{Name: "appointments.view", Description: "Ver cualquier cita"},
 	{Name: "appointments.create", Description: "Agendar citas para clientes, también fuera de horario"},
 	{Name: "appointments.update", Description: "Confirmar, rechazar, reasignar y cambiar el estado de cualquier cita"},
+	{Name: "conversations.viewAny", Description: "Ver y responder los mensajes de todos los clientes con el spa"},
+	{Name: "conversations.create", Description: "Crear grupos de conversación, internos o con clientes"},
+	{Name: "conversations.update", Description: "Cambiar el título y los miembros de cualquier grupo"},
 }
 
 // permission es el nombre del permiso de una habilidad: "services.update".

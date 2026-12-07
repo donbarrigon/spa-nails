@@ -178,6 +178,8 @@ final class BookingSettings {
     this.slotMinutes = 15,
     this.minNoticeMinutes = 60,
     this.daysAhead = 60,
+    this.contactPhone = '',
+    this.contactWhatsApp = '',
   });
 
   /// Plazo para confirmar una cita que pidió el cliente.
@@ -192,6 +194,11 @@ final class BookingSettings {
   /// Hasta cuántos días adelante reserva el cliente.
   final int daysAhead;
 
+  /// Números del spa para los botones de llamar y WhatsApp del cliente;
+  /// vacío = sin botón.
+  final String contactPhone;
+  final String contactWhatsApp;
+
   static const slotChoices = [5, 10, 15, 20, 30, 60];
 
   factory BookingSettings.fromJson(Map<String, Object?> json) => BookingSettings(
@@ -199,6 +206,8 @@ final class BookingSettings {
     slotMinutes: json['slot_minutes'] as int? ?? 15,
     minNoticeMinutes: json['min_notice_minutes'] as int? ?? 60,
     daysAhead: json['days_ahead'] as int? ?? 60,
+    contactPhone: json['contact_phone'] as String? ?? '',
+    contactWhatsApp: json['contact_whatsapp'] as String? ?? '',
   );
 
   Map<String, Object?> toJson() => {
@@ -206,6 +215,8 @@ final class BookingSettings {
     'slot_minutes': slotMinutes,
     'min_notice_minutes': minNoticeMinutes,
     'days_ahead': daysAhead,
+    'contact_phone': contactPhone,
+    'contact_whatsapp': contactWhatsApp,
   };
 }
 

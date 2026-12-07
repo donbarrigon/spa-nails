@@ -12,7 +12,8 @@ import '../../../core/deps.dart';
 import '../widgets/dashboard_views.dart';
 
 /// Configuración de la agenda: plazo para confirmar, cada cuánto hay un
-/// horario, anticipación y hasta cuándo reserva el cliente.
+/// horario, anticipación y hasta cuándo reserva el cliente; y los números
+/// del spa para llamar y WhatsApp.
 class BookingSettingsPage extends StatefulWidget {
   const BookingSettingsPage({super.key});
 
@@ -25,6 +26,8 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
   final _confirmation = TextEditingController();
   final _notice = TextEditingController();
   final _days = TextEditingController();
+  final _phone = TextEditingController();
+  final _whatsApp = TextEditingController();
   var _slot = 15;
   var _saving = false;
   Map<String, String> _fields = const {};
@@ -35,13 +38,15 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
     _confirmation.text = '${settings.confirmationMinutes}';
     _notice.text = '${settings.minNoticeMinutes}';
     _days.text = '${settings.daysAhead}';
+    _phone.text = settings.contactPhone;
+    _whatsApp.text = settings.contactWhatsApp;
     _slot = settings.slotMinutes;
     return settings;
   }
 
   @override
   void dispose() {
-    for (final c in [_confirmation, _notice, _days]) {
+    for (final c in [_confirmation, _notice, _days, _phone, _whatsApp]) {
       c.dispose();
     }
     super.dispose();
@@ -60,6 +65,8 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
           slotMinutes: _slot,
           minNoticeMinutes: int.tryParse(_notice.text) ?? -1,
           daysAhead: int.tryParse(_days.text) ?? 0,
+          contactPhone: _phone.text.trim(),
+          contactWhatsApp: _whatsApp.text.trim(),
         ),
       );
       if (mounted) showMessage(context, 'Guardamos la configuración.');
@@ -118,6 +125,24 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
                 'El cliente no puede reservar con menos tiempo que este.',
               ),
               number('Días para reservar', _days, 'days_ahead', 'Hasta cuántos días adelante reserva el cliente.'),
+              const SizedBox(height: 8),
+              Text('Contacto', style: Theme.of(context).textTheme.titleLarge),
+              AppTextField(
+                label: 'Teléfono del spa',
+                controller: _phone,
+                helper: 'El botón de llamar en los mensajes del cliente. Vacío = sin botón.',
+                enabled: canUpdate,
+                keyboardType: TextInputType.phone,
+                error: _fields['contact_phone'],
+              ),
+              AppTextField(
+                label: 'WhatsApp del spa',
+                controller: _whatsApp,
+                helper: 'Con código de país si no es de aquí. Vacío = sin botón de WhatsApp.',
+                enabled: canUpdate,
+                keyboardType: TextInputType.phone,
+                error: _fields['contact_whatsapp'],
+              ),
               if (_error case final error?) MessageBanner(error),
               if (canUpdate) AppButton(label: 'Guardar', loading: _saving, onPressed: _save),
             ],

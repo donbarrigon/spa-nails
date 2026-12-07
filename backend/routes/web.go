@@ -18,6 +18,7 @@ import (
 	"app/handlers/auth/sessions"
 	"app/handlers/catalog/services"
 	"app/handlers/home"
+	"app/handlers/inboxpages"
 	"app/handlers/profile/preferences"
 	"app/handlers/profile/profiles"
 	"app/handlers/profile/security"
@@ -49,6 +50,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/create", appointments.Create).Name("create")
 		route.Get("/{appointment}", appointments.Show).Name("show")
 	})
+
+	inbox := route.Middleware(auth.Authenticate{})
+	inbox.Get("/messages", inboxpages.Index).Name("messages.index")
+	inbox.Get("/messages/{conversation}", inboxpages.Show).Name("messages.show")
+	inbox.Get("/notifications", inboxpages.Notifications).Name("notifications.index")
+	inbox.Get("/agenda/appointments/{appointment}", inboxpages.StaffAppointment).Name("agenda.appointment")
 
 	route.Prefix("/profile").Name("profile.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/", profiles.Show).Name("show")

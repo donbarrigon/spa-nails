@@ -109,7 +109,23 @@ func Update(r *web.Request) *web.Response {
 			return err
 		}
 
-		return booking.Refresh(ctx, &appointment, "Appointment item reassign")
+		if err := booking.Refresh(ctx, &appointment, "Appointment item reassign"); err != nil {
+			return err
+		}
+		for _, updated := range appointment.Items {
+			if updated.ID != item.ID {
+				continue
+			}
+			if updated.EmployeeID != models.CurrentUser(r).ID {
+				if err := booking.NotifyAssigned(ctx, &appointment, updated); err != nil {
+					return err
+				}
+			}
+
+			return booking.NotifyItemStatus(ctx, &appointment, updated)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return web.Fail(err)

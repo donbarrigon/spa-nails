@@ -29,6 +29,7 @@ export default defineConfig({
                 'resources/css/profile.css',
                 'resources/css/catalog.css',
                 'resources/css/appointments.css',
+                'resources/css/messages.css',
                 ...dartPages,
             ],
             assets: ['resources/images/**', 'resources/fonts/**'],

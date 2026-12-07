@@ -1,0 +1,23 @@
+{{- /* Mensajes (inboxpages.MessagesPage): la conversación con el spa y los
+     grupos. La lista la dibuja el JS. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/messages.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/messages.js"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" "Mensajes" "ShowMenu" true)}}
+<main class="page-body" id="conversations" data-user="{{.UserID}}">
+    {{template "components.message-banner" (dict "ID" "conversations-error" "Tone" "error")}}
+    <a class="card conversation-tile conversation-tile--spa" id="conversations-spa" href="#" hidden>
+        <span class="conversation-tile__avatar">{{template "components.brand-mark" (dict)}}</span>
+        <span class="conversation-tile__text">
+            <span class="text-title-medium">Escríbele al spa</span>
+            <span class="text-body-small text-variant">Pregunta, cambia una cita o manda una foto de lo que quieres</span>
+        </span>
+        {{icon "chevron_right"}}
+    </a>
+    <div class="conversation-list" id="conversations-list" aria-live="polite"></div>
+    <p class="text-body-large text-variant" id="conversations-loading">Cargando…</p>
+</main>
+{{end}}

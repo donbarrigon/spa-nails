@@ -3,7 +3,20 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Para elegir tu foto de perfil y la imagen de fondo.</string>
+	<string>Para elegir tu foto de perfil, la imagen de fondo y mandar fotos por el chat.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para tomar fotos y mandarlas por el chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para grabar notas de voz en el chat.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>whatsapp</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

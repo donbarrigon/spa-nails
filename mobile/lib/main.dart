@@ -11,10 +11,11 @@ import 'core/bloc/bloc_provider.dart';
 import 'core/config.dart';
 import 'core/deps.dart';
 import 'core/google_auth.dart';
+import 'core/push.dart';
 import 'core/session_storage.dart';
 import 'features/auth/session/session_bloc.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.ensureLoaded();
   if (AppConfig.allowBadCertificates) HttpOverrides.global = DevHttpOverrides();
@@ -24,6 +25,14 @@ void main() {
   final userApi = UserApi(api);
   final google = GoogleAuth();
   final storage = SessionStorage();
+  final notificationsApi = NotificationsApi(api);
+  final push = PushNotifications();
+  try {
+    await push.init();
+  } on Object catch (e) {
+    // Sin push la app sigue: los avisos llegan en vivo con la app abierta.
+    debugPrint('push init: $e');
+  }
 
   runApp(
     AppDeps(
@@ -37,8 +46,16 @@ void main() {
       agendaAdminApi: AgendaAdminApi(api),
       google: google,
       sessionStorage: storage,
+      notificationsApi: notificationsApi,
+      push: push,
       child: BlocProvider<SessionBloc>(
-        create: () => SessionBloc(api: api, userApi: userApi, storage: storage, google: google),
+        create: () => SessionBloc(
+          api: api,
+          userApi: userApi,
+          storage: storage,
+          google: google,
+          beforeLogout: () => push.unregister(notificationsApi),
+        ),
         child: const App(),
       ),
     ),

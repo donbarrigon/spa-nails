@@ -2,7 +2,6 @@ package appointments
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -126,27 +125,11 @@ func Tone(status models.ItemStatus) string {
 	return "neutral"
 }
 
-var (
-	weekdays = []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"}
-	months   = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
-		"octubre", "noviembre", "diciembre"}
-)
-
 // Clock es la hora en el local: "3:30 p. m.".
-func Clock(t time.Time) string {
-	t = t.In(booking.Location)
-	suffix := "a. m."
-	if t.Hour() >= 12 {
-		suffix = "p. m."
-	}
-
-	return t.Format("3:04") + " " + suffix
-}
+func Clock(t time.Time) string { return booking.Clock(t) }
 
 // LongDay es "lunes 7 de diciembre".
-func LongDay(t time.Time) string {
-	return fmt.Sprintf("%s %d de %s", weekdays[t.Weekday()], t.Day(), months[t.Month()-1])
-}
+func LongDay(t time.Time) string { return booking.LongDay(t) }
 
 // CreatePage es la página para reservar. El JS arma los ítems, pide los
 // horarios y reserva.

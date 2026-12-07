@@ -6,6 +6,8 @@ import '../core/bloc/bloc_provider.dart';
 import '../core/bloc/bloc_widgets.dart';
 import '../core/router.dart';
 import '../features/auth/session/session_bloc.dart';
+import '../core/deps.dart';
+import '../features/messages/chat_widgets.dart';
 import 'app_shell.dart';
 
 /// Menú lateral: secciones arriba y la cuenta abajo.
@@ -45,6 +47,14 @@ class AppDrawer extends StatelessWidget {
               selected: section == selected,
               leading: Icon(section.icon),
               title: Text(section.label),
+              trailing: switch (section) {
+                AppSection.messages || AppSection.notifications => ValueListenableBuilder(
+                  valueListenable: AppDeps.of(context).live.inbox,
+                  builder: (context, inbox, _) =>
+                      UnreadBadge(section == AppSection.messages ? inbox.unreadMessages : inbox.unread),
+                ),
+                _ => null,
+              },
               onTap: () => go(() => onSelected(section)),
             ),
           );

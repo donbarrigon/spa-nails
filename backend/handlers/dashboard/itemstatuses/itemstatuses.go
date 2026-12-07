@@ -79,7 +79,16 @@ func Update(r *web.Request) *web.Response {
 			return err
 		}
 
-		return booking.Refresh(ctx, &appointment, "Appointment item "+string(form.Status))
+		if err := booking.Refresh(ctx, &appointment, "Appointment item "+string(form.Status)); err != nil {
+			return err
+		}
+		for _, updated := range appointment.Items {
+			if updated.ID == item.ID {
+				return booking.NotifyItemStatus(ctx, &appointment, updated)
+			}
+		}
+
+		return nil
 	})
 	if err != nil {
 		return web.Fail(err)

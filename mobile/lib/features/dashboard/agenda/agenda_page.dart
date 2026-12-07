@@ -1,3 +1,4 @@
+import 'package:client/client.dart';
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 
@@ -12,6 +13,8 @@ import '../../../core/bloc/bloc_widgets.dart';
 import '../../../core/deps.dart';
 import '../../appointments/appointment_widgets.dart';
 import '../../booking/booking_page.dart';
+import '../../messages/chat_widgets.dart';
+import '../../messages/conversation_page.dart';
 import '../widgets/dashboard_views.dart';
 import 'agenda_bloc.dart';
 
@@ -24,11 +27,17 @@ DateTime _today() {
 /// La agenda del día: cada cita con sus ítems y lo que se puede hacer con
 /// cada uno. Las que pasaron el plazo para confirmar salen marcadas.
 class AgendaPage extends StatelessWidget {
-  const AgendaPage({super.key});
+  const AgendaPage({super.key, this.day});
+
+  /// El día que abre (fecha de pared del local); `null` = hoy. Un aviso de
+  /// una cita abre la agenda en su día.
+  final DateTime? day;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: () => AgendaBloc(AppDeps.of(context).agendaAdminApi, _today()), child: const _AgendaView());
+  Widget build(BuildContext context) => BlocProvider(
+    create: () => AgendaBloc(AppDeps.of(context).agendaAdminApi, day ?? _today()),
+    child: const _AgendaView(),
+  );
 }
 
 class _AgendaView extends StatelessWidget {
@@ -186,6 +195,7 @@ class _AppointmentCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                _CustomerContact(appointment),
               ],
             ),
             for (final item in appointment.items) ...[
@@ -353,6 +363,41 @@ class _ReassignDialogState extends State<_ReassignDialog> {
               ? null
               : () => Navigator.of(context).pop((_employeeId!, _startsAt == item.startsAt ? null : _startsAt)),
         ),
+      ],
+    );
+  }
+}
+
+/// Escribirle al cliente por el chat (si tiene cuenta), llamarle o
+/// escribirle por WhatsApp.
+class _CustomerContact extends StatelessWidget {
+  const _CustomerContact(this.appointment);
+
+  final Appointment appointment;
+
+  Future<void> _chat(BuildContext context, String customerId) async {
+    try {
+      final conversation = await AppDeps.of(context).chatApi.withCustomer(customerId);
+      if (context.mounted) await ConversationPage.open(context, conversation.id, conversation: conversation);
+    } on ApiException catch (e) {
+      if (context.mounted) showMessage(context, errorMessage(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final customerId = appointment.userId;
+    final phone = appointment.customerPhone ?? '';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (customerId != null && userCan(context, 'conversations.viewAny'))
+          IconButton(
+            tooltip: 'Mensaje',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => _chat(context, customerId),
+          ),
+        if (phone.isNotEmpty) ContactButtons(phone: phone),
       ],
     );
   }

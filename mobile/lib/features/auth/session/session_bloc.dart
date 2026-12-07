@@ -15,8 +15,13 @@ export 'session_state.dart';
 /// Las cookies solo se guardan en el dispositivo con "Recordarme"; sin eso queda
 /// en memoria y al cerrar la app se pierden (y al abrir se ofrece el login).
 class SessionBloc extends Bloc<SessionEvent, SessionState> {
-  SessionBloc({required this._api, required this._userApi, required this._storage, required this._google})
-    : super(const SessionChecking()) {
+  SessionBloc({
+    required this._api,
+    required this._userApi,
+    required this._storage,
+    required this._google,
+    this._beforeLogout,
+  }) : super(const SessionChecking()) {
     _api.onCookiesChanged = (cookies) => add(SessionCookieChanged(cookies));
   }
 
@@ -24,6 +29,9 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final UserApi _userApi;
   final SessionStorage _storage;
   final GoogleAuth _google;
+
+  /// Corre con la sesión todavía abierta (ej. dar de baja el push del celular).
+  final Future<void> Function()? _beforeLogout;
 
   @override
   Stream<SessionState> mapEventToState(SessionEvent event) async* {
@@ -54,6 +62,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
         yield* _refresh();
 
       case SessionLogoutRequested():
+        await _beforeLogout?.call().catchError((Object e) => debugPrint('before logout: $e'));
         try {
           await _userApi.logout();
         } on ApiException catch (e) {

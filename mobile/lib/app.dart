@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared/shared.dart';
 
 import 'core/bloc/bloc_provider.dart';
 import 'core/bloc/bloc_widgets.dart';
+import 'core/app_links.dart';
 import 'core/config.dart';
+import 'core/deps.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/session/session_bloc.dart';
@@ -21,6 +25,10 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   final _navigator = GlobalKey<NavigatorState>();
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<String>? _taps;
+
+  /// El enlace de un aviso que llegó antes de tener sesión.
+  String? _pendingLink;
 
   SessionBloc get _session => BlocProvider.of<SessionBloc>(context);
 
@@ -32,19 +40,55 @@ class _AppState extends State<App> {
     _session.add(const SessionChecked());
     // Al volver a la app se actualiza el usuario: pudo verificar el correo
     // desde el enlace del email en el navegador.
-    _lifecycle = AppLifecycleListener(onResume: () => _session.add(const SessionRefreshRequested()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _session.add(const SessionRefreshRequested());
+        unawaited(AppDeps.of(context).live.refreshInbox());
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final push = AppDeps.of(context).push;
+      _taps = push.taps.listen(_openLink);
+      final initial = await push.initialLink();
+      if (initial != null) _openLink(initial);
+    });
+  }
+
+  /// Abre la pantalla de un aviso; sin sesión espera a que la haya.
+  void _openLink(String link) {
+    final navigator = _navigator.currentState;
+    if (_session.state is! SessionActive || navigator == null) {
+      _pendingLink = link;
+      return;
+    }
+    unawaited(openAppLink(AppDeps.of(context), navigator, link));
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_taps?.cancel());
     super.dispose();
   }
 
   /// Al abrir sin sesión recordada se ofrece el login, con "Ahora no".
   void _onSession(BuildContext context, SessionState state) {
-    if (state case SessionGuest(promptLogin: true)) {
-      _navigator.currentState?.pushNamed(Routes.login);
+    final deps = AppDeps.of(context);
+    switch (state) {
+      case SessionActive(:final user):
+        if (deps.live.userId != user.id) {
+          unawaited(deps.live.start(user));
+          unawaited(deps.push.register(deps.notificationsApi).catchError((Object e) => debugPrint('push: $e')));
+        }
+        if (_pendingLink case final link?) {
+          _pendingLink = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _openLink(link));
+        }
+      case SessionGuest(:final promptLogin):
+        unawaited(deps.live.stop());
+        if (promptLogin) _navigator.currentState?.pushNamed(Routes.login);
+      case SessionChecking():
+        break;
     }
   }
 

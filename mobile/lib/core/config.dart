@@ -22,6 +22,16 @@ abstract final class AppConfig {
   /// Vacío = el login con Google no se muestra.
   static const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
+  /// Firebase Cloud Messaging (push con la app cerrada en Android e iOS).
+  /// Salen de la consola de Firebase → Configuración del proyecto → Tus
+  /// apps. Vacíos = sin push; los avisos llegan solo con la app abierta.
+  static const firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  static const firebaseSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
+  static const firebaseAndroidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID');
+  static const firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
+  static const firebaseIosBundleId = String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID');
+
   /// Falla al arrancar si la app se compiló sin `env.json`.
   static void ensureLoaded() {
     if (appName.isEmpty || apiUrl.isEmpty) {

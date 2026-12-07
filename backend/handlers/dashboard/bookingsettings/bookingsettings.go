@@ -12,13 +12,16 @@ import (
 	"app/history"
 	"app/models"
 	"app/policies"
+	"app/rules"
 )
 
 type Settings struct {
-	ConfirmationMinutes int `json:"confirmation_minutes"`
-	SlotMinutes         int `json:"slot_minutes"`
-	MinNoticeMinutes    int `json:"min_notice_minutes"`
-	DaysAhead           int `json:"days_ahead"`
+	ConfirmationMinutes int    `json:"confirmation_minutes"`
+	SlotMinutes         int    `json:"slot_minutes"`
+	MinNoticeMinutes    int    `json:"min_notice_minutes"`
+	DaysAhead           int    `json:"days_ahead"`
+	ContactPhone        string `json:"contact_phone"`
+	ContactWhatsApp     string `json:"contact_whatsapp"`
 }
 
 func (f *Settings) Rules() validation.Rules {
@@ -27,6 +30,8 @@ func (f *Settings) Rules() validation.Rules {
 		rule.Field(&f.SlotMinutes, rule.In(5, 10, 15, 20, 30, 60).Message("Elige 5, 10, 15, 20, 30 o 60 minutos.")),
 		rule.Field(&f.MinNoticeMinutes, rule.Between(0, 7*24*60)),
 		rule.Field(&f.DaysAhead, rule.Between(1, 365)),
+		rule.Field(&f.ContactPhone, rule.When(f.ContactPhone != "", rules.Phone{})),
+		rule.Field(&f.ContactWhatsApp, rule.When(f.ContactWhatsApp != "", rules.Phone{})),
 	)
 }
 
@@ -51,6 +56,8 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	form.ContactPhone = rules.NormalizePhone(form.ContactPhone)
+	form.ContactWhatsApp = rules.NormalizePhone(form.ContactWhatsApp)
 	settings := booking.Settings(form)
 	stored, err := booking.SaveSettings(r, settings)
 	if err != nil {

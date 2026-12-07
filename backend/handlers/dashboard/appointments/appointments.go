@@ -151,6 +151,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := booking.NotifyBookedByStaff(r, &appointment, models.CurrentUser(r).ID); err != nil {
+		return web.Fail(err)
+	}
 	views, err := booking.Views(r, []models.Appointment{appointment})
 	if err != nil {
 		return web.Fail(err)

@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
+	"go.laravel.com/notification"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -60,6 +61,7 @@ func Options() laravel.Options {
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 
-		Services: laravel.BuildServices(services.New),
+		Services:             laravel.BuildServices(services.New),
+		NotificationChannels: []notification.Channel{services.PushChannel},
 	}
 }

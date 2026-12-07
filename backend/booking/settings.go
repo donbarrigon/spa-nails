@@ -34,6 +34,10 @@ type Settings struct {
 	MinNoticeMinutes int `json:"min_notice_minutes"`
 	// DaysAhead es hasta cuántos días adelante reserva el cliente.
 	DaysAhead int `json:"days_ahead"`
+	// ContactPhone y ContactWhatsApp son los números del spa para los
+	// botones de llamar y escribir por WhatsApp; vacíos = sin botón.
+	ContactPhone    string `json:"contact_phone"`
+	ContactWhatsApp string `json:"contact_whatsapp"`
 }
 
 // DefaultSettings es la configuración mientras el admin no guarde otra.

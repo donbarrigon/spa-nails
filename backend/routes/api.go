@@ -35,6 +35,13 @@ import (
 	bookingavailability "app/handlers/booking/availability"
 	"app/handlers/booking/manicurists"
 	"app/handlers/catalog/services"
+	"app/handlers/chat/attachments"
+	"app/handlers/chat/contacts"
+	"app/handlers/chat/conversations"
+	"app/handlers/chat/members"
+	"app/handlers/chat/messages"
+	"app/handlers/chat/readmarkers"
+	"app/handlers/clientconfig"
 	dashboardappointments "app/handlers/dashboard/appointments"
 	"app/handlers/dashboard/bannerimages"
 	"app/handlers/dashboard/bookingsettings"
@@ -54,6 +61,9 @@ import (
 	"app/handlers/dashboard/templates"
 	"app/handlers/dashboard/timeoffs"
 	"app/handlers/dashboard/trash"
+	"app/handlers/notifications/notificationreads"
+	"app/handlers/notifications/notifications"
+	"app/handlers/notifications/pushsubscriptions"
 	"app/handlers/profile/avatars"
 	"app/handlers/profile/banners"
 	"app/handlers/profile/preferences"
@@ -68,6 +78,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 	// La app pide aquí su primera cookie XSRF-TOKEN, antes de enviar nada.
 	route.Get("/csrf-cookie", csrfCookie).Name("csrf-cookie")
+	route.Singleton("client-config", routing.Singleton{Show: clientconfig.Show})
 
 	route.Prefix("/catalog").Name("catalog.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("catalog")).
@@ -80,6 +91,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		})
 	route.Name("api.").Middleware(middleware.ThrottlePerMinute(30).WithBucket("appointments"), auth.Authenticate{}).
 		Resource("appointments", routing.Resource{Index: appointments.Index, Store: appointments.Store, Show: appointments.Show})
+	route.Name("api.").Middleware(middleware.ThrottlePerMinute(120).WithBucket("chat"), auth.Authenticate{}).Group(inbox)
 	route.Prefix("/admin").Name("admin.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("admin"), auth.Authenticate{}).
 		Group(admin)
@@ -121,6 +133,32 @@ func account(route *routing.Router) {
 	signedIn.Resource("devices", routing.Resource{Index: devices.Index, Destroy: devices.Destroy})
 	signedIn.Delete("/devices", alldevices.Destroy).Name("devices.destroy-all")
 	signedIn.Singleton("account", routing.Singleton{Destroy: closedaccounts.Destroy})
+}
+
+// inbox son los mensajes y los avisos: /api/conversations, /api/notifications...
+func inbox(route *routing.Router) {
+	route.Resource("conversations", routing.Resource{
+		Index:  conversations.Index,
+		Store:  conversations.Store,
+		Show:   conversations.Show,
+		Update: conversations.Update,
+	})
+	route.Prefix("/conversations/{conversation}").Name("conversations.").Group(func(route *routing.Router) {
+		route.Resource("messages", routing.Resource{Index: messages.Index, Store: messages.Store})
+		route.Resource("members", routing.Resource{Store: members.Store, Destroy: members.Destroy})
+		route.Singleton("read", routing.Singleton{Update: readmarkers.Update})
+	})
+	route.Prefix("/messages/{message}").Name("messages.").
+		Singleton("attachment", routing.Singleton{Show: attachments.Show})
+	route.Resource("contacts", routing.Resource{Index: contacts.Index})
+
+	route.Resource("notifications", routing.Resource{Index: notifications.Index})
+	route.Put("/notifications/read", notificationreads.UpdateAll).Name("notifications.read-all")
+	route.Prefix("/notifications/{notification}").Name("notifications.").
+		Singleton("read", routing.Singleton{Update: notificationreads.Update})
+	route.Singleton("push-subscription", routing.Singleton{
+		Store: pushsubscriptions.Store, Destroy: pushsubscriptions.Destroy,
+	})
 }
 
 // profile son los datos del perfil: /api/users/profile/...

@@ -21,12 +21,15 @@ func roles(ctx context.Context) error {
 		"time_offs.viewAny", "time_offs.create", "time_offs.update", "time_offs.delete", "time_offs.restore",
 		"settings.view", "settings.update",
 		"appointments.viewAny", "appointments.view", "appointments.create", "appointments.update",
+		"conversations.viewAny", "conversations.create", "conversations.update",
 	}
+	// Todo el personal atiende los mensajes de los clientes.
+	manicuristPermissions := []string{"conversations.viewAny"}
 
 	for _, role := range []models.Role{
 		{Name: models.RoleCustomer, Permissions: db.NewJSON([]string{}), Description: "Cliente: reserva y ve sus citas y cuentas"},
 		{Name: models.RoleAdmin, Permissions: db.NewJSON([]string{models.AllPermissions}), Description: "Administrador: todos los permisos y el borrado definitivo"},
-		{Name: models.RoleManicurist, Permissions: db.NewJSON([]string{}), Description: "Manicurista: ve su agenda y confirma o atiende sus citas"},
+		{Name: models.RoleManicurist, Permissions: db.NewJSON(manicuristPermissions), Description: "Manicurista: ve su agenda y confirma o atiende sus citas"},
 		{Name: models.RoleManager, Permissions: db.NewJSON(managerPermissions), Description: "Encargado: agenda, reasigna, maneja el personal, los cierres y la configuración"},
 	} {
 		_, _, err := model.FirstOrCreate[models.Role](ctx,

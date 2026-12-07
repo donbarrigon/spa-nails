@@ -27,7 +27,16 @@ final class ApiResponse {
 /// tiene esa cookie, la pide antes a `/api/csrf-cookie`.
 class ApiClient {
   ApiClient({required this.baseUrl, http.Client? httpClient, this.headers = const {}})
-    : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client(),
+      _browser = false;
+
+  /// Para el navegador: las cookies las manda el navegador y el token CSRF
+  /// va en [headers] (`x-csrf-token` del `<meta>` de la página).
+  ApiClient.browser({required this.baseUrl, http.Client? httpClient, this.headers = const {}})
+    : _http = httpClient ?? http.Client(),
+      _browser = true;
+
+  final bool _browser;
 
   /// Cookie con el token CSRF; Laravel la renueva en cada respuesta.
   static const xsrfCookie = 'XSRF-TOKEN';
@@ -72,18 +81,44 @@ class ApiClient {
 
   Future<ApiResponse> delete(String path, [Map<String, Object?>? body]) => _send('DELETE', path, body);
 
-  /// Sube un archivo como `multipart/form-data` en el campo [field].
+  /// Sube un archivo como `multipart/form-data` en el campo [field], con los
+  /// demás campos del formulario en [fields].
   Future<ApiResponse> upload(
     String path, {
     String method = 'PUT',
     required String field,
     required Uint8List bytes,
     required String filename,
+    Map<String, String> fields = const {},
   }) {
     final request = http.MultipartRequest(method, baseUrl.resolve(path))
+      ..fields.addAll(fields)
       ..files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename));
     return _sendRequest(request);
   }
+
+  /// Descarga un archivo (ej. una foto del chat) con la sesión. Lanza
+  /// [ApiException] si el estado es `>= 400`.
+  Future<Uint8List> download(String path) async {
+    final request = http.Request('GET', baseUrl.resolve(path))..headers.addAll(headers);
+    if (_cookies.isNotEmpty) {
+      request.headers['cookie'] = _cookies.entries.map((c) => '${c.key}=${c.value}').join('; ');
+    }
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _http.send(request));
+    } on Exception catch (e) {
+      throw ApiException.network(e.toString());
+    }
+    if (response.statusCode >= 400) throw ApiException.fromBody(response.statusCode, null);
+    return response.bodyBytes;
+  }
+
+  /// El header `Cookie` de la sesión, para `Image.network` y descargas
+  /// fuera de este cliente; vacío en el navegador.
+  Map<String, String> get sessionHeaders => {
+    if (_cookies.isNotEmpty) 'cookie': _cookies.entries.map((c) => '${c.key}=${c.value}').join('; '),
+  };
 
   void close() => _http.close();
 
@@ -97,7 +132,7 @@ class ApiClient {
   }
 
   Future<ApiResponse> _sendRequest(http.BaseRequest request) async {
-    if (request.method != 'GET' && !_cookies.containsKey(xsrfCookie)) {
+    if (!_browser && request.method != 'GET' && !_cookies.containsKey(xsrfCookie)) {
       await get('/api/csrf-cookie');
     }
 

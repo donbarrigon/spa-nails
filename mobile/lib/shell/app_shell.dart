@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/bloc/bloc_provider.dart';
 import '../core/bloc/bloc_widgets.dart';
+import '../core/deps.dart';
 import '../core/layout.dart';
 
 import 'package:shared/shared.dart';
@@ -17,8 +18,11 @@ import '../features/dashboard/settings/booking_settings_page.dart';
 import '../features/dashboard/staff/staff_page.dart';
 import '../features/dashboard/trash/trash_page.dart';
 import '../features/home/home_page.dart';
+import '../features/messages/conversations_page.dart';
+import '../features/notifications/notifications_page.dart';
 import '../features/profile/profile_page.dart';
 import 'app_drawer.dart';
+import 'shell_controller.dart';
 
 /// Secciones del menú lateral. Las del dashboard van dentro del grupo
 /// desplegable "Dashboard" y solo las ve quien tiene alguno de sus permisos.
@@ -30,6 +34,12 @@ enum AppSection {
 
   /// Solo con sesión.
   appointments('Mis citas', Icons.calendar_month_outlined),
+
+  /// Solo con sesión: el chat con el spa, grupos y (personal) clientes.
+  messages('Mensajes', Icons.forum_outlined),
+
+  /// Solo con sesión: la campana.
+  notifications('Avisos', Icons.notifications_outlined),
 
   /// Solo con sesión.
   profile('Mi perfil', Icons.person_outline),
@@ -62,7 +72,7 @@ enum AppSection {
 
   bool visibleTo(SessionUser? user) => switch (this) {
     home || services => true,
-    profile || appointments => user != null,
+    profile || appointments || messages || notifications => user != null,
     agenda => user != null && (user.isEmployee || permissions.any(user.can)),
     _ => user != null && permissions.any(user.can),
   };
@@ -78,26 +88,31 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  AppSection _section = AppSection.home;
-
   @override
-  Widget build(BuildContext context) => BlocBuilder<SessionState>(
+  Widget build(BuildContext context) {
+    final shell = AppDeps.of(context).shell;
+    return ListenableBuilder(listenable: shell, builder: (context, _) => _build(context, shell));
+  }
+
+  Widget _build(BuildContext context, ShellController shell) => BlocBuilder<SessionState>(
     bloc: BlocProvider.of<SessionBloc>(context),
     builder: (context, state) {
       // Al cerrar sesión, o sin el permiso de la sección, se vuelve a Inicio.
       final user = state is SessionActive ? state.user : null;
-      final section = _section.visibleTo(user) ? _section : AppSection.home;
+      final section = shell.value.visibleTo(user) ? shell.value : AppSection.home;
       final drawer = AppDrawer(
         selected: section,
-        onSelected: (s) => setState(() => _section = s),
+        onSelected: shell.show,
         permanent: context.windowSize == WindowSize.expanded,
       );
       final page = switch (section) {
         AppSection.home => const HomePage(),
         AppSection.services => const ServicesPage(),
         AppSection.appointments => const MyAppointmentsPage(),
+        AppSection.messages => const ConversationsPage(),
+        AppSection.notifications => const NotificationsPage(),
         AppSection.profile => const ProfilePage(),
-        AppSection.agenda => const AgendaPage(),
+        AppSection.agenda => AgendaPage(key: ValueKey(shell.agendaDay), day: shell.agendaDay),
         AppSection.staff => const StaffPage(),
         AppSection.closures => const ClosuresPage(),
         AppSection.settings => const BookingSettingsPage(),

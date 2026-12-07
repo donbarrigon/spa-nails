@@ -1,0 +1,23 @@
+{{- /* La campana (Avisos): avisos de citas y del spa. La lista la dibuja el JS;
+     también ofrece activar los avisos del navegador. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/messages.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/notifications.js"}}{{end}}
+
+{{define "main"}}
+<header class="app-top-bar">
+    <button type="button" class="icon-button app-top-bar__menu" data-drawer-open aria-label="Menú" aria-controls="app-drawer" aria-expanded="false">{{icon "menu"}}</button>
+    <h1 class="app-top-bar__title">Avisos</h1>
+    <button type="button" class="icon-button" id="notifications-read-all" aria-label="Marcar todo como leído" title="Marcar todo como leído" hidden>{{icon "done_all"}}</button>
+</header>
+<main class="page-body" id="notifications">
+    <section class="card push-offer" id="push-offer" hidden>
+        <p class="text-body-large">Activa los avisos del navegador para enterarte de tus citas y mensajes aunque la página esté cerrada.</p>
+        {{template "components.app-button" (dict "Label" "Activar avisos" "Kind" "button" "ID" "push-enable" "Icon" "notifications")}}
+    </section>
+    {{template "components.message-banner" (dict "ID" "notifications-error" "Tone" "error")}}
+    <div class="notification-list" id="notifications-list" aria-live="polite"></div>
+    <p class="text-body-large text-variant" id="notifications-loading">Cargando…</p>
+</main>
+{{end}}

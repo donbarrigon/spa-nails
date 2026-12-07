@@ -104,6 +104,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := booking.NotifyRequested(r, &appointment); err != nil {
+		return web.Fail(err)
+	}
 	settings, err := booking.LoadSettings(r)
 	if err != nil {
 		return web.Fail(err)

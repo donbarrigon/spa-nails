@@ -1,0 +1,39 @@
+{{- /* Una conversación (inboxpages.MessagesPage con ConversationID): los
+     mensajes, y abajo escribir, adjuntar o grabar una nota de voz. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/messages.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/messages.js"}}{{end}}
+
+{{define "main"}}
+<div class="chat" id="chat" data-conversation="{{.ConversationID}}" data-user="{{.UserID}}">
+    <header class="app-top-bar chat__bar">
+        <a class="icon-button" href="/messages" aria-label="Volver">{{icon "arrow_back"}}</a>
+        <span class="chat__avatar" id="chat-avatar"></span>
+        <div class="chat__title">
+            <h1 class="app-top-bar__title" id="chat-title">Mensajes</h1>
+            <p class="text-body-small text-variant" id="chat-subtitle"></p>
+        </div>
+        <a class="icon-button" id="chat-call" href="#" aria-label="Llamar" title="Llamar" hidden>{{icon "call"}}</a>
+        <a class="icon-button" id="chat-whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" hidden>{{icon "chat"}}</a>
+    </header>
+    {{template "components.message-banner" (dict "ID" "chat-error" "Tone" "error")}}
+    <div class="chat__messages" id="chat-messages" aria-live="polite">
+        <p class="text-body-large text-variant chat__empty" id="chat-loading">Cargando…</p>
+    </div>
+    <form class="chat__composer" id="chat-composer" autocomplete="off">
+        <input type="file" id="chat-file" hidden>
+        <button type="button" class="icon-button" id="chat-attach" aria-label="Adjuntar foto o archivo" title="Adjuntar foto o archivo">{{icon "attach_file"}}</button>
+        <textarea class="chat__input" id="chat-text" rows="1" maxlength="4000" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea>
+        <span class="chat__recording text-body-medium" id="chat-recording" hidden></span>
+        <button type="button" class="icon-button" id="chat-cancel-record" aria-label="Descartar nota de voz" hidden>{{icon "delete"}}</button>
+        <button type="button" class="icon-button" id="chat-record" aria-label="Grabar nota de voz" title="Nota de voz">{{icon "mic"}}</button>
+        <button type="submit" class="icon-button chat__send" id="chat-send" aria-label="Enviar" title="Enviar" hidden>{{icon "send"}}</button>
+    </form>
+</div>
+<template id="icon-play">{{icon "play_arrow"}}</template>
+<template id="icon-pause">{{icon "pause"}}</template>
+<template id="icon-file">{{icon "insert_drive_file"}}</template>
+<template id="icon-send">{{icon "send"}}</template>
+<template id="icon-mic">{{icon "mic"}}</template>
+{{end}}

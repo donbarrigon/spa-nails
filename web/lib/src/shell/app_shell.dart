@@ -4,6 +4,7 @@ import 'package:web/web.dart' as web;
 import '../components/app_button.dart';
 import '../components/snack_bar.dart';
 import '../core/page.dart';
+import '../inbox/inbox.dart';
 
 /// Marco de la app: abrir y cerrar el menú lateral y cerrar sesión.
 void initAppShell() {
@@ -34,6 +35,8 @@ void initAppShell() {
     logout.onClick.listen((_) async {
       button.loading = true;
       try {
+        // Con la sesión abierta todavía: este navegador deja de recibir avisos.
+        await unsubscribePush();
         await api('/api/users/auth/session', method: 'DELETE');
         go('/');
       } on ApiException catch (e) {
