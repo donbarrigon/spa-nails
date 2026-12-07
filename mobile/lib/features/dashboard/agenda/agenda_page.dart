@@ -1,0 +1,359 @@
+import 'package:flutter/material.dart';
+import 'package:shared/shared.dart';
+
+import '../../../components/app_button.dart';
+import '../../../components/app_text_field.dart';
+import '../../../components/app_top_bar.dart';
+import '../../../components/message_banner.dart';
+import '../../../components/page_body.dart';
+import '../../../components/status_chip.dart';
+import '../../../core/bloc/bloc_provider.dart';
+import '../../../core/bloc/bloc_widgets.dart';
+import '../../../core/deps.dart';
+import '../../appointments/appointment_widgets.dart';
+import '../../booking/booking_page.dart';
+import '../widgets/dashboard_views.dart';
+import 'agenda_bloc.dart';
+
+/// Hoy en la hora del local, sin hora.
+DateTime _today() {
+  final now = toLocal(DateTime.now());
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// La agenda del día: cada cita con sus ítems y lo que se puede hacer con
+/// cada uno. Las que pasaron el plazo para confirmar salen marcadas.
+class AgendaPage extends StatelessWidget {
+  const AgendaPage({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocProvider(create: () => AgendaBloc(AppDeps.of(context).agendaAdminApi, _today()), child: const _AgendaView());
+}
+
+class _AgendaView extends StatelessWidget {
+  const _AgendaView();
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = BlocProvider.of<AgendaBloc>(context);
+
+    return BlocListener<AgendaState>(
+      bloc: bloc,
+      listener: (context, state) {
+        if (state case AgendaLoaded(:final notice?)) showMessage(context, notice);
+      },
+      child: BlocBuilder<AgendaState>(
+        bloc: bloc,
+        builder: (context, state) {
+          final day = state.day;
+          void go(DateTime to) => bloc.add(AgendaRequested(to));
+
+          return Scaffold(
+            appBar: AppTopBar(
+              title: 'Agenda',
+              showMenu: true,
+              actions: [
+                IconButton(
+                  tooltip: 'Recargar',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => bloc.add(AgendaRequested(day)),
+                ),
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'Día anterior',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => go(day.subtract(const Duration(days: 1))),
+                    ),
+                    Flexible(
+                      child: TextButton(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: day,
+                            firstDate: day.subtract(const Duration(days: 365)),
+                            lastDate: day.add(const Duration(days: 365)),
+                          );
+                          if (picked != null) go(picked);
+                        },
+                        child: Text(
+                          day == _today() ? 'Hoy, ${formatLongDay(day, utc: false)}' : formatLongDay(day, utc: false),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Día siguiente',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => go(day.add(const Duration(days: 1))),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            floatingActionButton: userCan(context, 'appointments.create')
+                ? FloatingActionButton.extended(
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agendar'),
+                    onPressed: () async {
+                      final booked = await BookingPage.open(context, staff: true);
+                      if (booked == null) return;
+                      final local = toLocal(booked.startsAt);
+                      go(DateTime(local.year, local.month, local.day));
+                    },
+                  )
+                : null,
+            body: switch (state) {
+              AgendaLoading() => const Center(child: CircularProgressIndicator()),
+              AgendaFailed(:final message) => FailureView(message: message, onRetry: () => go(day)),
+              AgendaLoaded(appointments: []) => const EmptyView(
+                icon: Icons.event_available_outlined,
+                message: 'No hay citas este día.',
+              ),
+              AgendaLoaded(:final appointments, :final error) => PageBody(
+                spacing: 12,
+                children: [
+                  if (error != null) MessageBanner(error),
+                  for (final a in appointments) _AppointmentCard(a),
+                  const SizedBox(height: 64),
+                ],
+              ),
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AppointmentCard extends StatelessWidget {
+  const _AppointmentCard(this.appointment);
+
+  final Appointment appointment;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final user = currentUser(context);
+    final manages = userCan(context, 'appointments.update');
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        '${formatClock(appointment.startsAt)} – ${formatClock(appointment.endsAt)}',
+                        style: text.titleMedium,
+                      ),
+                      Text(
+                        [
+                          appointment.customerName,
+                          ?appointment.customerPhone,
+                          if (appointment.userId == null) 'sin cuenta',
+                        ].join(' · '),
+                        style: muted,
+                      ),
+                      if (appointment.notes.isNotEmpty) Text('Notas: ${appointment.notes}', style: muted),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          AppointmentStatusChip(appointment.status),
+                          if (appointment.isOverdue(DateTime.now()))
+                            const StatusChip(label: 'Sin confirmar a tiempo', tone: StatusTone.error),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            for (final item in appointment.items) ...[
+              const Divider(height: 1),
+              AppointmentItemTile(
+                item,
+                trailing: _ItemActions(item: item, own: item.employeeId == user?.id, manages: manages),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Los botones de un ítem: los cambios de estado que le tocan a quien lo
+/// atiende (o al encargado) y reasignar, que es del encargado.
+class _ItemActions extends StatelessWidget {
+  const _ItemActions({required this.item, required this.own, required this.manages});
+
+  final AppointmentItem item;
+  final bool own;
+  final bool manages;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = BlocProvider.of<AgendaBloc>(context);
+    final next = own || manages ? item.status.next : const <AppointmentStatus>[];
+    final reassign = manages && item.status.movable;
+    if (next.isEmpty && !reassign) return const SizedBox.shrink();
+
+    Future<void> change(AppointmentStatus status) async {
+      if (status == AppointmentStatus.rejected) {
+        final reason = await _askReason(context);
+        if (reason != null) bloc.add(AgendaItemStatusChanged(item, status, reason: reason));
+        return;
+      }
+      if (status == AppointmentStatus.noShow &&
+          !await confirm(
+            context,
+            title: 'Marcar que no asistió',
+            message: '${item.personName} no llegó a su cita.',
+            action: 'Marcar',
+          )) {
+        return;
+      }
+      bloc.add(AgendaItemStatusChanged(item, status));
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      alignment: WrapAlignment.end,
+      children: [
+        for (final status in next)
+          status == AppointmentStatus.rejected || status == AppointmentStatus.noShow
+              ? AppButton.text(label: status.action, onPressed: () => change(status))
+              : AppButton.outlined(label: status.action, expand: false, onPressed: () => change(status)),
+        if (reassign)
+          AppButton.text(
+            label: 'Reasignar',
+            icon: Icons.swap_horiz,
+            onPressed: () async {
+              final result = await showDialog<(String, DateTime?)>(
+                context: context,
+                builder: (_) => _ReassignDialog(item: item),
+              );
+              if (result case (final employeeId, final startsAt)) {
+                bloc.add(AgendaItemReassigned(item, employeeId, startsAt: startsAt));
+              }
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// Pide el motivo del rechazo; `null` si se canceló.
+Future<String?> _askReason(BuildContext context) {
+  final reason = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Rechazar'),
+      content: SizedBox(
+        width: 400,
+        child: AppTextField(label: 'Motivo', hint: 'El cliente lo ve', controller: reason, maxLength: 300),
+      ),
+      actions: [
+        AppButton.text(label: 'Cancelar', onPressed: () => Navigator.of(context).pop()),
+        AppButton(label: 'Rechazar', expand: false, onPressed: () => Navigator.of(context).pop(reason.text.trim())),
+      ],
+    ),
+  ).whenComplete(reason.dispose);
+}
+
+/// Elige otra manicurista (que haga el servicio) y, si se quiere, otra hora.
+class _ReassignDialog extends StatefulWidget {
+  const _ReassignDialog({required this.item});
+
+  final AppointmentItem item;
+
+  @override
+  State<_ReassignDialog> createState() => _ReassignDialogState();
+}
+
+class _ReassignDialogState extends State<_ReassignDialog> {
+  late final Future<List<Manicurist>> _manicurists = AppDeps.of(context).bookingApi.manicurists();
+  String? _employeeId;
+  late var _startsAt = widget.item.startsAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    return AlertDialog(
+      title: const Text('Reasignar'),
+      content: SizedBox(
+        width: 400,
+        child: FutureBuilder(
+          future: _manicurists,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text(errorMessage(snapshot.error!));
+            final all = snapshot.data;
+            if (all == null) return const Center(child: CircularProgressIndicator());
+            final able = all.where((m) => m.canDo(item.serviceId, item.extras.map((e) => e.extraId))).toList();
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text('${item.serviceName} de ${item.personName}'),
+                DropdownButtonFormField<String>(
+                  initialValue: _employeeId,
+                  decoration: const InputDecoration(labelText: 'Manicurista'),
+                  items: [for (final m in able) DropdownMenuItem(value: m.id, child: Text(m.name))],
+                  onChanged: (id) => setState(() => _employeeId = id),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: Text('Hora: ${formatClock(_startsAt)}'),
+                  onPressed: () async {
+                    final local = toLocal(_startsAt);
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(hour: local.hour, minute: local.minute),
+                    );
+                    if (time == null) return;
+                    setState(
+                      () => _startsAt = fromLocal(DateTime(local.year, local.month, local.day, time.hour, time.minute)),
+                    );
+                  },
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        AppButton.text(label: 'Cancelar', onPressed: () => Navigator.of(context).pop()),
+        AppButton(
+          label: 'Reasignar',
+          expand: false,
+          onPressed: _employeeId == null
+              ? null
+              : () => Navigator.of(context).pop((_employeeId!, _startsAt == item.startsAt ? null : _startsAt)),
+        ),
+      ],
+    );
+  }
+}

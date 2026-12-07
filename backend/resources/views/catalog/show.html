@@ -25,6 +25,7 @@
         {{- if $card.HasExtras}}
         <p class="text-body-small">El precio puede cambiar si agregas extras.</p>
         {{- end}}
+        {{template "components.app-button" (dict "Label" "Reservar" "Href" (printf "/appointments/create?service=%s" $card.ID) "Icon" "calendar" "Inline" true)}}
     </section>
 
     {{- range .Detail.Sections}}

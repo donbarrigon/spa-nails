@@ -31,6 +31,8 @@ const (
 	SectionProfile Section = "profile"
 	// SectionServices es el catálogo público.
 	SectionServices Section = "services"
+	// SectionAppointments es reservar y "Mis citas".
+	SectionAppointments Section = "appointments"
 	// SectionNone es login, registro y los enlaces de la cuenta: sin menú.
 	SectionNone Section = ""
 )

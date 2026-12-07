@@ -84,6 +84,8 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(400, 900), Theme
       catalogApi: CatalogApi(api),
       catalogAdminApi: CatalogAdminApi(api),
       trashApi: TrashApi(api),
+      bookingApi: BookingApi(api),
+      agendaAdminApi: AgendaAdminApi(api),
       google: GoogleAuth(),
       sessionStorage: SessionStorage(),
       child: MaterialApp(theme: theme ?? AppTheme.light, home: const ServicesPage()),

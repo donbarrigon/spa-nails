@@ -1,0 +1,130 @@
+import 'package:client/client.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared/shared.dart';
+
+import '../../../components/app_button.dart';
+import '../../../components/app_text_field.dart';
+import '../../../components/app_top_bar.dart';
+import '../../../components/message_banner.dart';
+import '../../../components/page_body.dart';
+import '../../../core/deps.dart';
+import '../widgets/dashboard_views.dart';
+
+/// Configuración de la agenda: plazo para confirmar, cada cuánto hay un
+/// horario, anticipación y hasta cuándo reserva el cliente.
+class BookingSettingsPage extends StatefulWidget {
+  const BookingSettingsPage({super.key});
+
+  @override
+  State<BookingSettingsPage> createState() => _BookingSettingsPageState();
+}
+
+class _BookingSettingsPageState extends State<BookingSettingsPage> {
+  late Future<BookingSettings> _settings = _load();
+  final _confirmation = TextEditingController();
+  final _notice = TextEditingController();
+  final _days = TextEditingController();
+  var _slot = 15;
+  var _saving = false;
+  Map<String, String> _fields = const {};
+  String? _error;
+
+  Future<BookingSettings> _load() async {
+    final settings = await AppDeps.of(context).agendaAdminApi.settings();
+    _confirmation.text = '${settings.confirmationMinutes}';
+    _notice.text = '${settings.minNoticeMinutes}';
+    _days.text = '${settings.daysAhead}';
+    _slot = settings.slotMinutes;
+    return settings;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_confirmation, _notice, _days]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _fields = const {};
+    });
+    try {
+      await AppDeps.of(context).agendaAdminApi.updateSettings(
+        BookingSettings(
+          confirmationMinutes: int.tryParse(_confirmation.text) ?? 0,
+          slotMinutes: _slot,
+          minNoticeMinutes: int.tryParse(_notice.text) ?? -1,
+          daysAhead: int.tryParse(_days.text) ?? 0,
+        ),
+      );
+      if (mounted) showMessage(context, 'Guardamos la configuración.');
+    } on ApiException catch (e) {
+      _fields = e.fields;
+      _error = e.fields.isEmpty ? ApiErrors.of(e) : null;
+    } on Object catch (e) {
+      _error = errorMessage(e);
+    }
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canUpdate = userCan(context, 'settings.update');
+    Widget number(String label, TextEditingController controller, String field, String helper) => AppTextField(
+      label: label,
+      controller: controller,
+      helper: helper,
+      enabled: canUpdate,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      error: _fields[field],
+    );
+
+    return Scaffold(
+      appBar: const AppTopBar(title: 'Configuración', showMenu: true),
+      body: FutureBuilder(
+        future: _settings,
+        builder: (context, snapshot) => switch (snapshot) {
+          AsyncSnapshot(hasError: true, :final error) => FailureView(
+            message: errorMessage(error!),
+            onRetry: () => setState(() => _settings = _load()),
+          ),
+          AsyncSnapshot(hasData: true) => PageBody(
+            children: [
+              Text('Agenda', style: Theme.of(context).textTheme.titleLarge),
+              number(
+                'Plazo para confirmar (minutos)',
+                _confirmation,
+                'confirmation_minutes',
+                'Si la manicurista no confirma en este tiempo, la cita sale marcada en la agenda.',
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: _slot,
+                decoration: InputDecoration(labelText: 'Un horario cada', errorText: _fields['slot_minutes']),
+                items: [
+                  for (final m in BookingSettings.slotChoices) DropdownMenuItem(value: m, child: Text('$m minutos')),
+                ],
+                onChanged: canUpdate ? (m) => setState(() => _slot = m ?? _slot) : null,
+              ),
+              number(
+                'Anticipación mínima (minutos)',
+                _notice,
+                'min_notice_minutes',
+                'El cliente no puede reservar con menos tiempo que este.',
+              ),
+              number('Días para reservar', _days, 'days_ahead', 'Hasta cuántos días adelante reserva el cliente.'),
+              if (_error case final error?) MessageBanner(error),
+              if (canUpdate) AppButton(label: 'Guardar', loading: _saving, onPressed: _save),
+            ],
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
+    );
+  }
+}

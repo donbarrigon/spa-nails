@@ -1,0 +1,112 @@
+/* Citas: reservar (personas, extras y horarios), Mis citas y el detalle. */
+
+.appointments-group {
+    display: grid;
+    gap: 12px;
+}
+
+.appointment-card {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    color: inherit;
+    text-decoration: none;
+}
+.appointment-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.appointment-card__day::first-letter {
+    text-transform: uppercase;
+}
+.appointment-card__items {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.appointment-summary,
+.appointment-item {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+}
+.appointment-item__meta {
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+}
+.appointment-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4px 4px 0;
+}
+
+.booking-step {
+    display: grid;
+    gap: 14px;
+}
+.booking-step.card {
+    padding: 20px;
+}
+.booking-items {
+    display: grid;
+    gap: 12px;
+}
+.booking-item {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+}
+.booking-item__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.booking-extras {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.booking-extra {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+.booking-extra span:last-child {
+    margin-left: auto;
+    color: var(--on-surface-variant);
+}
+
+.booking-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.booking-slot {
+    padding: 8px 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.booking-slot[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+.booking-slots__empty {
+    width: 100%;
+}

@@ -151,6 +151,8 @@ Future<void> _pump(WidgetTester tester, Widget page, {Size size = const Size(400
       catalogApi: CatalogApi(api),
       catalogAdminApi: CatalogAdminApi(api),
       trashApi: TrashApi(api),
+      bookingApi: BookingApi(api),
+      agendaAdminApi: AgendaAdminApi(api),
       google: GoogleAuth(),
       sessionStorage: SessionStorage(),
       child: BlocProvider<SessionBloc>(

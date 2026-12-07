@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/appointments"
 	"app/handlers/auth/alldevices"
 	"app/handlers/auth/authenticators"
 	"app/handlers/auth/availability"
@@ -31,16 +32,27 @@ import (
 	"app/handlers/auth/twofactor"
 	"app/handlers/auth/whatsappcodes"
 	"app/handlers/auth/whatsappsessions"
+	bookingavailability "app/handlers/booking/availability"
+	"app/handlers/booking/manicurists"
 	"app/handlers/catalog/services"
+	dashboardappointments "app/handlers/dashboard/appointments"
 	"app/handlers/dashboard/bannerimages"
+	"app/handlers/dashboard/bookingsettings"
+	"app/handlers/dashboard/closures"
+	"app/handlers/dashboard/customers"
 	"app/handlers/dashboard/extras"
+	"app/handlers/dashboard/itemassignments"
+	"app/handlers/dashboard/itemstatuses"
 	"app/handlers/dashboard/pageimages"
 	"app/handlers/dashboard/previews"
 	"app/handlers/dashboard/publications"
 	"app/handlers/dashboard/restorations"
 	"app/handlers/dashboard/serviceorder"
 	dashboardservices "app/handlers/dashboard/services"
+	"app/handlers/dashboard/staff"
+	"app/handlers/dashboard/staffavailability"
 	"app/handlers/dashboard/templates"
+	"app/handlers/dashboard/timeoffs"
 	"app/handlers/dashboard/trash"
 	"app/handlers/profile/avatars"
 	"app/handlers/profile/banners"
@@ -60,6 +72,14 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Prefix("/catalog").Name("catalog.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("catalog")).
 		Resource("services", routing.Resource{Index: services.Index, Show: services.Show})
+	route.Prefix("/booking").Name("booking.").
+		Middleware(middleware.ThrottlePerMinute(60).WithBucket("booking")).
+		Group(func(route *routing.Router) {
+			route.Resource("manicurists", routing.Resource{Index: manicurists.Index})
+			route.Singleton("availability", routing.Singleton{Store: bookingavailability.Store})
+		})
+	route.Name("api.").Middleware(middleware.ThrottlePerMinute(30).WithBucket("appointments"), auth.Authenticate{}).
+		Resource("appointments", routing.Resource{Index: appointments.Index, Store: appointments.Store, Show: appointments.Show})
 	route.Prefix("/admin").Name("admin.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("admin"), auth.Authenticate{}).
 		Group(admin)
@@ -139,6 +159,35 @@ func admin(route *routing.Router) {
 			Destroy: extras.Destroy,
 		})
 	})
+	route.Resource("staff", routing.Resource{
+		Index:   staff.Index,
+		Store:   staff.Store,
+		Update:  staff.Update,
+		Destroy: staff.Destroy,
+	})
+	route.Prefix("/staff/{staff}").Name("staff.").
+		Resource("time-offs", routing.Resource{Index: timeoffs.Index, Store: timeoffs.Store})
+	route.Resource("time-offs", routing.Resource{Update: timeoffs.Update, Destroy: timeoffs.Destroy})
+	route.Resource("closures", routing.Resource{
+		Index:   closures.Index,
+		Store:   closures.Store,
+		Update:  closures.Update,
+		Destroy: closures.Destroy,
+	})
+	route.Singleton("booking-settings", routing.Singleton{Show: bookingsettings.Show, Update: bookingsettings.Update})
+
+	route.Resource("appointments", routing.Resource{
+		Index: dashboardappointments.Index,
+		Store: dashboardappointments.Store,
+		Show:  dashboardappointments.Show,
+	})
+	route.Singleton("availability", routing.Singleton{Store: staffavailability.Store})
+	route.Resource("customers", routing.Resource{Index: customers.Index})
+	route.Prefix("/appointment-items/{item}").Name("appointment-items.").Group(func(route *routing.Router) {
+		route.Singleton("status", routing.Singleton{Update: itemstatuses.Update})
+		route.Singleton("assignment", routing.Singleton{Update: itemassignments.Update})
+	})
+
 	route.Resource("trash", routing.Resource{Index: trash.Index, Destroy: trash.Destroy})
 	route.Prefix("/trash/{trash}").Name("trash.").
 		Singleton("restoration", routing.Singleton{Store: restorations.Store})

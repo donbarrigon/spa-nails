@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/appointments"
 	"app/handlers/auth/emailchanges"
 	"app/handlers/auth/emailreversals"
 	"app/handlers/auth/emailverifications"
@@ -42,6 +43,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Get("/services", services.Index).Name("services.index")
 	route.Get("/services/{service}", services.Show).Name("services.show")
+
+	route.Prefix("/appointments").Name("appointments.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/", appointments.Index).Name("index")
+		route.Get("/create", appointments.Create).Name("create")
+		route.Get("/{appointment}", appointments.Show).Name("show")
+	})
 
 	route.Prefix("/profile").Name("profile.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/", profiles.Show).Name("show")

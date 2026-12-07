@@ -28,6 +28,7 @@ final class SessionUser {
     this.googleLinked = false,
     this.roles = const [],
     this.permissions = const [],
+    this.isEmployee = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -66,6 +67,9 @@ final class SessionUser {
   final bool googleLinked;
   final List<String> roles;
   final List<String> permissions;
+
+  /// Es del personal: tiene agenda propia.
+  final bool isEmployee;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -109,6 +113,7 @@ final class SessionUser {
     googleLinked: json['google_linked'] as bool? ?? false,
     roles: _strings(json['roles']),
     permissions: _strings(json['permissions']),
+    isEmployee: json['employee'] != null,
     createdAt: readDate(json['created_at']),
     updatedAt: readDate(json['updated_at']),
   );

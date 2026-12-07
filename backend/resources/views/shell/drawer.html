@@ -11,6 +11,7 @@
         <a class="nav-tile" href="/"{{if eq .Section "home"}} aria-current="page"{{end}}>{{icon "home"}}<span>Inicio</span></a>
         <a class="nav-tile" href="/services"{{if eq .Section "services"}} aria-current="page"{{end}}>{{icon "list"}}<span>Servicios</span></a>
         {{- with .User}}
+        <a class="nav-tile" href="/appointments"{{if eq $.Section "appointments"}} aria-current="page"{{end}}>{{icon "calendar"}}<span>Mis citas</span></a>
         <a class="nav-tile" href="/profile"{{if eq $.Section "profile"}} aria-current="page"{{end}}>{{icon "person"}}<span>Mi perfil</span></a>
         {{- end}}
     </div>

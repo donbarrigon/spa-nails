@@ -11,6 +11,8 @@ var restores = map[string]func() auth.Ability[models.User]{
 	services: RestoreService,
 	extras:   RestoreExtra,
 	users:    RestoreUser,
+	closures: RestoreClosure,
+	timeOffs: RestoreTimeOff,
 }
 
 // forceDeletes son las de borrar del todo; hoy todas son solo del admin.
@@ -18,6 +20,8 @@ var forceDeletes = map[string]func() auth.Ability[models.User]{
 	services: ForceDeleteService,
 	extras:   ForceDeleteExtra,
 	users:    ForceDeleteUser,
+	closures: ForceDeleteClosure,
+	timeOffs: ForceDeleteTimeOff,
 }
 
 // ViewAnyTrash deja ver la papelera a quien pueda recuperar algo de ella.

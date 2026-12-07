@@ -6,10 +6,15 @@ import '../core/layout.dart';
 
 import 'package:shared/shared.dart';
 
+import '../features/appointments/my_appointments_page.dart';
 import '../features/auth/session/session_bloc.dart';
 import '../features/catalog/services_page.dart';
+import '../features/dashboard/agenda/agenda_page.dart';
 import '../features/dashboard/catalog/catalog_page.dart';
+import '../features/dashboard/closures/closures_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
+import '../features/dashboard/settings/booking_settings_page.dart';
+import '../features/dashboard/staff/staff_page.dart';
 import '../features/dashboard/trash/trash_page.dart';
 import '../features/home/home_page.dart';
 import '../features/profile/profile_page.dart';
@@ -24,13 +29,26 @@ enum AppSection {
   services('Servicios', Icons.spa_outlined),
 
   /// Solo con sesión.
+  appointments('Mis citas', Icons.calendar_month_outlined),
+
+  /// Solo con sesión.
   profile('Mi perfil', Icons.person_outline),
+
+  /// También la ve el personal, sin permisos: sus propias citas.
+  agenda('Agenda', Icons.event_note_outlined, permissions: ['appointments.viewAny']),
 
   catalog('Catálogo', Icons.design_services_outlined, permissions: ['services.viewAny']),
   extras('Extras', Icons.add_circle_outline, permissions: ['extras.viewAny']),
+  staff('Personal', Icons.badge_outlined, permissions: ['users.viewAny']),
+  closures('Cierres', Icons.event_busy_outlined, permissions: ['closures.viewAny']),
+  settings('Configuración', Icons.tune, permissions: ['settings.view']),
 
   /// Quien puede recuperar algo de ella.
-  trash('Papelera', Icons.delete_outline, permissions: ['services.restore', 'extras.restore', 'users.restore']);
+  trash(
+    'Papelera',
+    Icons.delete_outline,
+    permissions: ['services.restore', 'extras.restore', 'users.restore', 'closures.restore', 'time_offs.restore'],
+  );
 
   const AppSection(this.label, this.icon, {this.permissions = const []});
 
@@ -44,7 +62,8 @@ enum AppSection {
 
   bool visibleTo(SessionUser? user) => switch (this) {
     home || services => true,
-    profile => user != null,
+    profile || appointments => user != null,
+    agenda => user != null && (user.isEmployee || permissions.any(user.can)),
     _ => user != null && permissions.any(user.can),
   };
 }
@@ -76,7 +95,12 @@ class _AppShellState extends State<AppShell> {
       final page = switch (section) {
         AppSection.home => const HomePage(),
         AppSection.services => const ServicesPage(),
+        AppSection.appointments => const MyAppointmentsPage(),
         AppSection.profile => const ProfilePage(),
+        AppSection.agenda => const AgendaPage(),
+        AppSection.staff => const StaffPage(),
+        AppSection.closures => const ClosuresPage(),
+        AppSection.settings => const BookingSettingsPage(),
         AppSection.catalog => const CatalogPage(),
         AppSection.extras => const ExtrasPage(),
         AppSection.trash => const TrashPage(),

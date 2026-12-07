@@ -1,0 +1,59 @@
+{{- /* Reservar (appointments.CreatePage). El JS (../web, booking_page.dart) arma
+     las personas, pide los horarios del día y reserva. Cada persona sale de la
+     plantilla #booking-item. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/booking.js"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" "Reservar" "ShowMenu" true)}}
+<main class="page-body" id="booking" data-service="{{.Service}}" data-person="{{.Person}}" data-min-date="{{.MinDate}}" data-max-date="{{.MaxDate}}">
+    <section class="booking-step" data-state="form">
+        <h2 class="text-title-large">¿Qué te vas a hacer?</h2>
+        <p class="text-body-small text-variant">Puedes reservar para otras personas: agrega una por cada servicio.</p>
+        <div class="booking-items" id="booking-items"></div>
+        {{template "components.app-button" (dict "Label" "Agregar otro servicio" "Variant" "outlined" "Kind" "button" "Icon" "add" "ID" "booking-add")}}
+
+        <h2 class="text-title-large">¿Qué día?</h2>
+        {{template "components.app-text-field" (dict "Name" "date" "Label" "Día" "Kind" "date")}}
+        <div class="booking-slots" id="booking-slots" aria-live="polite"></div>
+
+        {{template "components.app-text-field" (dict "Name" "notes" "Label" "Notas para el local" "Hint" "Opcional" "Maxlength" 500)}}
+        <div class="appointment-total"><span class="text-title-medium">Total</span><span class="text-title-large" id="booking-total">$0</span></div>
+        {{template "components.message-banner" (dict "ID" "booking-error")}}
+        {{template "components.app-button" (dict "Label" "Reservar" "Kind" "button" "ID" "booking-submit")}}
+    </section>
+    <section class="booking-step card" data-state="done" hidden>
+        <p class="text-headline-small">¡Listo! Tu cita quedó apartada</p>
+        <p class="text-body-large text-variant">La manicurista la confirma pronto. Puedes verla en Mis citas.</p>
+        {{template "components.app-button" (dict "Label" "Ver mis citas" "Href" "/appointments")}}
+    </section>
+</main>
+
+<template id="booking-item">
+    <section class="card booking-item">
+        <div class="booking-item__head">
+            <p class="text-title-medium" data-item-title>Servicio</p>
+            <button type="button" class="icon-button" data-item-remove aria-label="Quitar">{{icon "close"}}</button>
+        </div>
+        {{template "components.app-text-field" (dict "Name" "person_name" "Label" "¿Para quién?" "Maxlength" 60)}}
+        {{template "components.app-select" (dict "Name" "service_id" "Label" "Servicio" "Options" (render "appointments.create.services" (dict "Services" .Services)))}}
+        <fieldset class="booking-extras" data-item-extras hidden>
+            <legend class="text-body-small text-variant">Extras (puede tener costo adicional)</legend>
+        </fieldset>
+        {{template "components.app-select" (dict "Name" "employee_id" "Label" "Manicurista" "Options" (render "appointments.create.anyone" (dict)))}}
+    </section>
+</template>
+{{end}}
+
+{{define "appointments.create.services"}}
+<option value="">Elige un servicio</option>
+{{- range .Services}}
+<option value="{{.Value}}">{{.Label}}</option>
+{{- end}}
+{{end}}
+
+{{define "appointments.create.anyone"}}
+<option value="">Cualquiera disponible</option>
+{{end}}

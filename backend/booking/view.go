@@ -1,0 +1,121 @@
+package booking
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/model"
+
+	"app/history"
+	"app/models"
+)
+
+// View es una cita como la leen la app y la web: con sus ítems, el total,
+// un estado para toda la cita y, si falta confirmar, hasta cuándo hay.
+type View struct {
+	models.Appointment
+	Total  int64             `json:"total"`
+	Status models.ItemStatus `json:"status"`
+	// ConfirmBy es el plazo para confirmar; null si nada está pendiente.
+	ConfirmBy *time.Time `json:"confirm_by"`
+}
+
+func NewView(appointment models.Appointment, settings Settings) View {
+	view := View{Appointment: appointment, Total: appointment.Total(), Status: Status(appointment.Items)}
+	if appointment.Items == nil {
+		view.Items = []models.AppointmentItem{}
+	}
+	if slices.ContainsFunc(appointment.Items, func(i models.AppointmentItem) bool { return i.Status == models.StatusPending }) {
+		view.ConfirmBy = new(settings.ConfirmBy(appointment.CreatedAt))
+	}
+
+	return view
+}
+
+// Views arma las vistas de varias citas con una sola lectura de la
+// configuración.
+func Views(ctx context.Context, appointments []models.Appointment) ([]View, error) {
+	settings, err := LoadSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	views := []View{}
+	for _, appointment := range appointments {
+		views = append(views, NewView(appointment, settings))
+	}
+
+	return views, nil
+}
+
+// Status resume los ítems: lo que falta por hacer pesa más que lo hecho, y
+// lo hecho más que lo que se cayó.
+func Status(items []models.AppointmentItem) models.ItemStatus {
+	for _, status := range []models.ItemStatus{
+		models.StatusPending, models.StatusInProgress, models.StatusConfirmed, models.StatusCompleted,
+		models.StatusNoShow, models.StatusRejected, models.StatusCancelled,
+	} {
+		if slices.ContainsFunc(items, func(i models.AppointmentItem) bool { return i.Status == status }) {
+			return status
+		}
+	}
+
+	return models.StatusCancelled
+}
+
+// Appointments son las citas con sus ítems en orden.
+func Appointments() *model.Builder[models.Appointment] {
+	return model.Query[models.Appointment]().WithQuery("items",
+		func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
+			return q.OrderBy("position")
+		})
+}
+
+// Refresh recalcula el inicio y el fin de la cita con sus ítems en pie y
+// registra el cambio en el historial.
+func Refresh(ctx context.Context, appointment *models.Appointment, description string) error {
+	var starts, ends time.Time
+	for _, item := range appointment.Items {
+		if !item.Status.IsActive() && item.Status != models.StatusRejected {
+			continue
+		}
+		if starts.IsZero() || item.StartsAt.Before(starts) {
+			starts = item.StartsAt
+		}
+		if item.EndsAt.After(ends) {
+			ends = item.EndsAt
+		}
+	}
+	if !starts.IsZero() {
+		appointment.StartsAt, appointment.EndsAt = starts, ends
+	}
+	appointment.UpdatedAt = date.Now(ctx)
+	if err := model.Save(ctx, appointment); err != nil {
+		return err
+	}
+
+	return history.Record(ctx, models.ActionUpdate, appointment, description)
+}
+
+// StatusLabel es el estado para mostrar.
+func StatusLabel(status models.ItemStatus) string {
+	switch status {
+	case models.StatusPending:
+		return "Pendiente de confirmar"
+	case models.StatusConfirmed:
+		return "Confirmada"
+	case models.StatusRejected:
+		return "Rechazada"
+	case models.StatusInProgress:
+		return "En atención"
+	case models.StatusCompleted:
+		return "Completada"
+	case models.StatusCancelled:
+		return "Cancelada"
+	case models.StatusNoShow:
+		return "No asistió"
+	}
+
+	return string(status)
+}

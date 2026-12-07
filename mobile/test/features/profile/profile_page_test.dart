@@ -51,6 +51,8 @@ Future<void> _pump(WidgetTester tester, Size size) async {
       catalogApi: CatalogApi(api),
       catalogAdminApi: CatalogAdminApi(api),
       trashApi: TrashApi(api),
+      bookingApi: BookingApi(api),
+      agendaAdminApi: AgendaAdminApi(api),
       google: GoogleAuth(),
       sessionStorage: SessionStorage(),
       child: BlocProvider<SessionBloc>(

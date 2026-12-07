@@ -31,6 +31,8 @@ var Entities = []string{
 	models.Entity[models.Service](),
 	models.Entity[models.Extra](),
 	models.Entity[models.User](),
+	models.Entity[models.Closure](),
+	models.Entity[models.TimeOff](),
 }
 
 // Send mueve record a la papelera y lo borra de su tabla, en una transacción.
@@ -99,14 +101,18 @@ func ForceDelete(ctx context.Context, item *models.Trash, description string) er
 // Name es el nombre del registro para mostrar en la papelera.
 func Name(item *models.Trash) string {
 	var data struct {
-		Name  string `json:"name"`
-		Draft struct {
+		Name   string `json:"name"`
+		Reason string `json:"reason"`
+		Draft  struct {
 			Name string `json:"name"`
 		} `json:"draft"`
 	}
 	_ = json.Unmarshal(item.Data.V, &data)
 	if data.Name != "" {
 		return data.Name
+	}
+	if data.Reason != "" {
+		return data.Reason
 	}
 
 	return data.Draft.Name

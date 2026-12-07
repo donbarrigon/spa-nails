@@ -33,6 +33,8 @@ void main() {
       catalogApi: CatalogApi(api),
       catalogAdminApi: CatalogAdminApi(api),
       trashApi: TrashApi(api),
+      bookingApi: BookingApi(api),
+      agendaAdminApi: AgendaAdminApi(api),
       google: google,
       sessionStorage: storage,
       child: BlocProvider<SessionBloc>(

@@ -1,0 +1,46 @@
+{{- /* Detalle de una cita (appointments.ShowPage). */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+
+{{define "main"}}
+{{- $a := .Appointment}}
+<header class="app-top-bar">
+    <a class="icon-button" href="/appointments" aria-label="Volver">{{icon "arrow_back"}}</a>
+    <h1 class="app-top-bar__title">Tu cita</h1>
+</header>
+<main class="page-body">
+    <section class="card appointment-summary">
+        <div class="appointment-card__head">
+            <div>
+                <p class="text-headline-small appointment-card__day">{{$a.Day}}</p>
+                <p class="text-body-large text-variant">{{$a.Time}}</p>
+            </div>
+            {{statusChip $a.Status $a.StatusTone}}
+        </div>
+        {{- if $a.Pending}}
+        {{template "components.message-banner" (dict "Tone" "info" "Message" "Tu horario ya está apartado. Te avisamos cuando la manicurista confirme.")}}
+        {{- end}}
+    </section>
+    {{- range $a.Items}}
+    <section class="card appointment-item">
+        <div class="appointment-card__head">
+            <div>
+                <p class="text-title-medium">{{.Service}}</p>
+                <p class="text-body-small text-variant">{{.Person}} · {{.Time}} · con {{.Employee}}</p>
+                {{- with .Extras}}<p class="text-body-small text-variant">Extras: {{.}}</p>{{end}}
+            </div>
+            <div class="appointment-item__meta">
+                <span class="text-title-medium">{{.Price}}</span>
+                {{statusChip .Status .StatusTone}}
+            </div>
+        </div>
+        {{- with .Reason}}<p class="text-body-small">Motivo: {{.}}</p>{{end}}
+    </section>
+    {{- end}}
+    {{- with $a.Notes}}
+    <section class="card appointment-item"><p class="text-overline">Notas</p><p class="text-body-large">{{.}}</p></section>
+    {{- end}}
+    <div class="appointment-total"><span class="text-title-medium">Total</span><span class="text-title-large">{{$a.Total}}</span></div>
+</main>
+{{end}}

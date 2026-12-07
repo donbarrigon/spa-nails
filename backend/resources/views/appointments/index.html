@@ -1,0 +1,41 @@
+{{- /* Mis citas (appointments.IndexPage): las próximas y las pasadas. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" "Mis citas" "ShowMenu" true)}}
+<main class="page-body">
+    {{template "components.app-button" (dict "Label" "Reservar una cita" "Href" "/appointments/create" "Icon" "add")}}
+    <section class="appointments-group">
+        <h2 class="text-title-large">Próximas</h2>
+        {{- range .Upcoming}}{{template "appointments.card" .}}{{else}}
+        <p class="text-body-large text-variant">No tienes citas por delante.</p>
+        {{- end}}
+    </section>
+    {{- with .Past}}
+    <section class="appointments-group">
+        <h2 class="text-title-large">Anteriores</h2>
+        {{- range .}}{{template "appointments.card" .}}{{end}}
+    </section>
+    {{- end}}
+</main>
+{{end}}
+
+{{define "appointments.card"}}
+<a class="card appointment-card" href="/appointments/{{.ID}}">
+    <div class="appointment-card__head">
+        <div>
+            <p class="text-title-medium appointment-card__day">{{.Day}}</p>
+            <p class="text-body-small text-variant">{{.Time}}</p>
+        </div>
+        {{statusChip .Status .StatusTone}}
+    </div>
+    <ul class="appointment-card__items">
+        {{- range .Items}}
+        <li><span>{{.Service}}</span><span class="text-variant"> · {{.Person}} con {{.Employee}}</span></li>
+        {{- end}}
+    </ul>
+    <p class="text-title-medium">{{.Total}}</p>
+</a>
+{{end}}

@@ -112,12 +112,13 @@ type Employee struct {
 }
 
 // DaySchedule son los rangos de trabajo de un día; varios = turno partido.
+// Day es el día en inglés y minúsculas, como time.Weekday: "monday".
 type DaySchedule struct {
 	Day    string      `json:"day"`
 	Ranges []TimeRange `json:"ranges"`
 }
 
-// TimeRange va en "HH:MM:SS", que se puede comparar como texto.
+// TimeRange va en "HH:MM" (24 h), que se puede comparar como texto.
 type TimeRange struct {
 	Start string `json:"start"`
 	End   string `json:"end"`
@@ -126,9 +127,9 @@ type TimeRange struct {
 // Skills es lo que sabe hacer el empleado: solo se le asignan citas con
 // estos servicios y extras.
 type Skills struct {
-	ServiceIDs  []int64 `json:"service_ids"`
-	ExtraIDs    []int64 `json:"extra_ids"`
-	HomeService bool    `json:"home_service"`
+	ServiceIDs  []ID `json:"service_ids"`
+	ExtraIDs    []ID `json:"extra_ids"`
+	HomeService bool `json:"home_service"`
 }
 
 // Creating le da al usuario nuevo el rol customer, con los permisos que ese

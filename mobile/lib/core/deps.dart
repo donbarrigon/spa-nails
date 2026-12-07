@@ -14,6 +14,8 @@ class AppDeps extends InheritedWidget {
     required this.catalogApi,
     required this.catalogAdminApi,
     required this.trashApi,
+    required this.bookingApi,
+    required this.agendaAdminApi,
     required this.google,
     required this.sessionStorage,
     required super.child,
@@ -29,6 +31,12 @@ class AppDeps extends InheritedWidget {
   /// Catálogo del dashboard: borradores, publicación y extras.
   final CatalogAdminApi catalogAdminApi;
   final TrashApi trashApi;
+
+  /// Reservar y "Mis citas".
+  final BookingApi bookingApi;
+
+  /// Agenda del dashboard: citas, personal, bloqueos, cierres y configuración.
+  final AgendaAdminApi agendaAdminApi;
   final GoogleAuth google;
   final SessionStorage sessionStorage;
 

@@ -2,18 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared/shared.dart';
 import 'package:spa_nails_mobile/shell/app_shell.dart';
 
-SessionUser _user({List<String> roles = const [], List<String> permissions = const []}) => SessionUser(
-  id: '1',
-  nickname: 'ana',
-  name: 'Ana',
-  avatar: '',
-  email: 'ana@correo.com',
-  phone: '+573001234567',
-  roles: roles,
-  permissions: permissions,
-  createdAt: DateTime.utc(2026),
-  updatedAt: DateTime.utc(2026),
-);
+SessionUser _user({List<String> roles = const [], List<String> permissions = const [], bool employee = false}) =>
+    SessionUser(
+      id: '1',
+      nickname: 'ana',
+      name: 'Ana',
+      avatar: '',
+      email: 'ana@correo.com',
+      phone: '+573001234567',
+      roles: roles,
+      permissions: permissions,
+      isEmployee: employee,
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
 
 List<AppSection> _dashboard(SessionUser? user) => [
   for (final section in AppSection.values)
@@ -29,8 +31,22 @@ void main() {
   });
 
   test('el admin y el comodín ven todo el dashboard', () {
-    final all = [AppSection.catalog, AppSection.extras, AppSection.trash];
+    final all = [
+      AppSection.agenda,
+      AppSection.catalog,
+      AppSection.extras,
+      AppSection.staff,
+      AppSection.closures,
+      AppSection.settings,
+      AppSection.trash,
+    ];
     expect(_dashboard(_user(roles: ['admin'])), all);
     expect(_dashboard(_user(permissions: ['*'])), all);
+  });
+
+  test('la manicurista ve su agenda sin permisos; el cliente, sus citas', () {
+    expect(_dashboard(_user(employee: true)), [AppSection.agenda]);
+    expect(AppSection.appointments.visibleTo(_user()), isTrue);
+    expect(AppSection.appointments.visibleTo(null), isFalse);
   });
 }
