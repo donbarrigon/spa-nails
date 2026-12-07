@@ -2,6 +2,7 @@
 {{template "shell.app" .}}
 
 {{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/appointment.js"}}{{end}}
 
 {{define "main"}}
 {{- $a := .Appointment}}
@@ -42,5 +43,54 @@
     <section class="card appointment-item"><p class="text-overline">Notas</p><p class="text-body-large">{{.}}</p></section>
     {{- end}}
     <div class="appointment-total"><span class="text-title-medium">Total</span><span class="text-title-large">{{$a.Total}}</span></div>
+    {{- range $a.Requests}}
+    <section class="card appointment-item">
+        <p class="text-title-small">Solicitud para {{.Kind}} · {{.Status}}</p>
+        <p class="text-body-small text-variant">{{.Items}}</p>
+        {{- with .Preferred}}<p class="text-body-medium">Prefieres: {{.}}</p>{{end}}
+        {{- with .Reason}}<p class="text-body-medium">Motivo: {{.}}</p>{{end}}
+        {{- with .Surcharge}}<p class="text-body-medium">Recargo: {{.}}</p>{{end}}
+        {{- with .Note}}<p class="text-body-medium">Respuesta: {{.}}</p>{{end}}
+    </section>
+    {{- end}}
+    {{- with $a.Change}}
+    <section class="appointment-change" id="appointment-change" data-appointment="{{$a.ID}}"{{if .OnTime}} data-in-window{{end}}>
+        <p class="text-body-medium">
+            {{- if .OnTime}}Puedes cancelar o reprogramar hasta el {{.Until}}
+            {{- else}}Ya pasó el plazo para cambiarla sola: envía una solicitud y el spa te responde.{{end -}}
+        </p>
+        {{- with .Scopes}}
+        {{template "components.app-select" (dict "Name" "scope" "Label" "¿Qué quieres cambiar?" "Options" (render "appointments.show.scopes" (dict "Scopes" .)))}}
+        {{- end}}
+        <div class="appointment-change__actions" data-change-actions>
+            {{template "components.app-button" (dict "Label" (or (and .OnTime "Reprogramar") "Solicitar otro horario") "Variant" "outlined" "Kind" "button" "ID" "change-reschedule" "Icon" "calendar")}}
+            {{template "components.app-button" (dict "Label" (or (and .OnTime "Cancelar cita") "Solicitar cancelación") "Variant" "text" "Kind" "button" "ID" "change-cancel" "Icon" "close")}}
+        </div>
+        <form class="card appointment-change__form" id="change-form" hidden novalidate>
+            <p class="text-title-medium" id="change-title"></p>
+            <div data-reschedule hidden>
+                {{- if .OnTime}}
+                {{template "components.app-text-field" (dict "Name" "change_date" "Label" "Nuevo día" "Kind" "date")}}
+                <div class="booking-slots" id="change-slots" role="group" aria-label="Horarios"></div>
+                {{- else}}
+                {{template "components.app-text-field" (dict "Name" "change_date" "Label" "Día que prefieres" "Kind" "date")}}
+                {{template "components.app-text-field" (dict "Name" "change_time" "Label" "Hora que prefieres" "Kind" "time")}}
+                {{- end}}
+            </div>
+            {{template "components.app-text-field" (dict "Name" "reason" "Label" "Motivo" "Hint" (or (and .OnTime "Opcional") "") "Maxlength" 500)}}
+            {{template "components.message-banner" (dict "ID" "change-error" "Tone" "error")}}
+            <div class="appointment-change__actions">
+                {{template "components.app-button" (dict "Label" "Volver" "Variant" "text" "Kind" "button" "ID" "change-back")}}
+                {{template "components.app-button" (dict "Label" "Enviar" "ID" "change-submit")}}
+            </div>
+        </form>
+    </section>
+    {{- end}}
 </main>
 {{end}}
+
+{{define "appointments.show.scopes"}}
+{{- range .Scopes}}
+<option value="{{.Value}}">{{.Label}}</option>
+{{- end}}
+{{- end}}

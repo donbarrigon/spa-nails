@@ -34,6 +34,8 @@ type Appointment struct {
 	UpdatedAt time.Time `json:"updated_at"`
 
 	Items []AppointmentItem `json:"items,omitzero" model:"has_many"`
+	// Requests van en booking.View, con el recargo sugerido.
+	Requests []AppointmentRequest `json:"-" model:"has_many"`
 }
 
 // Total es la suma de los ítems que siguen en pie, en pesos.
@@ -100,9 +102,11 @@ type AppointmentItem struct {
 	EndsAt             time.Time            `json:"ends_at"`
 	Status             ItemStatus           `json:"status"`
 	// StatusReason es el motivo del rechazo.
-	StatusReason *string   `json:"status_reason"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	StatusReason *string `json:"status_reason"`
+	// LateNotifiedAt es cuándo se avisó que la persona no llegó.
+	LateNotifiedAt *time.Time `json:"-"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 // ItemExtra es la copia de un extra marcado, con el precio y la duración del

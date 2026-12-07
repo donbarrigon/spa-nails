@@ -1,5 +1,6 @@
 import 'package:client/client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared/shared.dart';
 
 import '../../../components/app_button.dart';
@@ -11,6 +12,7 @@ import '../../../components/status_chip.dart';
 import '../../../core/bloc/bloc_provider.dart';
 import '../../../core/bloc/bloc_widgets.dart';
 import '../../../core/deps.dart';
+import '../../appointments/appointment_changes.dart';
 import '../../appointments/appointment_widgets.dart';
 import '../../booking/booking_page.dart';
 import '../../messages/chat_widgets.dart';
@@ -205,6 +207,39 @@ class _AppointmentCard extends StatelessWidget {
                 trailing: _ItemActions(item: item, own: item.employeeId == user?.id, manages: manages),
               ),
             ],
+            for (final request in appointment.pendingRequests) ...[
+              const Divider(height: 1),
+              RequestTile(
+                request,
+                appointment: appointment,
+                trailing:
+                    manages || appointment.items.any((i) => request.itemIds.contains(i.id) && i.employeeId == user?.id)
+                    ? _RequestActions(appointment: appointment, request: request)
+                    : null,
+              ),
+            ],
+            if (manages && appointment.changeableItems.isNotEmpty)
+              Align(
+                alignment: Alignment.centerRight,
+                child: AppButton.text(
+                  label: 'Cancelar cita',
+                  icon: Icons.event_busy_outlined,
+                  onPressed: () async {
+                    final bloc = BlocProvider.of<AgendaBloc>(context);
+                    final scope = await pickScope(context, appointment, title: '¿Qué cancelas?');
+                    if (scope == null || !context.mounted) return;
+                    final reason = await askText(
+                      context,
+                      title: 'Cancelar cita',
+                      message: 'Le avisamos a ${appointment.customerName} con este motivo.',
+                      label: 'Motivo',
+                      action: 'Cancelar cita',
+                    );
+                    if (reason == null) return;
+                    bloc.add(AgendaAppointmentCancelled(appointment, scope, reason: reason));
+                  },
+                ),
+              ),
           ],
         ),
       ),
@@ -272,6 +307,116 @@ class _ItemActions extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Aprobar o rechazar una solicitud del cliente: al aprobar una
+/// cancelación se decide el recargo (precargado con el sugerido); al
+/// aprobar una reprogramación, el horario.
+class _RequestActions extends StatelessWidget {
+  const _RequestActions({required this.appointment, required this.request});
+
+  final Appointment appointment;
+  final AppointmentRequest request;
+
+  Future<void> _approve(BuildContext context) async {
+    final bloc = BlocProvider.of<AgendaBloc>(context);
+    if (request.kind == RequestKind.reschedule) {
+      final startsAt = await pickDateTime(context, initial: request.preferredStartsAt ?? appointment.startsAt);
+      if (startsAt == null || !context.mounted) return;
+      final note = await askText(
+        context,
+        title: 'Reprogramar',
+        message: 'Queda el ${formatLongDay(startsAt)}, ${formatClock(startsAt)}, confirmada.',
+        label: 'Mensaje para el cliente',
+        hint: 'Opcional',
+        action: 'Aprobar',
+      );
+      if (note == null) return;
+      bloc.add(AgendaRequestDecided(request, approve: true, note: note, startsAt: startsAt));
+      return;
+    }
+    final result = await showDialog<(int, String)>(
+      context: context,
+      builder: (_) => _SurchargeDialog(suggested: request.suggestedSurcharge),
+    );
+    if (result case (final surcharge, final note)) {
+      bloc.add(AgendaRequestDecided(request, approve: true, note: note, surcharge: surcharge));
+    }
+  }
+
+  Future<void> _reject(BuildContext context) async {
+    final bloc = BlocProvider.of<AgendaBloc>(context);
+    final note = await askText(
+      context,
+      title: 'Rechazar solicitud',
+      message: 'La cita sigue en pie.',
+      label: 'Mensaje para el cliente',
+      hint: 'Opcional',
+      action: 'Rechazar',
+    );
+    if (note != null) bloc.add(AgendaRequestDecided(request, approve: false, note: note));
+  }
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    children: [
+      AppButton.outlined(label: 'Aprobar', expand: false, onPressed: () => _approve(context)),
+      AppButton.text(label: 'Rechazar', onPressed: () => _reject(context)),
+    ],
+  );
+}
+
+/// El recargo por cancelar tarde (en pesos, 0 = sin recargo) y el mensaje.
+class _SurchargeDialog extends StatefulWidget {
+  const _SurchargeDialog({required this.suggested});
+
+  final int suggested;
+
+  @override
+  State<_SurchargeDialog> createState() => _SurchargeDialogState();
+}
+
+class _SurchargeDialogState extends State<_SurchargeDialog> {
+  late final _surcharge = TextEditingController(text: '${widget.suggested}');
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _surcharge.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Aprobar cancelación'),
+    content: SizedBox(
+      width: 400,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          AppTextField(
+            label: 'Recargo (pesos)',
+            helper: 'Sugerido: ${formatMoney(widget.suggested)}. 0 = sin recargo.',
+            controller: _surcharge,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+          AppTextField(label: 'Mensaje para el cliente', hint: 'Opcional', controller: _note, maxLength: 500),
+        ],
+      ),
+    ),
+    actions: [
+      AppButton.text(label: 'Volver', onPressed: () => Navigator.of(context).pop()),
+      AppButton(
+        label: 'Aprobar',
+        expand: false,
+        onPressed: () => Navigator.of(context).pop((int.tryParse(_surcharge.text) ?? 0, _note.text.trim())),
+      ),
+    ],
+  );
 }
 
 /// Pide el motivo del rechazo; `null` si se canceló.

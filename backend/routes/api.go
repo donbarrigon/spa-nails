@@ -9,6 +9,9 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/appointments"
+	"app/handlers/appointments/cancellations"
+	"app/handlers/appointments/reschedules"
+	"app/handlers/appointments/rescheduleslots"
 	"app/handlers/auth/alldevices"
 	"app/handlers/auth/authenticators"
 	"app/handlers/auth/availability"
@@ -42,6 +45,8 @@ import (
 	"app/handlers/chat/messages"
 	"app/handlers/chat/readmarkers"
 	"app/handlers/clientconfig"
+	"app/handlers/dashboard/appointmentcancellations"
+	"app/handlers/dashboard/appointmentrequests"
 	dashboardappointments "app/handlers/dashboard/appointments"
 	"app/handlers/dashboard/bannerimages"
 	"app/handlers/dashboard/bookingsettings"
@@ -90,7 +95,14 @@ func API(route *routing.Router, cfg *config.Config) {
 			route.Singleton("availability", routing.Singleton{Store: bookingavailability.Store})
 		})
 	route.Name("api.").Middleware(middleware.ThrottlePerMinute(30).WithBucket("appointments"), auth.Authenticate{}).
-		Resource("appointments", routing.Resource{Index: appointments.Index, Store: appointments.Store, Show: appointments.Show})
+		Group(func(route *routing.Router) {
+			route.Resource("appointments", routing.Resource{Index: appointments.Index, Store: appointments.Store, Show: appointments.Show})
+			route.Prefix("/appointments/{appointment}").Name("appointments.").Group(func(route *routing.Router) {
+				route.Singleton("cancellation", routing.Singleton{Store: cancellations.Store})
+				route.Singleton("reschedule", routing.Singleton{Store: reschedules.Store})
+				route.Singleton("reschedule-slots", routing.Singleton{Store: rescheduleslots.Store})
+			})
+		})
 	route.Name("api.").Middleware(middleware.ThrottlePerMinute(120).WithBucket("chat"), auth.Authenticate{}).Group(inbox)
 	route.Prefix("/admin").Name("admin.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("admin"), auth.Authenticate{}).
@@ -219,6 +231,9 @@ func admin(route *routing.Router) {
 		Store: dashboardappointments.Store,
 		Show:  dashboardappointments.Show,
 	})
+	route.Prefix("/appointments/{appointment}").Name("appointments.").
+		Singleton("cancellation", routing.Singleton{Store: appointmentcancellations.Store})
+	route.Resource("appointment-requests", routing.Resource{Update: appointmentrequests.Update})
 	route.Singleton("availability", routing.Singleton{Store: staffavailability.Store})
 	route.Resource("customers", routing.Resource{Index: customers.Index})
 	route.Prefix("/appointment-items/{item}").Name("appointment-items.").Group(func(route *routing.Router) {

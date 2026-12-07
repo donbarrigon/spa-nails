@@ -176,6 +176,8 @@ final class Appointment {
     required this.total,
     required this.status,
     this.confirmBy,
+    this.changeUntil,
+    this.requests = const [],
   });
 
   final String id;
@@ -199,6 +201,28 @@ final class Appointment {
   /// Pasó el plazo y alguien no ha confirmado: el encargado debe actuar.
   bool isOverdue(DateTime now) => confirmBy != null && now.isAfter(confirmBy!);
 
+  /// Hasta cuándo el cliente cancela o reprograma solo; después envía una
+  /// solicitud. `null` si ya no queda nada por cambiar.
+  final DateTime? changeUntil;
+
+  /// Las solicitudes de cancelar o reprogramar fuera de plazo, la más nueva primero.
+  final List<AppointmentRequest> requests;
+
+  /// Los ítems que todavía se pueden cancelar o mover.
+  List<AppointmentItem> get changeableItems => [
+    for (final item in items)
+      if (item.status == AppointmentStatus.pending || item.status == AppointmentStatus.confirmed) item,
+  ];
+
+  /// Si cambiar ahora es al momento (dentro del plazo) o una solicitud.
+  bool canChangeNow(DateTime now) => changeUntil != null && !now.isAfter(changeUntil!);
+
+  /// Las solicitudes sin decidir.
+  List<AppointmentRequest> get pendingRequests => [
+    for (final r in requests)
+      if (r.status == RequestStatus.pending) r,
+  ];
+
   factory Appointment.fromJson(Map<String, Object?> json) => Appointment(
     id: readId(json['id']),
     userId: json['user_id'] == null ? null : readId(json['user_id']),
@@ -215,6 +239,83 @@ final class Appointment {
     total: json['total'] as int? ?? 0,
     status: AppointmentStatus.parse(json['status']),
     confirmBy: readDateOrNull(json['confirm_by']),
+    changeUntil: readDateOrNull(json['change_until']),
+    requests: [
+      for (final r in json['requests'] as List<Object?>? ?? const [])
+        AppointmentRequest.fromJson(r! as Map<String, Object?>),
+    ],
+  );
+}
+
+enum RequestKind {
+  cancel('cancel', 'Cancelar'),
+  reschedule('reschedule', 'Reprogramar');
+
+  const RequestKind(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  static RequestKind parse(Object? value) => value == 'reschedule' ? reschedule : cancel;
+}
+
+enum RequestStatus {
+  pending('pending', 'Pendiente'),
+  approved('approved', 'Aprobada'),
+  rejected('rejected', 'Rechazada');
+
+  const RequestStatus(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  static RequestStatus parse(Object? value) => values.firstWhere((s) => s.value == value, orElse: () => pending);
+}
+
+/// Una solicitud de cancelar o reprogramar fuera de plazo. Mientras está
+/// pendiente la cita sigue en pie.
+final class AppointmentRequest {
+  const AppointmentRequest({
+    required this.id,
+    required this.kind,
+    required this.itemIds,
+    this.reason = '',
+    this.preferredStartsAt,
+    this.status = RequestStatus.pending,
+    this.decisionNote = '',
+    this.surcharge = 0,
+    this.suggestedSurcharge = 0,
+    required this.createdAt,
+  });
+
+  final String id;
+  final RequestKind kind;
+  final List<String> itemIds;
+  final String reason;
+
+  /// El horario que pide al reprogramar.
+  final DateTime? preferredStartsAt;
+  final RequestStatus status;
+  final String decisionNote;
+
+  /// El recargo que se decidió por cancelar tarde, en pesos.
+  final int surcharge;
+
+  /// El recargo que sugiere la configuración para lo que pide cancelar.
+  final int suggestedSurcharge;
+  final DateTime createdAt;
+
+  factory AppointmentRequest.fromJson(Map<String, Object?> json) => AppointmentRequest(
+    id: readId(json['id']),
+    kind: RequestKind.parse(json['kind']),
+    itemIds: [for (final id in json['item_ids'] as List<Object?>? ?? const []) readId(id)],
+    reason: json['reason'] as String? ?? '',
+    preferredStartsAt: readDateOrNull(json['preferred_starts_at']),
+    status: RequestStatus.parse(json['status']),
+    decisionNote: json['decision_note'] as String? ?? '',
+    surcharge: json['surcharge'] as int? ?? 0,
+    suggestedSurcharge: json['suggested_surcharge'] as int? ?? 0,
+    createdAt: readDate(json['created_at']),
   );
 }
 

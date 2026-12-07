@@ -60,6 +60,34 @@ type Card struct {
 	Upcoming bool
 	// Pending avisa que la manicurista aún no confirma.
 	Pending bool
+	// Change es cancelar o reprogramar; nil si ya no hay nada que cambiar o
+	// hay una solicitud pendiente.
+	Change   *Change
+	Requests []RequestRow
+}
+
+// Change es lo que el cliente puede cambiar de la cita y cómo.
+type Change struct {
+	// OnTime: dentro del plazo es al momento; si no, una solicitud.
+	OnTime bool
+	// Until es "lunes 7 de diciembre, 3:30 p. m.".
+	Until string
+	// Scopes son a qué aplica: toda la cita (valor vacío), una persona o un
+	// servicio; el valor son los ids separados por coma.
+	Scopes []ui.Option
+	// MinDate es hoy, para el <input type="date">.
+	MinDate string
+}
+
+// RequestRow es una solicitud de cancelar o reprogramar.
+type RequestRow struct {
+	Kind      string
+	Status    string
+	Items     string
+	Preferred string
+	Reason    string
+	Surcharge string
+	Note      string
 }
 
 type ItemRow struct {
@@ -107,8 +135,98 @@ func NewCard(view booking.View, now time.Time) Card {
 		}
 		card.Items = append(card.Items, row)
 	}
+	card.Requests = requestRows(view)
+	card.Change = newChange(view, now)
 
 	return card
+}
+
+func newChange(view booking.View, now time.Time) *Change {
+	if view.ChangeUntil == nil {
+		return nil
+	}
+	for _, request := range view.Requests {
+		if request.Status == models.RequestPending {
+			return nil
+		}
+	}
+	change := &Change{
+		OnTime:  !now.After(*view.ChangeUntil),
+		Until:   booking.When(*view.ChangeUntil),
+		MinDate: now.In(booking.Location).Format(time.DateOnly),
+	}
+	var items []models.AppointmentItem
+	people := map[string][]string{}
+	var order []string
+	for _, item := range view.Items {
+		if item.Status != models.StatusPending && item.Status != models.StatusConfirmed {
+			continue
+		}
+		items = append(items, item)
+		id := strconv.FormatInt(item.ID, 10)
+		if _, ok := people[item.PersonName]; !ok {
+			order = append(order, item.PersonName)
+		}
+		people[item.PersonName] = append(people[item.PersonName], id)
+	}
+	if len(items) <= 1 {
+		return change
+	}
+	change.Scopes = append(change.Scopes, ui.Option{Value: "", Label: "Toda la cita"})
+	if len(order) > 1 {
+		for _, person := range order {
+			if len(people[person]) > 1 {
+				change.Scopes = append(change.Scopes, ui.Option{Value: strings.Join(people[person], ","), Label: "Todo lo de " + person})
+			}
+		}
+	}
+	for _, item := range items {
+		change.Scopes = append(change.Scopes, ui.Option{
+			Value: strconv.FormatInt(item.ID, 10), Label: item.ServiceName + " de " + item.PersonName + " · " + Clock(item.StartsAt),
+		})
+	}
+
+	return change
+}
+
+func requestRows(view booking.View) []RequestRow {
+	var rows []RequestRow
+	for _, request := range view.Requests {
+		row := RequestRow{Reason: request.Reason, Note: request.DecisionNote}
+		row.Kind = "cancelar"
+		if request.Kind == models.RequestReschedule {
+			row.Kind = "reprogramar"
+		}
+		switch request.Status {
+		case models.RequestApproved:
+			row.Status = "Aprobada"
+		case models.RequestRejected:
+			row.Status = "Rechazada"
+		default:
+			row.Status = "Pendiente"
+		}
+		var names []string
+		for _, item := range view.Items {
+			for _, id := range request.ItemIDs.V {
+				if int64(id) == item.ID {
+					names = append(names, item.ServiceName+" de "+item.PersonName)
+				}
+			}
+		}
+		row.Items = strings.Join(names, ", ")
+		if len(names) == len(view.Items) {
+			row.Items = "Toda la cita"
+		}
+		if request.PreferredStartsAt != nil {
+			row.Preferred = booking.When(*request.PreferredStartsAt)
+		}
+		if request.Surcharge > 0 {
+			row.Surcharge = catalog.Money(request.Surcharge)
+		}
+		rows = append(rows, row)
+	}
+
+	return rows
 }
 
 // Tone es el color del StatusChip de un estado.

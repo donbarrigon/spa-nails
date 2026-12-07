@@ -22,6 +22,10 @@ type Settings struct {
 	DaysAhead           int    `json:"days_ahead"`
 	ContactPhone        string `json:"contact_phone"`
 	ContactWhatsApp     string `json:"contact_whatsapp"`
+	ChangeHours         int    `json:"change_hours"`
+	ToleranceMinutes    int    `json:"tolerance_minutes"`
+	SurchargeKind       string `json:"surcharge_kind"`
+	SurchargeValue      int64  `json:"surcharge_value"`
 }
 
 func (f *Settings) Rules() validation.Rules {
@@ -32,6 +36,10 @@ func (f *Settings) Rules() validation.Rules {
 		rule.Field(&f.DaysAhead, rule.Between(1, 365)),
 		rule.Field(&f.ContactPhone, rule.When(f.ContactPhone != "", rules.Phone{})),
 		rule.Field(&f.ContactWhatsApp, rule.When(f.ContactWhatsApp != "", rules.Phone{})),
+		rule.Field(&f.ChangeHours, rule.Between(0, 14*24)),
+		rule.Field(&f.ToleranceMinutes, rule.Between(0, 180)),
+		rule.Field(&f.SurchargeKind, rule.Required, rule.In(booking.SurchargeAmount, booking.SurchargePercent)),
+		rule.Field(&f.SurchargeValue, rule.Min(0), rule.When(f.SurchargeKind == booking.SurchargePercent, rule.Max(100))),
 	)
 }
 

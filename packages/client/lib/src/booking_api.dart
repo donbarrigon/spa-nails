@@ -43,4 +43,37 @@ class BookingApi {
 
   Future<Appointment> appointment(String id) async =>
       Appointment.fromJson((await _api.get('/api/appointments/$id')).json);
+
+  /// Cancela [itemIds] (vacío = toda la cita). Dentro del plazo es al
+  /// momento; fuera queda una solicitud y [reason] es obligatorio (`422`).
+  Future<Appointment> cancel(String id, {List<String> itemIds = const [], String reason = ''}) async =>
+      Appointment.fromJson(
+        (await _api.post('/api/appointments/$id/cancellation', {'item_ids': itemIds, 'reason': reason.trim()})).json,
+      );
+
+  /// Los horarios de [day] a los que se pueden mover [itemIds]; sus propios
+  /// horarios cuentan como libres.
+  Future<AvailabilityDay> rescheduleSlots(String id, DateTime day, {List<String> itemIds = const []}) async =>
+      AvailabilityDay.fromJson(
+        (await _api.post('/api/appointments/$id/reschedule-slots', {
+          'date': formatIsoDate(day),
+          'item_ids': itemIds,
+        })).json,
+      );
+
+  /// Mueve [itemIds] a [startsAt] dentro del plazo (queda por confirmar), o
+  /// fuera de plazo envía una solicitud con [startsAt] como preferido y
+  /// [reason]. `409` si el horario se ocupó.
+  Future<Appointment> reschedule(
+    String id, {
+    List<String> itemIds = const [],
+    DateTime? startsAt,
+    String reason = '',
+  }) async => Appointment.fromJson(
+    (await _api.post('/api/appointments/$id/reschedule', {
+      'item_ids': itemIds,
+      if (startsAt != null) 'starts_at': startsAt.toUtc().toIso8601String(),
+      'reason': reason.trim(),
+    })).json,
+  );
 }

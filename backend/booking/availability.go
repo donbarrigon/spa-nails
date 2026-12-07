@@ -66,12 +66,18 @@ func Availability(r *web.Request, bypass bool) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	day := Day{Date: query.Date, Slots: []SlotView{}}
+
+	return web.JSON(dayView(agenda, Needs(lines)))
+}
+
+// dayView son los horarios de la agenda en que encajan needs.
+func dayView(agenda *Agenda, needs []Need) Day {
+	day := Day{Date: agenda.Day, Slots: []SlotView{}}
 	if agenda.Closure != nil {
 		day.Closed = true
 		day.Closure = &agenda.Closure.Name
 	}
-	for _, slot := range agenda.Slots(Needs(lines)) {
+	for _, slot := range agenda.Slots(needs) {
 		view := SlotView{StartsAt: slot.StartsAt.UTC(), EndsAt: slot.EndsAt.UTC()}
 		for _, p := range slot.Placements {
 			view.Items = append(view.Items, PlacementView{
@@ -81,5 +87,5 @@ func Availability(r *web.Request, bypass bool) *web.Response {
 		day.Slots = append(day.Slots, view)
 	}
 
-	return web.JSON(day)
+	return day
 }

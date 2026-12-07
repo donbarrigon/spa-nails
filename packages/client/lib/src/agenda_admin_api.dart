@@ -70,6 +70,31 @@ class AgendaAdminApi {
         })).json,
       );
 
+  /// Cancela como personal [itemIds] (vacío = toda la cita), a cualquier
+  /// hora; se avisa al cliente.
+  Future<Appointment> cancel(String id, {List<String> itemIds = const [], String reason = ''}) async =>
+      Appointment.fromJson(
+        (await _api.post('$_base/appointments/$id/cancellation', {'item_ids': itemIds, 'reason': reason.trim()})).json,
+      );
+
+  /// Aprueba o rechaza una solicitud. Al aprobar una cancelación,
+  /// [surcharge] es el recargo en pesos; una reprogramación va a [startsAt]
+  /// (o al horario que prefirió el cliente).
+  Future<Appointment> decideRequest(
+    String requestId, {
+    required bool approve,
+    String note = '',
+    int surcharge = 0,
+    DateTime? startsAt,
+  }) async => Appointment.fromJson(
+    (await _api.put('$_base/appointment-requests/$requestId', {
+      'status': approve ? 'approved' : 'rejected',
+      'note': note.trim(),
+      'surcharge': surcharge,
+      if (startsAt != null) 'starts_at': startsAt.toUtc().toIso8601String(),
+    })).json,
+  );
+
   /// Mueve un ítem a otra manicurista y, si se da, a otra hora. Queda confirmado.
   Future<Appointment> reassignItem(String itemId, String employeeId, {DateTime? startsAt}) async =>
       Appointment.fromJson(

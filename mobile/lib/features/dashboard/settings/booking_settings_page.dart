@@ -12,8 +12,9 @@ import '../../../core/deps.dart';
 import '../widgets/dashboard_views.dart';
 
 /// Configuración de la agenda: plazo para confirmar, cada cuánto hay un
-/// horario, anticipación y hasta cuándo reserva el cliente; y los números
-/// del spa para llamar y WhatsApp.
+/// horario, anticipación y hasta cuándo reserva el cliente; el plazo para
+/// cancelar o reprogramar, la tolerancia de llegada y el recargo sugerido;
+/// y los números del spa para llamar y WhatsApp.
 class BookingSettingsPage extends StatefulWidget {
   const BookingSettingsPage({super.key});
 
@@ -28,6 +29,10 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
   final _days = TextEditingController();
   final _phone = TextEditingController();
   final _whatsApp = TextEditingController();
+  final _changeHours = TextEditingController();
+  final _tolerance = TextEditingController();
+  final _surcharge = TextEditingController();
+  var _surchargeKind = SurchargeKind.percent;
   var _slot = 15;
   var _saving = false;
   Map<String, String> _fields = const {};
@@ -40,13 +45,17 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
     _days.text = '${settings.daysAhead}';
     _phone.text = settings.contactPhone;
     _whatsApp.text = settings.contactWhatsApp;
+    _changeHours.text = '${settings.changeHours}';
+    _tolerance.text = '${settings.toleranceMinutes}';
+    _surcharge.text = '${settings.surchargeValue}';
+    _surchargeKind = settings.surchargeKind;
     _slot = settings.slotMinutes;
     return settings;
   }
 
   @override
   void dispose() {
-    for (final c in [_confirmation, _notice, _days, _phone, _whatsApp]) {
+    for (final c in [_confirmation, _notice, _days, _phone, _whatsApp, _changeHours, _tolerance, _surcharge]) {
       c.dispose();
     }
     super.dispose();
@@ -67,6 +76,10 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
           daysAhead: int.tryParse(_days.text) ?? 0,
           contactPhone: _phone.text.trim(),
           contactWhatsApp: _whatsApp.text.trim(),
+          changeHours: int.tryParse(_changeHours.text) ?? -1,
+          toleranceMinutes: int.tryParse(_tolerance.text) ?? -1,
+          surchargeKind: _surchargeKind,
+          surchargeValue: int.tryParse(_surcharge.text) ?? -1,
         ),
       );
       if (mounted) showMessage(context, 'Guardamos la configuración.');
@@ -125,6 +138,32 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
                 'El cliente no puede reservar con menos tiempo que este.',
               ),
               number('Días para reservar', _days, 'days_ahead', 'Hasta cuántos días adelante reserva el cliente.'),
+              const SizedBox(height: 8),
+              Text('Cancelar y reprogramar', style: Theme.of(context).textTheme.titleLarge),
+              number(
+                'Plazo para cambiar (horas antes)',
+                _changeHours,
+                'change_hours',
+                'Con al menos estas horas el cliente cancela o reprograma solo; con menos, envía una solicitud.',
+              ),
+              number(
+                'Tolerancia de llegada (minutos)',
+                _tolerance,
+                'tolerance_minutes',
+                'Si pasa este tiempo y nadie marcó "en atención", le avisamos al encargado.',
+              ),
+              DropdownButtonFormField<SurchargeKind>(
+                initialValue: _surchargeKind,
+                decoration: InputDecoration(labelText: 'Recargo sugerido', errorText: _fields['surcharge_kind']),
+                items: [for (final k in SurchargeKind.values) DropdownMenuItem(value: k, child: Text(k.label))],
+                onChanged: canUpdate ? (k) => setState(() => _surchargeKind = k ?? _surchargeKind) : null,
+              ),
+              number(
+                _surchargeKind == SurchargeKind.percent ? 'Porcentaje de lo cancelado' : 'Monto (pesos)',
+                _surcharge,
+                'surcharge_value',
+                'Se sugiere al aprobar una cancelación tarde; quien la aprueba decide si lo cobra. 0 = sin recargo.',
+              ),
               const SizedBox(height: 8),
               Text('Contacto', style: Theme.of(context).textTheme.titleLarge),
               AppTextField(

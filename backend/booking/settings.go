@@ -38,10 +38,29 @@ type Settings struct {
 	// botones de llamar y escribir por WhatsApp; vacíos = sin botón.
 	ContactPhone    string `json:"contact_phone"`
 	ContactWhatsApp string `json:"contact_whatsapp"`
+	// ChangeHours es la anticipación con que el cliente cancela o reprograma
+	// solo; con menos, envía una solicitud.
+	ChangeHours int `json:"change_hours"`
+	// ToleranceMinutes es cuánto se espera a que llegue la persona antes de
+	// avisar al encargado.
+	ToleranceMinutes int `json:"tolerance_minutes"`
+	// SurchargeKind ("amount" o "percent") y SurchargeValue son el recargo
+	// sugerido por cancelar tarde: pesos o porcentaje de lo cancelado.
+	SurchargeKind  string `json:"surcharge_kind"`
+	SurchargeValue int64  `json:"surcharge_value"`
 }
 
+// Recargo sugerido: monto fijo o porcentaje de lo cancelado.
+const (
+	SurchargeAmount  = "amount"
+	SurchargePercent = "percent"
+)
+
 // DefaultSettings es la configuración mientras el admin no guarde otra.
-var DefaultSettings = Settings{ConfirmationMinutes: 120, SlotMinutes: 15, MinNoticeMinutes: 60, DaysAhead: 60}
+var DefaultSettings = Settings{
+	ConfirmationMinutes: 120, SlotMinutes: 15, MinNoticeMinutes: 60, DaysAhead: 60,
+	ChangeHours: 24, ToleranceMinutes: 15, SurchargeKind: SurchargePercent, SurchargeValue: 0,
+}
 
 // LoadSettings es la configuración guardada, o la de por defecto.
 func LoadSettings(ctx context.Context) (Settings, error) {
@@ -78,4 +97,20 @@ func SaveSettings(ctx context.Context, settings Settings) (models.Setting, error
 // ConfirmBy es hasta cuándo hay para confirmar una cita creada en createdAt.
 func (s Settings) ConfirmBy(createdAt time.Time) time.Time {
 	return createdAt.Add(time.Duration(s.ConfirmationMinutes) * time.Minute)
+}
+
+// ChangeDeadline es hasta cuándo el cliente cambia solo un ítem que empieza
+// en startsAt.
+func (s Settings) ChangeDeadline(startsAt time.Time) time.Time {
+	return startsAt.Add(-time.Duration(s.ChangeHours) * time.Hour)
+}
+
+// SuggestedSurcharge es el recargo sugerido por cancelar tarde lo que vale
+// total.
+func (s Settings) SuggestedSurcharge(total int64) int64 {
+	if s.SurchargeKind == SurchargePercent {
+		return total * s.SurchargeValue / 100
+	}
+
+	return s.SurchargeValue
 }

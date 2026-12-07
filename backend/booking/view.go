@@ -20,6 +20,18 @@ type View struct {
 	Status models.ItemStatus `json:"status"`
 	// ConfirmBy es el plazo para confirmar; null si nada está pendiente.
 	ConfirmBy *time.Time `json:"confirm_by"`
+	// ChangeUntil es hasta cuándo el cliente cancela o reprograma solo la
+	// cita completa; después envía una solicitud. null si ya no hay nada que
+	// cambiar.
+	ChangeUntil *time.Time    `json:"change_until"`
+	Requests    []RequestView `json:"requests"`
+}
+
+// RequestView es una solicitud con el recargo que sugiere la configuración
+// por cancelar tarde lo que pide.
+type RequestView struct {
+	models.AppointmentRequest
+	SuggestedSurcharge int64 `json:"suggested_surcharge"`
 }
 
 func NewView(appointment models.Appointment, settings Settings) View {
@@ -29,6 +41,23 @@ func NewView(appointment models.Appointment, settings Settings) View {
 	}
 	if slices.ContainsFunc(appointment.Items, func(i models.AppointmentItem) bool { return i.Status == models.StatusPending }) {
 		view.ConfirmBy = new(settings.ConfirmBy(appointment.CreatedAt))
+	}
+	if items, err := Scope(&appointment, nil); err == nil {
+		view.ChangeUntil = new(settings.ChangeDeadline(earliest(items)))
+	}
+	view.Requests = []RequestView{}
+	for _, request := range appointment.Requests {
+		var total int64
+		for _, item := range appointment.Items {
+			if slices.Contains(request.ItemIDs.V, models.ID(item.ID)) {
+				total += item.Price()
+			}
+		}
+		suggested := int64(0)
+		if request.Kind == models.RequestCancel {
+			suggested = settings.SuggestedSurcharge(total)
+		}
+		view.Requests = append(view.Requests, RequestView{AppointmentRequest: request, SuggestedSurcharge: suggested})
 	}
 
 	return view
@@ -66,9 +95,12 @@ func Status(items []models.AppointmentItem) models.ItemStatus {
 
 // Appointments son las citas con sus ítems en orden.
 func Appointments() *model.Builder[models.Appointment] {
-	return model.Query[models.Appointment]().WithQuery("items",
-		func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
+	return model.Query[models.Appointment]().
+		WithQuery("items", func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
 			return q.OrderBy("position")
+		}).
+		WithQuery("requests", func(q *model.Builder[models.AppointmentRequest]) *model.Builder[models.AppointmentRequest] {
+			return q.OrderByDesc("id")
 		})
 }
 

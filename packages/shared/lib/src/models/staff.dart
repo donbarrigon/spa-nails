@@ -180,6 +180,10 @@ final class BookingSettings {
     this.daysAhead = 60,
     this.contactPhone = '',
     this.contactWhatsApp = '',
+    this.changeHours = 24,
+    this.toleranceMinutes = 15,
+    this.surchargeKind = SurchargeKind.percent,
+    this.surchargeValue = 0,
   });
 
   /// Plazo para confirmar una cita que pidió el cliente.
@@ -199,6 +203,17 @@ final class BookingSettings {
   final String contactPhone;
   final String contactWhatsApp;
 
+  /// Con al menos estas horas de anticipación el cliente cancela o
+  /// reprograma solo; con menos, envía una solicitud.
+  final int changeHours;
+
+  /// Cuánto se espera a que llegue la persona antes de avisar al encargado.
+  final int toleranceMinutes;
+
+  /// El recargo sugerido por cancelar tarde: pesos o porcentaje de lo cancelado.
+  final SurchargeKind surchargeKind;
+  final int surchargeValue;
+
   static const slotChoices = [5, 10, 15, 20, 30, 60];
 
   factory BookingSettings.fromJson(Map<String, Object?> json) => BookingSettings(
@@ -208,6 +223,10 @@ final class BookingSettings {
     daysAhead: json['days_ahead'] as int? ?? 60,
     contactPhone: json['contact_phone'] as String? ?? '',
     contactWhatsApp: json['contact_whatsapp'] as String? ?? '',
+    changeHours: json['change_hours'] as int? ?? 24,
+    toleranceMinutes: json['tolerance_minutes'] as int? ?? 15,
+    surchargeKind: json['surcharge_kind'] == 'amount' ? SurchargeKind.amount : SurchargeKind.percent,
+    surchargeValue: json['surcharge_value'] as int? ?? 0,
   );
 
   Map<String, Object?> toJson() => {
@@ -217,7 +236,21 @@ final class BookingSettings {
     'days_ahead': daysAhead,
     'contact_phone': contactPhone,
     'contact_whatsapp': contactWhatsApp,
+    'change_hours': changeHours,
+    'tolerance_minutes': toleranceMinutes,
+    'surcharge_kind': surchargeKind.value,
+    'surcharge_value': surchargeValue,
   };
+}
+
+enum SurchargeKind {
+  amount('amount', 'Monto fijo'),
+  percent('percent', 'Porcentaje');
+
+  const SurchargeKind(this.value, this.label);
+
+  final String value;
+  final String label;
 }
 
 /// Un cliente registrado, para agendarle desde el dashboard.

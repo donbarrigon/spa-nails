@@ -110,3 +110,23 @@
 .booking-slots__empty {
     width: 100%;
 }
+
+.appointment-change {
+    display: grid;
+    gap: 12px;
+}
+.appointment-change__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.appointment-change__form {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+}
+.appointment-change__form [data-reschedule] {
+    display: grid;
+    gap: 12px;
+}

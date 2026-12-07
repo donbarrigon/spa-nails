@@ -31,6 +31,26 @@ final class AgendaItemReassigned extends AgendaEvent {
   final DateTime? startsAt;
 }
 
+/// El personal cancela [itemIds] (vacío = toda la cita).
+final class AgendaAppointmentCancelled extends AgendaEvent {
+  const AgendaAppointmentCancelled(this.appointment, this.itemIds, {this.reason = ''});
+
+  final Appointment appointment;
+  final List<String> itemIds;
+  final String reason;
+}
+
+/// Se aprueba o rechaza una solicitud de cancelar o reprogramar.
+final class AgendaRequestDecided extends AgendaEvent {
+  const AgendaRequestDecided(this.request, {required this.approve, this.note = '', this.surcharge = 0, this.startsAt});
+
+  final AppointmentRequest request;
+  final bool approve;
+  final String note;
+  final int surcharge;
+  final DateTime? startsAt;
+}
+
 sealed class AgendaState {
   const AgendaState(this.day);
 
@@ -88,6 +108,18 @@ class AgendaBloc extends Bloc<AgendaEvent, AgendaState> {
         yield* _replace(
           () => _api.reassignItem(item.id, employeeId, startsAt: startsAt),
           '${item.serviceName} de ${item.personName} quedó reasignado.',
+        );
+      case AgendaAppointmentCancelled(:final appointment, :final itemIds, :final reason):
+        yield* _replace(
+          () => _api.cancel(appointment.id, itemIds: itemIds, reason: reason),
+          'Cancelamos ${itemIds.isEmpty ? 'la cita' : 'lo elegido'} de ${appointment.customerName}. Le avisamos.',
+        );
+      case AgendaRequestDecided(:final request, :final approve, :final note, :final surcharge, :final startsAt):
+        yield* _replace(
+          () => _api.decideRequest(request.id, approve: approve, note: note, surcharge: surcharge, startsAt: startsAt),
+          approve
+              ? 'Aprobaste la solicitud. Le avisamos al cliente.'
+              : 'Rechazaste la solicitud. Le avisamos al cliente.',
         );
     }
   }

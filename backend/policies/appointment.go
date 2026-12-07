@@ -1,6 +1,8 @@
 package policies
 
 import (
+	"slices"
+
 	"go.laravel.com/auth"
 
 	"app/models"
@@ -54,4 +56,31 @@ func UpdateItemStatus(item *models.AppointmentItem) auth.Ability[models.User] {
 // ReassignItem deja cambiar la manicurista o la hora de un ítem.
 func ReassignItem(*models.AppointmentItem) auth.Ability[models.User] {
 	return can(permission(appointments, "update"))
+}
+
+// ChangeAppointment deja al titular cancelar o reprogramar su cita (o
+// pedirlo, fuera de plazo).
+func ChangeAppointment(appointment *models.Appointment) auth.Ability[models.User] {
+	return func(user *models.User) error {
+		return auth.Allow(appointment.UserID != nil && *appointment.UserID == user.ID)
+	}
+}
+
+// CancelAppointment deja cancelar como personal, a cualquier hora.
+func CancelAppointment(*models.Appointment) auth.Ability[models.User] {
+	return can(permission(appointments, "update"))
+}
+
+// DecideRequest deja aprobar o rechazar una solicitud (y fijar el recargo)
+// a la manicurista de alguno de sus ítems o a quien edita todas las citas.
+func DecideRequest(appointment *models.Appointment, request *models.AppointmentRequest) auth.Ability[models.User] {
+	return orAdmin(func(user *models.User) error {
+		for _, item := range appointment.Items {
+			if item.EmployeeID == user.ID && slices.Contains(request.ItemIDs.V, models.ID(item.ID)) {
+				return nil
+			}
+		}
+
+		return auth.Allow(user.HasPermission(permission(appointments, "update")))
+	})
 }

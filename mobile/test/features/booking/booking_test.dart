@@ -71,7 +71,7 @@ Map<String, Object?> _item(String status) => {
   'status': status,
 };
 
-Map<String, Object?> _appointment(String status) => {
+Map<String, Object?> _appointment(String status, {DateTime? changeUntil, List<Object?> requests = const []}) => {
   'id': '9',
   'user_id': '1',
   'customer_name': 'Ana Pérez',
@@ -85,16 +85,22 @@ Map<String, Object?> _appointment(String status) => {
   'total': 51000,
   'status': status,
   'confirm_by': null,
+  'change_until': changeUntil?.toIso8601String(),
+  'requests': requests,
 };
+
+/// Lo que responde la agenda del personal; cada test lo cambia si hace falta.
+var _agenda = [_appointment('pending')];
 
 /// Lo que pidió la pantalla: método, ruta y cuerpo.
 final _requests = <(String, String, Object?)>[];
 
-Future<void> _pump(WidgetTester tester, Widget page, {SessionUser? user}) async {
+Future<void> _pump(WidgetTester tester, Widget page, {SessionUser? user, bool keepAgenda = false}) async {
   tester.view.physicalSize = const Size(400, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   _requests.clear();
+  if (!keepAgenda) _agenda = [_appointment('pending')];
 
   final api = ApiClient(
     baseUrl: Uri.parse('https://api.test'),
@@ -141,7 +147,9 @@ Future<void> _pump(WidgetTester tester, Widget page, {SessionUser? user}) async 
         ),
         ('POST', '/api/appointments') => (201, _appointment('pending')),
         ('GET', '/api/appointments') => (200, [_appointment('pending')]),
-        ('GET', '/api/admin/appointments') => (200, [_appointment('pending')]),
+        ('GET', '/api/admin/appointments') => (200, _agenda),
+        ('POST', '/api/appointments/9/cancellation') => (200, _appointment('cancelled')),
+        ('PUT', '/api/admin/appointment-requests/3') => (200, _appointment('cancelled')),
         ('PUT', '/api/admin/appointment-items/5/status') => (200, _appointment((body! as Map)['status'] as String)),
         _ => (404, null),
       };
@@ -282,5 +290,79 @@ void main() {
     expect(find.text('Reasignar'), findsOneWidget);
     expect(find.text('Confirmar'), findsOneWidget);
     expect(find.text('Agendar'), findsOneWidget);
+  });
+
+  testWidgets('el cliente cancela dentro del plazo desde el detalle', (tester) async {
+    final appointment = Appointment.fromJson(
+      _appointment('pending', changeUntil: DateTime.now().toUtc().add(const Duration(hours: 5))),
+    );
+    await _pump(tester, AppointmentDetailPage(appointment: appointment));
+
+    expect(find.textContaining('Puedes cancelar o reprogramar hasta'), findsOneWidget);
+    await tester.tap(find.text('Cancelar cita'));
+    await tester.pumpAndSettle();
+    expect(find.text('Se libera el horario al momento.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Cancelar cita'));
+    await _settle(tester);
+
+    final (method, path, body) = _requests.last;
+    expect((method, path), ('POST', '/api/appointments/9/cancellation'));
+    expect(body, {'item_ids': <Object?>[], 'reason': ''});
+    expect(find.text('Cancelada'), findsWidgets);
+  });
+
+  testWidgets('fuera de plazo el cliente envía una solicitud con motivo', (tester) async {
+    final appointment = Appointment.fromJson(
+      _appointment('confirmed', changeUntil: DateTime.now().toUtc().subtract(const Duration(hours: 1))),
+    );
+    await _pump(tester, AppointmentDetailPage(appointment: appointment));
+
+    await tester.tap(find.text('Solicitar cancelación'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Enviar solicitud'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escribe el motivo.'), findsOneWidget);
+    expect(_requests.where((r) => r.$2.endsWith('/cancellation')), isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'Me salió un viaje');
+    await tester.tap(find.widgetWithText(FilledButton, 'Enviar solicitud'));
+    await _settle(tester);
+    expect(_requests.last.$3, {'item_ids': <Object?>[], 'reason': 'Me salió un viaje'});
+  });
+
+  testWidgets('el encargado aprueba una cancelación con el recargo sugerido', (tester) async {
+    _agenda = [
+      _appointment(
+        'confirmed',
+        requests: [
+          {
+            'id': '3',
+            'kind': 'cancel',
+            'item_ids': ['5'],
+            'reason': 'Me salió un viaje',
+            'status': 'pending',
+            'suggested_surcharge': 10200,
+            'created_at': DateTime.now().toUtc().toIso8601String(),
+          },
+        ],
+      ),
+    ];
+    await _pump(
+      tester,
+      const AgendaPage(),
+      user: _user(roles: const ['admin'], id: '1'),
+      keepAgenda: true,
+    );
+
+    expect(find.text('Motivo: Me salió un viaje'), findsOneWidget);
+    await tester.tap(find.text('Aprobar'));
+    await tester.pumpAndSettle();
+    expect(find.text('10200'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Aprobar'));
+    await _settle(tester);
+
+    final (method, path, body) = _requests.last;
+    expect((method, path), ('PUT', '/api/admin/appointment-requests/3'));
+    expect(body, {'status': 'approved', 'note': '', 'surcharge': 10200});
   });
 }
