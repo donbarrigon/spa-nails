@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/appointments"
 	"app/handlers/appointments/cancellations"
+	"app/handlers/appointments/prepayments"
 	"app/handlers/appointments/reschedules"
 	"app/handlers/appointments/rescheduleslots"
 	"app/handlers/auth/alldevices"
@@ -35,6 +36,11 @@ import (
 	"app/handlers/auth/twofactor"
 	"app/handlers/auth/whatsappcodes"
 	"app/handlers/auth/whatsappsessions"
+	"app/handlers/billing/accounts"
+	"app/handlers/billing/balance"
+	"app/handlers/billing/balancepayments"
+	"app/handlers/billing/checkouts"
+	"app/handlers/billing/discountcodes"
 	bookingavailability "app/handlers/booking/availability"
 	"app/handlers/booking/manicurists"
 	"app/handlers/catalog/services"
@@ -45,18 +51,30 @@ import (
 	"app/handlers/chat/messages"
 	"app/handlers/chat/readmarkers"
 	"app/handlers/clientconfig"
+	"app/handlers/dashboard/accountlines"
+	"app/handlers/dashboard/accountpayments"
+	dashboardaccounts "app/handlers/dashboard/accounts"
+	"app/handlers/dashboard/accountvoids"
+	"app/handlers/dashboard/appointmentaccounts"
 	"app/handlers/dashboard/appointmentcancellations"
 	"app/handlers/dashboard/appointmentrequests"
 	dashboardappointments "app/handlers/dashboard/appointments"
 	"app/handlers/dashboard/bannerimages"
 	"app/handlers/dashboard/bookingsettings"
 	"app/handlers/dashboard/closures"
+	"app/handlers/dashboard/customerbalances"
+	"app/handlers/dashboard/customerrefunds"
 	"app/handlers/dashboard/customers"
+	dashboarddiscountcodes "app/handlers/dashboard/discountcodes"
 	"app/handlers/dashboard/extras"
 	"app/handlers/dashboard/itemassignments"
+	"app/handlers/dashboard/itemclosures"
 	"app/handlers/dashboard/itemstatuses"
 	"app/handlers/dashboard/pageimages"
 	"app/handlers/dashboard/previews"
+	"app/handlers/dashboard/promotionimages"
+	"app/handlers/dashboard/promotionpublications"
+	dashboardpromotions "app/handlers/dashboard/promotions"
 	"app/handlers/dashboard/publications"
 	"app/handlers/dashboard/restorations"
 	"app/handlers/dashboard/serviceorder"
@@ -73,6 +91,9 @@ import (
 	"app/handlers/profile/banners"
 	"app/handlers/profile/preferences"
 	"app/handlers/profile/profiles"
+	"app/handlers/promotions/promotions"
+	"app/handlers/promotions/promotionviews"
+	wompiwebhook "app/handlers/webhooks/wompi"
 )
 
 // API es la API JSON de la web y de la app (/api/...). Usa la sesión por
@@ -101,8 +122,23 @@ func API(route *routing.Router, cfg *config.Config) {
 				route.Singleton("cancellation", routing.Singleton{Store: cancellations.Store})
 				route.Singleton("reschedule", routing.Singleton{Store: reschedules.Store})
 				route.Singleton("reschedule-slots", routing.Singleton{Store: rescheduleslots.Store})
+				route.Singleton("account", routing.Singleton{Store: prepayments.Store})
 			})
+			route.Resource("accounts", routing.Resource{Index: accounts.Index, Show: accounts.Show})
+			route.Prefix("/accounts/{account}").Name("accounts.").Group(func(route *routing.Router) {
+				route.Singleton("discount-code", routing.Singleton{Store: discountcodes.Store, Destroy: discountcodes.Destroy})
+				route.Singleton("balance-payment", routing.Singleton{Store: balancepayments.Store})
+				route.Singleton("checkout", routing.Singleton{Store: checkouts.Store})
+			})
+			route.Singleton("balance", routing.Singleton{Show: balance.Show})
+			route.Prefix("/promotions/{promotion}").Name("promotions.").
+				Singleton("view", routing.Singleton{Store: promotionviews.Store})
 		})
+	route.Middleware(middleware.ThrottlePerMinute(60).WithBucket("promotions")).
+		Resource("promotions", routing.Resource{Index: promotions.Index})
+	// Wompi no tiene sesión ni token CSRF: el evento va firmado.
+	route.Post("/webhooks/wompi", wompiwebhook.Store).Name("webhooks.wompi").
+		Without(middleware.ValidateCSRFToken{})
 	route.Name("api.").Middleware(middleware.ThrottlePerMinute(120).WithBucket("chat"), auth.Authenticate{}).Group(inbox)
 	route.Prefix("/admin").Name("admin.").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("admin"), auth.Authenticate{}).
@@ -231,14 +267,51 @@ func admin(route *routing.Router) {
 		Store: dashboardappointments.Store,
 		Show:  dashboardappointments.Show,
 	})
-	route.Prefix("/appointments/{appointment}").Name("appointments.").
-		Singleton("cancellation", routing.Singleton{Store: appointmentcancellations.Store})
+	route.Prefix("/appointments/{appointment}").Name("appointments.").Group(func(route *routing.Router) {
+		route.Singleton("cancellation", routing.Singleton{Store: appointmentcancellations.Store})
+		route.Singleton("account", routing.Singleton{Store: appointmentaccounts.Store})
+	})
 	route.Resource("appointment-requests", routing.Resource{Update: appointmentrequests.Update})
 	route.Singleton("availability", routing.Singleton{Store: staffavailability.Store})
 	route.Resource("customers", routing.Resource{Index: customers.Index})
 	route.Prefix("/appointment-items/{item}").Name("appointment-items.").Group(func(route *routing.Router) {
 		route.Singleton("status", routing.Singleton{Update: itemstatuses.Update})
 		route.Singleton("assignment", routing.Singleton{Update: itemassignments.Update})
+		route.Singleton("closure", routing.Singleton{Update: itemclosures.Update})
+	})
+
+	route.Resource("accounts", routing.Resource{
+		Index:  dashboardaccounts.Index,
+		Show:   dashboardaccounts.Show,
+		Update: dashboardaccounts.Update,
+	})
+	route.Prefix("/accounts/{account}").Name("accounts.").Group(func(route *routing.Router) {
+		route.Resource("lines", routing.Resource{Store: accountlines.Store})
+		route.Resource("payments", routing.Resource{Store: accountpayments.Store})
+		route.Singleton("void", routing.Singleton{Store: accountvoids.Store})
+		route.Singleton("discount-code", routing.Singleton{Store: discountcodes.Store, Destroy: discountcodes.Destroy})
+	})
+	route.Resource("account-lines", routing.Resource{Destroy: accountlines.Destroy})
+	route.Prefix("/customers/{customer}").Name("customers.").Group(func(route *routing.Router) {
+		route.Singleton("balance", routing.Singleton{Show: customerbalances.Show})
+		route.Resource("refunds", routing.Resource{Store: customerrefunds.Store})
+	})
+
+	route.Resource("promotions", routing.Resource{
+		Index:   dashboardpromotions.Index,
+		Store:   dashboardpromotions.Store,
+		Update:  dashboardpromotions.Update,
+		Destroy: dashboardpromotions.Destroy,
+	})
+	route.Prefix("/promotions/{promotion}").Name("promotions.").Group(func(route *routing.Router) {
+		route.Singleton("publication", routing.Singleton{Store: promotionpublications.Store, Destroy: promotionpublications.Destroy})
+		route.Singleton("image", routing.Singleton{Update: promotionimages.Update, Destroy: promotionimages.Destroy})
+	})
+	route.Resource("discount-codes", routing.Resource{
+		Index:   dashboarddiscountcodes.Index,
+		Store:   dashboarddiscountcodes.Store,
+		Update:  dashboarddiscountcodes.Update,
+		Destroy: dashboarddiscountcodes.Destroy,
 	})
 
 	route.Resource("trash", routing.Resource{Index: trash.Index, Destroy: trash.Destroy})

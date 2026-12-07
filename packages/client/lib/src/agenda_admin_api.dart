@@ -72,10 +72,33 @@ class AgendaAdminApi {
 
   /// Cancela como personal [itemIds] (vacío = toda la cita), a cualquier
   /// hora; se avisa al cliente.
-  Future<Appointment> cancel(String id, {List<String> itemIds = const [], String reason = ''}) async =>
-      Appointment.fromJson(
-        (await _api.post('$_base/appointments/$id/cancellation', {'item_ids': itemIds, 'reason': reason.trim()})).json,
-      );
+  Future<Appointment> cancel(
+    String id, {
+    List<String> itemIds = const [],
+    String reason = '',
+    CompensationGift? gift,
+  }) async => Appointment.fromJson(
+    (await _api.post('$_base/appointments/$id/cancellation', {
+      'item_ids': itemIds,
+      'reason': reason.trim(),
+      'gift': gift?.toJson(),
+    })).json,
+  );
+
+  /// Cierra un servicio en atención: lo realizado ([serviceId], [extraIds])
+  /// y los cargos o descuentos con motivo. Genera o pone al día la cuenta.
+  Future<Appointment> closeItem(
+    String itemId, {
+    required String serviceId,
+    required List<String> extraIds,
+    List<Adjustment> adjustments = const [],
+  }) async => Appointment.fromJson(
+    (await _api.put('$_base/appointment-items/$itemId/closure', {
+      'service_id': serviceId,
+      'extra_ids': extraIds,
+      'adjustments': [for (final a in adjustments) a.toJson()],
+    })).json,
+  );
 
   /// Aprueba o rechaza una solicitud. Al aprobar una cancelación,
   /// [surcharge] es el recargo en pesos; una reprogramación va a [startsAt]
@@ -172,4 +195,32 @@ class AgendaAdminApi {
 
   Future<BookingSettings> updateSettings(BookingSettings settings) async =>
       BookingSettings.fromJson((await _api.put('$_base/booking-settings', settings.toJson())).json);
+}
+
+/// El código que regala el encargado al cancelar: para el próximo servicio.
+final class CompensationGift {
+  const CompensationGift({required this.kind, required this.value, this.days = 60});
+
+  final DiscountKind kind;
+  final int value;
+  final int days;
+
+  Map<String, Object?> toJson() => {'kind': kind.value, 'value': value, 'days': days};
+}
+
+/// Un cargo o descuento al cerrar un servicio, con su motivo.
+final class Adjustment {
+  const Adjustment({required this.discount, required this.description, required this.amount, required this.reason});
+
+  final bool discount;
+  final String description;
+  final int amount;
+  final String reason;
+
+  Map<String, Object?> toJson() => {
+    'kind': discount ? 'discount' : 'charge',
+    'description': description.trim(),
+    'amount': amount,
+    'reason': reason.trim(),
+  };
 }

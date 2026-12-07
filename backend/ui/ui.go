@@ -33,6 +33,8 @@ const (
 	SectionServices Section = "services"
 	// SectionAppointments es reservar y "Mis citas".
 	SectionAppointments Section = "appointments"
+	// SectionAccounts es "Mis cuentas" y el saldo a favor.
+	SectionAccounts Section = "accounts"
 	// SectionMessages es el chat con el spa.
 	SectionMessages Section = "messages"
 	// SectionNotifications es la campana.

@@ -24,6 +24,8 @@ type NewAppointment struct {
 	StartsAt time.Time      `json:"starts_at"`
 	Notes    string         `json:"notes"`
 	Items    []booking.Item `json:"items"`
+	// PaymentMethod es cómo piensa pagar: cash, online o vacío (después).
+	PaymentMethod string `json:"payment_method"`
 }
 
 func (f *NewAppointment) Rules() validation.Rules {
@@ -31,6 +33,7 @@ func (f *NewAppointment) Rules() validation.Rules {
 		rule.Field(&f.StartsAt, rule.Required),
 		rule.Field(&f.Notes, rule.Max(500)),
 		rule.Field(&f.Items, rule.Required, rule.Max(booking.MaxItems)),
+		rule.Field(&f.PaymentMethod, rule.When(f.PaymentMethod != "", rule.In(models.PayCash, models.PayOnline))),
 	)
 }
 
@@ -98,6 +101,7 @@ func Store(r *web.Request) *web.Response {
 		CustomerPhone: &user.Phone,
 		Source:        models.SourceCustomer,
 		Notes:         form.Notes,
+		PaymentMethod: booking.PaymentMethodOf(form.PaymentMethod),
 		StartsAt:      form.StartsAt,
 		Lines:         lines,
 	})

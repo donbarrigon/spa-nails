@@ -218,6 +218,7 @@ final class _BookingPage {
           'starts_at': slot.startsAt.toUtc().toIso8601String(),
           'notes': _notes.value.trim(),
           'items': [for (final c in _cards) c.item.toJson()],
+          'payment_method': (query('select[name="payment_method"]', root) as web.HTMLSelectElement?)?.value ?? '',
         },
       );
       showState(root, 'done');
@@ -263,7 +264,7 @@ final class _ItemCard {
     final detail = this.detail;
     if (detail == null) return 0;
     final extras = extraIds;
-    return detail.card.price + detail.extras.where((e) => extras.contains(e.extraId)).fold(0, (s, e) => s + e.price);
+    return detail.card.finalPrice + detail.extras.where((e) => extras.contains(e.extraId)).fold(0, (s, e) => s + e.price);
   }
 
   BookingItem get item => BookingItem(

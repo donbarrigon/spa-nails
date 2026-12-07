@@ -4,14 +4,14 @@ import 'package:test/test.dart';
 void main() {
   group('UpdateProfileValidator', () {
     UpdateProfileValidator valid() => UpdateProfileValidator(
-          nickname: ' ana.perez ',
-          name: '  Ana   Pérez ',
-          birthdate: '1990-05-17',
-          documentType: DocumentType.cc,
-          document: '1.020.304.050',
-          address: ' Calle  10 # 20-30 ',
-          city: ' Bogotá ',
-        );
+      nickname: ' ana.perez ',
+      name: '  Ana   Pérez ',
+      birthdate: '1990-05-17',
+      documentType: DocumentType.cc,
+      document: '1.020.304.050',
+      address: ' Calle  10 # 20-30 ',
+      city: ' Bogotá ',
+    );
 
     test('acepta datos válidos y los normaliza', () {
       final form = valid()..prepareForValidation();
@@ -24,8 +24,7 @@ void main() {
     });
 
     test('los opcionales pueden ir vacíos', () {
-      final form = UpdateProfileValidator(nickname: 'ana.perez', name: 'Ana Pérez')
-        ..prepareForValidation();
+      final form = UpdateProfileValidator(nickname: 'ana.perez', name: 'Ana Pérez')..prepareForValidation();
       expect(form.validate(), isEmpty);
       expect(form.toJson()['document_type'], isNull);
     });
@@ -39,10 +38,11 @@ void main() {
     });
 
     test('fecha futura y ciudad con números', () {
-      final form = (valid()
-            ..birthdate = '2999-01-01'
-            ..city = 'Bogotá 2')
-        ..prepareForValidation();
+      final form =
+          (valid()
+              ..birthdate = '2999-01-01'
+              ..city = 'Bogotá 2')
+            ..prepareForValidation();
       expect(form.validate().keys, containsAll(['birthdate', 'city']));
     });
   });

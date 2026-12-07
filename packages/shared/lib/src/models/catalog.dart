@@ -358,12 +358,23 @@ final class CatalogCard {
     required this.category,
     required this.card,
     this.hasExtras = false,
+    this.promoPrice,
+    this.promoTitle = '',
   });
 
   final String id;
   final String name;
   final String shortDescription;
+
+  /// El precio del servicio; con promoción va tachado y se cobra [promoPrice].
   final int price;
+
+  /// El precio con la promoción vigente; `null` sin promoción.
+  final int? promoPrice;
+  final String promoTitle;
+
+  /// Lo que se cobra hoy por el servicio, sin extras.
+  int get finalPrice => promoPrice ?? price;
   final int durationMin;
   final String category;
   final ServiceCard card;
@@ -380,6 +391,8 @@ final class CatalogCard {
     category: json['category'] as String? ?? '',
     card: ServiceCard.fromJson(json['card'] as Map<String, Object?>? ?? const {}),
     hasExtras: json['has_extras'] as bool? ?? false,
+    promoPrice: json['promo_price'] as int?,
+    promoTitle: json['promo_title'] as String? ?? '',
   );
 }
 

@@ -2,6 +2,7 @@ import 'package:client/client.dart';
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 
+import '../features/accounts/my_accounts_page.dart';
 import '../features/appointments/my_appointments_page.dart';
 import '../features/dashboard/widgets/dashboard_views.dart';
 import '../features/messages/conversation_page.dart';
@@ -26,6 +27,9 @@ Future<void> openAppLink(AppDeps deps, NavigatorState navigator, String link) as
       case AppointmentLink(:final id):
         final appointment = await deps.bookingApi.appointment(id);
         await navigator.push(MaterialPageRoute<void>(builder: (_) => AppointmentDetailPage(appointment: appointment)));
+      case AccountLink(:final id):
+        final account = await deps.billingApi.account(id);
+        await navigator.push(MaterialPageRoute<void>(builder: (_) => AccountDetailPage(account: account)));
       case StaffAppointmentLink(:final id):
         final appointment = await deps.agendaAdminApi.appointment(id);
         final local = toLocal(appointment.startsAt);

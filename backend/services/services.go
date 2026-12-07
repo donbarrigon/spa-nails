@@ -10,12 +10,15 @@ import (
 	"app/google"
 	"app/push"
 	"app/whatsapp"
+	"app/wompi"
 )
 
 type Services struct {
 	WhatsApp *whatsapp.Client
 	Google   *google.Verifier
 	Push     *push.Sender
+	// Wompi es el pago en línea; Enabled() dice si está configurado.
+	Wompi *wompi.Client
 	// Realtime es el servidor de WebSockets (Reverb) al que se conectan la
 	// app y la web para recibir mensajes y avisos en vivo.
 	Realtime Realtime
@@ -35,6 +38,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		WhatsApp: whatsapp.New(env),
 		Google:   google.New(env),
 		Push:     push.New(env),
+		Wompi:    wompi.New(env),
 		Realtime: Realtime{
 			Enabled: env.String("BROADCAST_CONNECTION", "") == "reverb",
 			Key:     env.String("REVERB_APP_KEY", ""),

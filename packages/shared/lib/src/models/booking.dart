@@ -1,4 +1,5 @@
 import 'bson.dart';
+import 'billing.dart';
 
 /// Hora del local: Colombia, UTC−5 sin horario de verano. Las horas de la
 /// API vienen en UTC; se muestran siempre en la hora del local, no en la
@@ -121,6 +122,9 @@ final class AppointmentItem {
     required this.endsAt,
     required this.status,
     this.statusReason,
+    this.promotionName = '',
+    this.promotionDiscount = 0,
+    this.requestedServiceName,
   });
 
   final String id;
@@ -139,6 +143,14 @@ final class AppointmentItem {
   /// El motivo del rechazo.
   final String? statusReason;
 
+  /// La promoción del servicio al reservar y lo que descuenta.
+  final String promotionName;
+  final int promotionDiscount;
+
+  /// El servicio que se pidió, si al cerrar se cobró otro.
+  final String? requestedServiceName;
+
+  /// El servicio más sus extras, sin la promoción.
   int get price => servicePrice + extras.fold(0, (sum, e) => sum + e.price);
 
   factory AppointmentItem.fromJson(Map<String, Object?> json) => AppointmentItem(
@@ -157,6 +169,9 @@ final class AppointmentItem {
     endsAt: readDate(json['ends_at']),
     status: AppointmentStatus.parse(json['status']),
     statusReason: json['status_reason'] as String?,
+    promotionName: json['promotion_name'] as String? ?? '',
+    promotionDiscount: json['promotion_discount'] as int? ?? 0,
+    requestedServiceName: (json['requested'] as Map<String, Object?>?)?['service_name'] as String?,
   );
 }
 
@@ -178,7 +193,19 @@ final class Appointment {
     this.confirmBy,
     this.changeUntil,
     this.requests = const [],
+    this.paymentMethod,
+    this.accountId,
+    this.pendingAccounts = 0,
   });
+
+  /// Cómo dijo el cliente que pagaría; `null` si no eligió.
+  final PaymentMethod? paymentMethod;
+
+  /// La cuenta de la cita, si ya se generó.
+  final String? accountId;
+
+  /// Las otras cuentas por pagar del titular (advertencia para el personal).
+  final int pendingAccounts;
 
   final String id;
 
@@ -244,6 +271,9 @@ final class Appointment {
       for (final r in json['requests'] as List<Object?>? ?? const [])
         AppointmentRequest.fromJson(r! as Map<String, Object?>),
     ],
+    paymentMethod: PaymentMethod.tryParse(json['payment_method']),
+    accountId: json['account_id'] == null ? null : readId(json['account_id']),
+    pendingAccounts: json['pending_accounts'] as int? ?? 0,
   );
 }
 

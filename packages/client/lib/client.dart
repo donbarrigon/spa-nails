@@ -6,6 +6,7 @@ library;
 export 'src/agenda_admin_api.dart';
 export 'src/api_client.dart';
 export 'src/api_exception.dart';
+export 'src/billing_api.dart';
 export 'src/booking_api.dart';
 export 'src/catalog_admin_api.dart';
 export 'src/catalog_api.dart';

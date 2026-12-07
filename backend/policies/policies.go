@@ -50,6 +50,19 @@ var Permissions = []models.Permission{
 	{Name: "conversations.viewAny", Description: "Ver y responder los mensajes de todos los clientes con el spa"},
 	{Name: "conversations.create", Description: "Crear grupos de conversación, internos o con clientes"},
 	{Name: "conversations.update", Description: "Cambiar el título y los miembros de cualquier grupo"},
+	{Name: "accounts.viewAny", Description: "Ver todas las cuentas y el saldo a favor de los clientes"},
+	{Name: "accounts.update", Description: "Agregar conceptos y descuentos, aplicar códigos, registrar pagos, anular cuentas y devolver saldo a favor"},
+	{Name: "promotions.viewAny", Description: "Ver todas las promociones, también los borradores"},
+	{Name: "promotions.create", Description: "Crear promociones"},
+	{Name: "promotions.update", Description: "Editar promociones"},
+	{Name: "promotions.delete", Description: "Mandar promociones a la papelera"},
+	{Name: "promotions.restore", Description: "Recuperar promociones de la papelera"},
+	{Name: "promotions.publish", Description: "Publicar y quitar promociones"},
+	{Name: "discount_codes.viewAny", Description: "Ver los códigos de descuento y sus usos"},
+	{Name: "discount_codes.create", Description: "Crear códigos de descuento"},
+	{Name: "discount_codes.update", Description: "Editar códigos de descuento"},
+	{Name: "discount_codes.delete", Description: "Mandar códigos de descuento a la papelera"},
+	{Name: "discount_codes.restore", Description: "Recuperar códigos de descuento de la papelera"},
 }
 
 // permission es el nombre del permiso de una habilidad: "services.update".

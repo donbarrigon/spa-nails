@@ -4,15 +4,13 @@ import 'package:test/test.dart';
 void main() {
   group('UserLoginValidator', () {
     test('normaliza el teléfono y valida', () {
-      final form = UserLoginValidator(user: ' 0057 300 123 4567 ', password: 'secreta123')
-        ..prepareForValidation();
+      final form = UserLoginValidator(user: ' 0057 300 123 4567 ', password: 'secreta123')..prepareForValidation();
       expect(form.user, '+573001234567');
       expect(form.validate(), isEmpty);
     });
 
     test('pasa el email a minúsculas', () {
-      final form = UserLoginValidator(user: ' Ana@Correo.COM ', password: 'x')
-        ..prepareForValidation();
+      final form = UserLoginValidator(user: ' Ana@Correo.COM ', password: 'x')..prepareForValidation();
       expect(form.user, 'ana@correo.com');
     });
 
@@ -29,13 +27,13 @@ void main() {
 
   group('UserRegisterValidator', () {
     UserRegisterValidator valid() => UserRegisterValidator(
-          nickname: 'ana.perez',
-          name: '  Ana   Pérez ',
-          email: 'ANA@correo.com',
-          phone: '+57 300 123 4567',
-          password: 'secreta123',
-          passwordConfirmation: 'secreta123',
-        );
+      nickname: 'ana.perez',
+      name: '  Ana   Pérez ',
+      email: 'ANA@correo.com',
+      phone: '+57 300 123 4567',
+      password: 'secreta123',
+      passwordConfirmation: 'secreta123',
+    );
 
     test('acepta un registro válido y lo normaliza', () {
       final form = valid()..prepareForValidation();
@@ -59,13 +57,13 @@ void main() {
   group('confirmación de contraseña', () {
     test('el registro exige repetirla y que coincida', () {
       UserRegisterValidator form(String confirmation) => UserRegisterValidator(
-            nickname: 'ana.perez',
-            name: 'Ana Pérez',
-            email: 'ana@correo.com',
-            phone: '+573001234567',
-            password: 'secreta123',
-            passwordConfirmation: confirmation,
-          );
+        nickname: 'ana.perez',
+        name: 'Ana Pérez',
+        email: 'ana@correo.com',
+        phone: '+573001234567',
+        password: 'secreta123',
+        passwordConfirmation: confirmation,
+      );
       expect(form('').validate()['password_confirmation'], 'Repite la contraseña');
       expect(form('secreta12').validate()['password_confirmation'], 'Las contraseñas no coinciden');
       expect(form('secreta123').validate(), isEmpty);

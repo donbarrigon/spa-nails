@@ -3,9 +3,13 @@
 package services
 
 import (
+	"strconv"
+
 	"go.laravel.com/web"
 
 	"app/catalog"
+	"app/models"
+	"app/promotions"
 	"app/ui"
 )
 
@@ -34,10 +38,15 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	active, err := promotions.LoadActive(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	active.Sort(services)
 	if r.ExpectsJSON() {
 		cards := []catalog.Card{}
 		for _, service := range services {
-			cards = append(cards, catalog.CardOf(service.ID, service.Published.V))
+			cards = append(cards, catalog.CardOf(service.ID, service.Published.V).WithPromo(active))
 		}
 		return web.JSON(cards)
 	}
@@ -50,7 +59,7 @@ func Index(r *web.Request) *web.Response {
 
 	return web.View("catalog.index", IndexPage{
 		Page:       ui.NewPage(r, "Servicios", ui.SectionServices),
-		Cards:      catalog.PublishedCards(services),
+		Cards:      promoCards(services, active),
 		Categories: categories,
 		Filters:    filters,
 	})
@@ -69,13 +78,34 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	active, err := promotions.LoadActive(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	if r.ExpectsJSON() {
-		return web.JSON(catalog.DetailOf(service.ID, content, extras, recommended))
+		return web.JSON(catalog.DetailOf(service.ID, content, extras, recommended).WithPromo(active))
+	}
+	prices := map[string]int64{strconv.FormatInt(service.ID, 10): content.Price}
+	for _, other := range recommended {
+		prices[strconv.FormatInt(other.ID, 10)] = other.Published.V.Price
 	}
 
 	return web.View("catalog.show", catalog.ServicePage{
 		Page:     ui.NewPage(r, content.Name, ui.SectionServices),
-		Detail:   catalog.NewDetail(service.ID, content, extras, recommended),
+		Detail:   catalog.NewDetail(service.ID, content, extras, recommended).WithPromo(active, prices),
 		BackHref: "/services",
 	})
+}
+
+// promoCards son las tarjetas de lo publicado con su promoción vigente.
+func promoCards(services []models.Service, active promotions.Active) []catalog.CardView {
+	var cards []catalog.CardView
+	for _, service := range services {
+		if service.Published != nil {
+			content := service.Published.V
+			cards = append(cards, catalog.NewCard(service.ID, content).WithPromo(active, content.Price))
+		}
+	}
+
+	return cards
 }

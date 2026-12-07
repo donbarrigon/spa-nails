@@ -75,6 +75,7 @@ sealed class AppLink {
       ['messages'] => const MessagesLink(),
       ['appointments', final id] => AppointmentLink(id),
       ['agenda', 'appointments', final id] => StaffAppointmentLink(id),
+      ['accounts', final id] => AccountLink(id),
       ['notifications'] => const NotificationsLink(),
       _ => const UnknownLink(),
     };
@@ -99,6 +100,12 @@ final class AppointmentLink extends AppLink {
 /// Una cita en la agenda del personal.
 final class StaffAppointmentLink extends AppLink {
   const StaffAppointmentLink(this.id);
+  final String id;
+}
+
+/// Una cuenta en "Mis cuentas".
+final class AccountLink extends AppLink {
+  const AccountLink(this.id);
   final String id;
 }
 
@@ -171,9 +178,6 @@ abstract final class ContactLinks {
   static Uri call(String phone) => Uri(scheme: 'tel', path: phone);
 
   /// WhatsApp quiere el número sin + ni espacios.
-  static Uri whatsApp(String phone, {String text = ''}) => Uri.https(
-    'wa.me',
-    '/${phone.replaceAll(RegExp(r'[^0-9]'), '')}',
-    text.isEmpty ? null : {'text': text},
-  );
+  static Uri whatsApp(String phone, {String text = ''}) =>
+      Uri.https('wa.me', '/${phone.replaceAll(RegExp(r'[^0-9]'), '')}', text.isEmpty ? null : {'text': text});
 }

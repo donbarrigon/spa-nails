@@ -17,6 +17,7 @@ import (
 	"app/catalog"
 	"app/history"
 	"app/models"
+	"app/promotions"
 )
 
 // MaxItems es cuántos ítems lleva como mucho una cita.
@@ -47,6 +48,10 @@ type Line struct {
 	ServicePrice int64
 	DurationMin  int
 	Extras       []models.ItemExtra
+	// La promoción vigente del servicio, si tiene: queda congelada en el ítem.
+	PromotionID       *int64
+	PromotionName     string
+	PromotionDiscount int64
 }
 
 // Lines revisa los items: el servicio publicado y activo, los extras que
@@ -55,6 +60,10 @@ type Line struct {
 func Lines(ctx context.Context, items []Item) ([]Line, validation.Errors, error) {
 	var invalid validation.Errors
 	lines := make([]Line, 0, len(items))
+	active, err := promotions.LoadActive(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	for i, item := range items {
 		field := func(name string) string { return fmt.Sprintf("items.%d.%s", i, name) }
 		service, err := catalog.Published().Find(ctx, int64(item.ServiceID))
@@ -73,6 +82,9 @@ func Lines(ctx context.Context, items []Item) ([]Line, validation.Errors, error)
 			ServicePrice: content.Price,
 			DurationMin:  content.DurationMin,
 			Extras:       []models.ItemExtra{},
+		}
+		if promotion, discount, ok := active.Best(service.ID, content.Price); ok {
+			line.PromotionID, line.PromotionName, line.PromotionDiscount = &promotion.ID, promotion.Title, discount
 		}
 		extras, err := offeredExtras(ctx, content, item.ExtraIDs)
 		if err != nil {
@@ -151,6 +163,7 @@ type Booking struct {
 	CustomerPhone *string
 	Source        models.AppointmentSource
 	Notes         string
+	PaymentMethod *models.PaymentMethod
 	StartsAt      time.Time
 	Lines         []Line
 }
@@ -195,6 +208,7 @@ func Book(ctx context.Context, b Booking) (models.Appointment, error) {
 			Source:        b.Source,
 			CreatedBy:     history.Actor(ctx),
 			Notes:         b.Notes,
+			PaymentMethod: b.PaymentMethod,
 			StartsAt:      b.StartsAt,
 			EndsAt:        end(placements),
 		}
@@ -217,6 +231,9 @@ func Book(ctx context.Context, b Booking) (models.Appointment, error) {
 				StartsAt:           placements[i].StartsAt,
 				EndsAt:             placements[i].EndsAt,
 				Status:             status,
+				PromotionID:        line.PromotionID,
+				PromotionName:      line.PromotionName,
+				PromotionDiscount:  line.PromotionDiscount,
 			}
 			if err := model.Create(ctx, &item); err != nil {
 				return err
@@ -249,4 +266,13 @@ func extrasMinutes(extras []models.ItemExtra) int {
 	}
 
 	return total
+}
+
+// PaymentMethodOf es el método que eligió el cliente; nil si no eligió.
+func PaymentMethodOf(method string) *models.PaymentMethod {
+	if method == "" {
+		return nil
+	}
+
+	return new(models.PaymentMethod(method))
 }

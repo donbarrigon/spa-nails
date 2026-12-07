@@ -8,20 +8,24 @@ import (
 
 // restores son las habilidades de recuperar cada tabla de la papelera.
 var restores = map[string]func() auth.Ability[models.User]{
-	services: RestoreService,
-	extras:   RestoreExtra,
-	users:    RestoreUser,
-	closures: RestoreClosure,
-	timeOffs: RestoreTimeOff,
+	services:      RestoreService,
+	extras:        RestoreExtra,
+	users:         RestoreUser,
+	closures:      RestoreClosure,
+	timeOffs:      RestoreTimeOff,
+	promotions:    RestorePromotion,
+	discountCodes: RestoreDiscountCode,
 }
 
 // forceDeletes son las de borrar del todo; hoy todas son solo del admin.
 var forceDeletes = map[string]func() auth.Ability[models.User]{
-	services: ForceDeleteService,
-	extras:   ForceDeleteExtra,
-	users:    ForceDeleteUser,
-	closures: ForceDeleteClosure,
-	timeOffs: ForceDeleteTimeOff,
+	services:      ForceDeleteService,
+	extras:        ForceDeleteExtra,
+	users:         ForceDeleteUser,
+	closures:      ForceDeleteClosure,
+	timeOffs:      ForceDeleteTimeOff,
+	promotions:    ForceDeletePromotion,
+	discountCodes: ForceDeleteDiscountCode,
 }
 
 // ViewAnyTrash deja ver la papelera a quien pueda recuperar algo de ella.

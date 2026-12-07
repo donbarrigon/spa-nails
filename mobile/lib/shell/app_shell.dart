@@ -7,12 +7,16 @@ import '../core/layout.dart';
 
 import 'package:shared/shared.dart';
 
+import '../features/accounts/my_accounts_page.dart';
 import '../features/appointments/my_appointments_page.dart';
 import '../features/auth/session/session_bloc.dart';
 import '../features/catalog/services_page.dart';
+import '../features/dashboard/accounts/accounts_page.dart';
 import '../features/dashboard/agenda/agenda_page.dart';
 import '../features/dashboard/catalog/catalog_page.dart';
 import '../features/dashboard/closures/closures_page.dart';
+import '../features/dashboard/promotions/discount_codes_page.dart';
+import '../features/dashboard/promotions/promotions_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
 import '../features/dashboard/settings/booking_settings_page.dart';
 import '../features/dashboard/staff/staff_page.dart';
@@ -35,6 +39,9 @@ enum AppSection {
   /// Solo con sesión.
   appointments('Mis citas', Icons.calendar_month_outlined),
 
+  /// Solo con sesión: sus cuentas y el saldo a favor.
+  myAccounts('Mis cuentas', Icons.receipt_long_outlined),
+
   /// Solo con sesión: el chat con el spa, grupos y (personal) clientes.
   messages('Mensajes', Icons.forum_outlined),
 
@@ -47,17 +54,29 @@ enum AppSection {
   /// También la ve el personal, sin permisos: sus propias citas.
   agenda('Agenda', Icons.event_note_outlined, permissions: ['appointments.viewAny']),
 
+  /// También la ve el personal, sin permisos: las cuentas de sus citas.
+  accounts('Cuentas', Icons.point_of_sale_outlined, permissions: ['accounts.viewAny']),
   catalog('Catálogo', Icons.design_services_outlined, permissions: ['services.viewAny']),
   extras('Extras', Icons.add_circle_outline, permissions: ['extras.viewAny']),
   staff('Personal', Icons.badge_outlined, permissions: ['users.viewAny']),
   closures('Cierres', Icons.event_busy_outlined, permissions: ['closures.viewAny']),
+  promotions('Promociones', Icons.local_offer_outlined, permissions: ['promotions.viewAny']),
+  codes('Códigos', Icons.confirmation_number_outlined, permissions: ['discount_codes.viewAny']),
   settings('Configuración', Icons.tune, permissions: ['settings.view']),
 
   /// Quien puede recuperar algo de ella.
   trash(
     'Papelera',
     Icons.delete_outline,
-    permissions: ['services.restore', 'extras.restore', 'users.restore', 'closures.restore', 'time_offs.restore'],
+    permissions: [
+      'services.restore',
+      'extras.restore',
+      'users.restore',
+      'closures.restore',
+      'time_offs.restore',
+      'promotions.restore',
+      'discount_codes.restore',
+    ],
   );
 
   const AppSection(this.label, this.icon, {this.permissions = const []});
@@ -72,8 +91,8 @@ enum AppSection {
 
   bool visibleTo(SessionUser? user) => switch (this) {
     home || services => true,
-    profile || appointments || messages || notifications => user != null,
-    agenda => user != null && (user.isEmployee || permissions.any(user.can)),
+    profile || appointments || myAccounts || messages || notifications => user != null,
+    agenda || accounts => user != null && (user.isEmployee || permissions.any(user.can)),
     _ => user != null && permissions.any(user.can),
   };
 }
@@ -109,6 +128,10 @@ class _AppShellState extends State<AppShell> {
         AppSection.home => const HomePage(),
         AppSection.services => const ServicesPage(),
         AppSection.appointments => const MyAppointmentsPage(),
+        AppSection.myAccounts => const MyAccountsPage(),
+        AppSection.accounts => const AccountsPage(),
+        AppSection.promotions => const PromotionsPage(),
+        AppSection.codes => const DiscountCodesPage(),
         AppSection.messages => const ConversationsPage(),
         AppSection.notifications => const NotificationsPage(),
         AppSection.profile => const ProfilePage(),

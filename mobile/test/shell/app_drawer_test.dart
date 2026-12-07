@@ -33,10 +33,13 @@ void main() {
   test('el admin y el comodín ven todo el dashboard', () {
     final all = [
       AppSection.agenda,
+      AppSection.accounts,
       AppSection.catalog,
       AppSection.extras,
       AppSection.staff,
       AppSection.closures,
+      AppSection.promotions,
+      AppSection.codes,
       AppSection.settings,
       AppSection.trash,
     ];
@@ -45,7 +48,8 @@ void main() {
   });
 
   test('la manicurista ve su agenda sin permisos; el cliente, sus citas', () {
-    expect(_dashboard(_user(employee: true)), [AppSection.agenda]);
+    expect(_dashboard(_user(employee: true)), [AppSection.agenda, AppSection.accounts]);
+    expect(AppSection.myAccounts.visibleTo(_user()), isTrue);
     expect(AppSection.appointments.visibleTo(_user()), isTrue);
     expect(AppSection.appointments.visibleTo(null), isFalse);
   });

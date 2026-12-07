@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/billing"
 	"app/booking"
 	"app/models"
 	"app/policies"
@@ -81,6 +82,11 @@ func Update(r *web.Request) *web.Response {
 
 		if err := booking.Refresh(ctx, &appointment, "Appointment item "+string(form.Status)); err != nil {
 			return err
+		}
+		if form.Status == models.StatusCompleted {
+			if _, err := billing.ItemClosed(ctx, &appointment); err != nil {
+				return err
+			}
 		}
 		for _, updated := range appointment.Items {
 			if updated.ID == item.ID {

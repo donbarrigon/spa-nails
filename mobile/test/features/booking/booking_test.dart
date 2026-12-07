@@ -150,6 +150,7 @@ Future<void> _pump(WidgetTester tester, Widget page, {SessionUser? user, bool ke
         ('GET', '/api/admin/appointments') => (200, _agenda),
         ('POST', '/api/appointments/9/cancellation') => (200, _appointment('cancelled')),
         ('PUT', '/api/admin/appointment-requests/3') => (200, _appointment('cancelled')),
+        ('PUT', '/api/admin/appointment-items/5/closure') => (200, _appointment('completed')),
         ('PUT', '/api/admin/appointment-items/5/status') => (200, _appointment((body! as Map)['status'] as String)),
         _ => (404, null),
       };
@@ -278,6 +279,47 @@ void main() {
     expect(body, {'status': 'confirmed', 'reason': ''});
     expect(find.text('Confirmada'), findsWidgets);
     expect(find.text('Empezar'), findsOneWidget);
+  });
+
+  testWidgets('al terminar, la manicurista cierra el servicio con sus extras y un ajuste con motivo', (tester) async {
+    _agenda = [_appointment('in_progress')];
+    await _pump(
+      tester,
+      const AgendaPage(),
+      user: _user(roles: const ['manicurist'], id: '3'),
+      keepAgenda: true,
+    );
+
+    await tester.tap(find.text('Terminar'));
+    await _settle(tester);
+    expect(find.text('Terminar Manicure rusa'), findsOneWidget);
+    expect(find.text('Piedras +\$6.000'), findsOneWidget);
+
+    await tester.tap(find.text('Agregar cargo o descuento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descuento'));
+    await tester.enterText(find.widgetWithText(TextField, 'Concepto'), 'Uña rota');
+    await tester.enterText(find.widgetWithText(TextField, 'Valor (pesos)'), '5000');
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    expect(find.text('El motivo es obligatorio.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Motivo'), 'Se rompió al limar');
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Terminar'));
+    await _settle(tester);
+
+    final (method, path, body) = _requests.last;
+    expect((method, path), ('PUT', '/api/admin/appointment-items/5/closure'));
+    expect(body, {
+      'service_id': '1',
+      'extra_ids': ['7'],
+      'adjustments': [
+        {'kind': 'discount', 'description': 'Uña rota', 'amount': 5000, 'reason': 'Se rompió al limar'},
+      ],
+    });
+    expect(find.text('Completada'), findsWidgets);
   });
 
   testWidgets('el encargado puede reasignar y agendar', (tester) async {

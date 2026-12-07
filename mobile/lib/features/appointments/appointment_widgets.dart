@@ -53,6 +53,9 @@ class AppointmentItemTile extends StatelessWidget {
                   if (item.extras.isNotEmpty)
                     Text('Extras: ${item.extras.map((e) => e.name).join(', ')}', style: muted),
                   if (item.statusReason case final reason?) Text('Motivo: $reason', style: muted),
+                  if (item.promotionDiscount > 0)
+                    Text('${item.promotionName}: −${formatMoney(item.promotionDiscount)}', style: muted),
+                  if (item.requestedServiceName case final requested?) Text('Se pidió: $requested', style: muted),
                   const SizedBox(height: 4),
                   AppointmentStatusChip(item.status),
                 ],

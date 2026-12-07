@@ -68,7 +68,7 @@ class ServiceCardTile extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      Text(formatMoney(card.price), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      PromoPrice(card, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       const Spacer(),
                       Icon(Icons.schedule, size: 16, color: scheme.onSurfaceVariant),
                       const SizedBox(width: 4),
@@ -89,6 +89,47 @@ class ServiceCardTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// El precio; con promoción vigente, la insignia Promo, el precio tachado y
+/// el de la promoción.
+class PromoPrice extends StatelessWidget {
+  const PromoPrice(this.card, {super.key, this.style, this.color});
+
+  final CatalogCard card;
+  final TextStyle? style;
+
+  /// El color del texto tachado (sobre fondos de color).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (card.promoPrice == null) return Text(formatMoney(card.price), style: style);
+    return Wrap(
+      spacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Tooltip(
+          message: card.promoTitle,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(6)),
+            child: Text(
+              'Promo',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onTertiaryContainer),
+            ),
+          ),
+        ),
+        Text(
+          formatMoney(card.price),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(decoration: TextDecoration.lineThrough, color: color ?? scheme.onSurfaceVariant),
+        ),
+        Text(formatMoney(card.finalPrice), style: style),
+      ],
     );
   }
 }

@@ -20,6 +20,7 @@
         <div class="booking-slots" id="booking-slots" aria-live="polite"></div>
 
         {{template "components.app-text-field" (dict "Name" "notes" "Label" "Notas para el local" "Hint" "Opcional" "Maxlength" 500)}}
+        {{template "components.app-select" (dict "Name" "payment_method" "Label" "¿Cómo piensas pagar?" "Options" (render "appointments.create.payments" (dict)))}}
         <div class="appointment-total"><span class="text-title-medium">Total</span><span class="text-title-large" id="booking-total">$0</span></div>
         {{template "components.message-banner" (dict "ID" "booking-error")}}
         {{template "components.app-button" (dict "Label" "Reservar" "Kind" "button" "ID" "booking-submit")}}
@@ -56,4 +57,10 @@
 
 {{define "appointments.create.anyone"}}
 <option value="">Cualquiera disponible</option>
+{{end}}
+
+{{define "appointments.create.payments"}}
+<option value="">Lo decido después</option>
+<option value="cash">En el local, en efectivo</option>
+<option value="online">En línea (PSE, Nequi, tarjeta)</option>
 {{end}}

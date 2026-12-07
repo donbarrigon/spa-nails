@@ -21,4 +21,7 @@ var All = []db.Migration{
 	{Name: "2026_12_07_000001_create_notifications_table", Run: createNotificationsTable},
 	{Name: "2026_12_07_000002_grant_conversation_permissions", Run: grantConversationPermissions},
 	{Name: "2026_12_07_000003_create_appointment_requests_table", Run: createAppointmentRequestsTable},
+	{Name: "2026_12_08_000000_create_accounts_table", Run: createAccountsTable},
+	{Name: "2026_12_08_000001_create_promotions_table", Run: createPromotionsTable},
+	{Name: "2026_12_08_000002_grant_account_permissions", Run: grantAccountPermissions},
 }

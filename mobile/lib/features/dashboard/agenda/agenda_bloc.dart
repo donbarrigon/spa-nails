@@ -33,11 +33,22 @@ final class AgendaItemReassigned extends AgendaEvent {
 
 /// El personal cancela [itemIds] (vacío = toda la cita).
 final class AgendaAppointmentCancelled extends AgendaEvent {
-  const AgendaAppointmentCancelled(this.appointment, this.itemIds, {this.reason = ''});
+  const AgendaAppointmentCancelled(this.appointment, this.itemIds, {this.reason = '', this.gift});
 
   final Appointment appointment;
   final List<String> itemIds;
   final String reason;
+  final CompensationGift? gift;
+}
+
+/// Se termina un servicio con lo realizado y sus ajustes.
+final class AgendaItemClosed extends AgendaEvent {
+  const AgendaItemClosed(this.item, this.serviceId, this.extraIds, this.adjustments);
+
+  final AppointmentItem item;
+  final String serviceId;
+  final List<String> extraIds;
+  final List<Adjustment> adjustments;
 }
 
 /// Se aprueba o rechaza una solicitud de cancelar o reprogramar.
@@ -109,10 +120,16 @@ class AgendaBloc extends Bloc<AgendaEvent, AgendaState> {
           () => _api.reassignItem(item.id, employeeId, startsAt: startsAt),
           '${item.serviceName} de ${item.personName} quedó reasignado.',
         );
-      case AgendaAppointmentCancelled(:final appointment, :final itemIds, :final reason):
+      case AgendaAppointmentCancelled(:final appointment, :final itemIds, :final reason, :final gift):
         yield* _replace(
-          () => _api.cancel(appointment.id, itemIds: itemIds, reason: reason),
-          'Cancelamos ${itemIds.isEmpty ? 'la cita' : 'lo elegido'} de ${appointment.customerName}. Le avisamos.',
+          () => _api.cancel(appointment.id, itemIds: itemIds, reason: reason, gift: gift),
+          'Cancelamos ${itemIds.isEmpty ? 'la cita' : 'lo elegido'} de ${appointment.customerName}. Le avisamos'
+          '${gift == null ? '' : ' y le regalamos un código'}.',
+        );
+      case AgendaItemClosed(:final item, :final serviceId, :final extraIds, :final adjustments):
+        yield* _replace(
+          () => _api.closeItem(item.id, serviceId: serviceId, extraIds: extraIds, adjustments: adjustments),
+          '${item.personName} terminó. La cuenta quedó al día.',
         );
       case AgendaRequestDecided(:final request, :final approve, :final note, :final surcharge, :final startsAt):
         yield* _replace(

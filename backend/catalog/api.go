@@ -18,6 +18,10 @@ type Card struct {
 	Card        models.Card `json:"card"`
 	// HasExtras avisa que puede tener costo adicional.
 	HasExtras bool `json:"has_extras"`
+	// PromoPrice es el precio con la promoción vigente (Price va tachado);
+	// null sin promoción.
+	PromoPrice *int64 `json:"promo_price"`
+	PromoTitle string `json:"promo_title,omitempty"`
 }
 
 // Detail es el detalle de un servicio en la API. Las secciones van tal cual; las de

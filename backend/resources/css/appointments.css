@@ -130,3 +130,14 @@
     display: grid;
     gap: 12px;
 }
+
+.account-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+}
+.account-line__discount {
+    color: var(--color-success, #2e7d32);
+}

@@ -21,11 +21,8 @@ typedef ChannelAuthorizer = Future<String> Function(String socketId, String chan
 /// suscribe a los canales privados con la firma del backend, responde los
 /// ping y se reconecta solo (1 s, 2 s, 4 s... hasta 30 s) si se cae.
 class RealtimeClient {
-  RealtimeClient({
-    required this.uri,
-    required this.authorize,
-    WebSocketChannel Function(Uri uri)? connect,
-  }) : _connect = connect ?? WebSocketChannel.connect;
+  RealtimeClient({required this.uri, required this.authorize, WebSocketChannel Function(Uri uri)? connect})
+    : _connect = connect ?? WebSocketChannel.connect;
 
   final Uri uri;
   final ChannelAuthorizer authorize;

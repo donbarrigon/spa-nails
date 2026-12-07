@@ -33,6 +33,8 @@ var Entities = []string{
 	models.Entity[models.User](),
 	models.Entity[models.Closure](),
 	models.Entity[models.TimeOff](),
+	models.Entity[models.Promotion](),
+	models.Entity[models.DiscountCode](),
 }
 
 // Send mueve record a la papelera y lo borra de su tabla, en una transacción.
@@ -103,6 +105,8 @@ func Name(item *models.Trash) string {
 	var data struct {
 		Name   string `json:"name"`
 		Reason string `json:"reason"`
+		Title  string `json:"title"`
+		Code   string `json:"code"`
 		Draft  struct {
 			Name string `json:"name"`
 		} `json:"draft"`
@@ -110,6 +114,12 @@ func Name(item *models.Trash) string {
 	_ = json.Unmarshal(item.Data.V, &data)
 	if data.Name != "" {
 		return data.Name
+	}
+	if data.Title != "" {
+		return data.Title
+	}
+	if data.Code != "" {
+		return data.Code
 	}
 	if data.Reason != "" {
 		return data.Reason

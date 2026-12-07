@@ -6,6 +6,7 @@ import '../../components/app_button.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/page_body.dart';
 import '../../core/deps.dart';
+import '../accounts/my_accounts_page.dart';
 import '../booking/booking_page.dart';
 import '../dashboard/widgets/dashboard_views.dart';
 import 'appointment_changes.dart';
@@ -225,6 +226,20 @@ class _AppointmentDetailPageState extends State<AppointmentDetailPage> {
     );
   }
 
+  /// La cuenta de la cita (la genera si falta, para pagar por adelantado).
+  Future<void> _openAccount() async {
+    final api = AppDeps.of(context).billingApi;
+    try {
+      final account = switch (_appointment.accountId) {
+        final id? => await api.account(id),
+        null => await api.prepay(_appointment.id),
+      };
+      if (mounted) await AccountDetailPage.open(context, account);
+    } on Object catch (e) {
+      if (mounted) showMessage(context, errorMessage(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appointment = _appointment;
@@ -265,6 +280,14 @@ class _AppointmentDetailPageState extends State<AppointmentDetailPage> {
               Text(formatMoney(appointment.total), style: text.titleLarge),
             ],
           ),
+          if (appointment.accountId != null || (changeable && appointment.paymentMethod == PaymentMethod.online))
+            AppButton(
+              label: appointment.accountId == null ? 'Pagar por adelantado' : 'Ver cuenta',
+              icon: Icons.receipt_long_outlined,
+              onPressed: _busy ? null : _openAccount,
+            )
+          else if (changeable)
+            AppButton.text(label: 'Pagar por adelantado', expand: true, onPressed: _busy ? null : _openAccount),
           for (final request in appointment.requests)
             Card(
               margin: EdgeInsets.zero,

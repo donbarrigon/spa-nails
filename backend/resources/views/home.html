@@ -7,6 +7,22 @@
 {{template "components.app-top-bar" (dict "Title" "Inicio" "ShowMenu" true)}}
 <main>
 <div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{- with .Popup}}
+    <dialog class="card promo-dialog" open aria-labelledby="promo-dialog-title">
+        <h2 class="text-title-large" id="promo-dialog-title">{{if eq (len .) 1}}Nueva promoción{{else}}Nuevas promociones{{end}}</h2>
+        {{- range .}}{{template "home.promotion" .}}{{end}}
+        <form method="dialog" class="promo-dialog__actions">
+            {{template "components.app-button" (dict "Label" "Ver servicios" "Href" "/services" "Variant" "outlined")}}
+            {{template "components.app-button" (dict "Label" "Cerrar")}}
+        </form>
+    </dialog>
+    {{- end}}
+    {{- with .Promotions}}
+    <section class="promo-list">
+        <h2 class="text-title-large">Promociones</h2>
+        {{- range .}}<a class="card promo-card" href="/services">{{template "home.promotion" .}}</a>{{end}}
+    </section>
+    {{- end}}
     {{- with .User}}
     <h2 class="text-headline-medium">Hola, {{.FirstName}}</h2>
     <section class="card session-card">
@@ -43,4 +59,13 @@
     {{- end}}
 </div>
 </main>
+{{end}}
+
+{{define "home.promotion"}}
+<div class="promo">
+    {{- with .ImageURL}}<img class="promo__image" src="{{.}}" alt="">{{end}}
+    <p class="text-title-medium">{{.Title}}</p>
+    <p class="text-label-large promo__offer">{{.Offer}} · hasta el {{.Until}}</p>
+    {{- with .Description}}<p class="text-body-medium text-variant">{{.}}</p>{{end}}
+</div>
 {{end}}

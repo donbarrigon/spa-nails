@@ -27,6 +27,8 @@ type Appointment struct {
 	Source        AppointmentSource `json:"source"`
 	CreatedBy     *int64            `json:"created_by,string"`
 	Notes         string            `json:"notes" db:",default"`
+	// PaymentMethod es cómo piensa pagar: cash, online o nil (no dijo).
+	PaymentMethod *PaymentMethod `json:"payment_method"`
 	// StartsAt y EndsAt van del primer ítem al último.
 	StartsAt  time.Time `json:"starts_at"`
 	EndsAt    time.Time `json:"ends_at"`
@@ -38,12 +40,13 @@ type Appointment struct {
 	Requests []AppointmentRequest `json:"-" model:"has_many"`
 }
 
-// Total es la suma de los ítems que siguen en pie, en pesos.
+// Total es la suma de los ítems que siguen en pie, con el descuento de su
+// promoción, en pesos.
 func (a *Appointment) Total() int64 {
 	var total int64
 	for _, item := range a.Items {
 		if item.Status.IsActive() {
-			total += item.Price()
+			total += item.Price() - item.PromotionDiscount
 		}
 	}
 
@@ -103,6 +106,14 @@ type AppointmentItem struct {
 	Status             ItemStatus           `json:"status"`
 	// StatusReason es el motivo del rechazo.
 	StatusReason *string `json:"status_reason"`
+	// Requested es lo que se pidió, si al cerrar el servicio se cobró otro
+	// servicio u otros extras.
+	Requested *db.JSON[RequestedService] `json:"requested"`
+	// PromotionID, PromotionName y PromotionDiscount son la promoción del
+	// servicio al reservar (o al cerrar, si cambió el servicio), congelada.
+	PromotionID       *int64 `json:"promotion_id,string"`
+	PromotionName     string `json:"promotion_name" db:",default"`
+	PromotionDiscount int64  `json:"promotion_discount" db:",default"`
 	// LateNotifiedAt es cuándo se avisó que la persona no llegó.
 	LateNotifiedAt *time.Time `json:"-"`
 	CreatedAt      time.Time  `json:"created_at"`
@@ -126,4 +137,12 @@ func (i *AppointmentItem) Price() int64 {
 	}
 
 	return total
+}
+
+// RequestedService es la copia de lo pedido: el servicio con sus extras.
+type RequestedService struct {
+	ServiceID    ID          `json:"service_id"`
+	ServiceName  string      `json:"service_name"`
+	ServicePrice int64       `json:"service_price"`
+	Extras       []ItemExtra `json:"extras"`
 }

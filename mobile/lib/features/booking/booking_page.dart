@@ -64,6 +64,7 @@ class _BookingView extends StatefulWidget {
 
 class _BookingViewState extends State<_BookingView> {
   final _notes = TextEditingController();
+  PaymentMethod? _payment;
   final _guestName = TextEditingController();
   final _guestPhone = TextEditingController(text: '+57 ');
 
@@ -147,6 +148,18 @@ class _BookingViewState extends State<_BookingView> {
                     ),
                     _Slots(state: state, onChosen: (slot) => bloc.add(BookingSlotChosen(slot))),
                     AppTextField(label: 'Notas para el local', hint: 'Opcional', controller: _notes, maxLength: 500),
+                    if (!widget.staff)
+                      DropdownButtonFormField<PaymentMethod?>(
+                        initialValue: _payment,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: '¿Cómo piensas pagar?'),
+                        items: const [
+                          DropdownMenuItem(child: Text('Lo decido después')),
+                          DropdownMenuItem(value: PaymentMethod.cash, child: Text('En el local, en efectivo')),
+                          DropdownMenuItem(value: PaymentMethod.online, child: Text('En línea (PSE, Nequi, tarjeta)')),
+                        ],
+                        onChanged: (m) => setState(() => _payment = m),
+                      ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -159,7 +172,12 @@ class _BookingViewState extends State<_BookingView> {
                       label: widget.staff ? 'Agendar' : 'Reservar',
                       loading: state.submitting,
                       onPressed: () => bloc.add(
-                        BookingSubmitted(notes: _notes.text, guestName: _guestName.text, guestPhone: _guestPhone.text),
+                        BookingSubmitted(
+                          notes: _notes.text,
+                          guestName: _guestName.text,
+                          guestPhone: _guestPhone.text,
+                          paymentMethod: _payment,
+                        ),
                       ),
                     ),
                   ],
@@ -236,7 +254,7 @@ class _ItemCardState extends State<_ItemCard> {
                 for (final s in widget.state.services)
                   DropdownMenuItem(
                     value: s.id,
-                    child: Text('${s.name} · ${formatMoney(s.price)}', overflow: TextOverflow.ellipsis),
+                    child: Text('${s.name} · ${formatMoney(s.finalPrice)}', overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (id) {

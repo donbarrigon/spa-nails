@@ -17,8 +17,10 @@ import '../../appointments/appointment_widgets.dart';
 import '../../booking/booking_page.dart';
 import '../../messages/chat_widgets.dart';
 import '../../messages/conversation_page.dart';
+import '../accounts/accounts_page.dart';
 import '../widgets/dashboard_views.dart';
 import 'agenda_bloc.dart';
+import 'item_closure.dart';
 
 /// Hoy en la hora del local, sin hora.
 DateTime _today() {
@@ -192,6 +194,13 @@ class _AppointmentCard extends StatelessWidget {
                           AppointmentStatusChip(appointment.status),
                           if (appointment.isOverdue(DateTime.now()))
                             const StatusChip(label: 'Sin confirmar a tiempo', tone: StatusTone.error),
+                          if (appointment.pendingAccounts > 0)
+                            StatusChip(
+                              label: appointment.pendingAccounts == 1
+                                  ? 'Debe 1 cuenta'
+                                  : 'Debe ${appointment.pendingAccounts} cuentas',
+                              tone: StatusTone.warning,
+                            ),
                         ],
                       ),
                     ],
@@ -235,8 +244,28 @@ class _AppointmentCard extends StatelessWidget {
                       label: 'Motivo',
                       action: 'Cancelar cita',
                     );
-                    if (reason == null) return;
-                    bloc.add(AgendaAppointmentCancelled(appointment, scope, reason: reason));
+                    if (reason == null || !context.mounted) return;
+                    final (cancelled, gift) = await askGift(context);
+                    if (cancelled) return;
+                    bloc.add(AgendaAppointmentCancelled(appointment, scope, reason: reason, gift: gift));
+                  },
+                ),
+              ),
+            if (appointment.accountId != null ||
+                appointment.items.any((i) => i.status == AppointmentStatus.completed && i.employeeId == user?.id) ||
+                (manages && appointment.items.any((i) => i.status != AppointmentStatus.rejected)))
+              Align(
+                alignment: Alignment.centerRight,
+                child: AppButton.text(
+                  label: appointment.accountId == null ? 'Abrir cuenta' : 'Ver cuenta',
+                  icon: Icons.receipt_long_outlined,
+                  onPressed: () async {
+                    try {
+                      final account = await AppDeps.of(context).billingAdminApi.accountOf(appointment.id);
+                      if (context.mounted) await StaffAccountPage.open(context, account.id, account: account);
+                    } on Object catch (e) {
+                      if (context.mounted) showMessage(context, errorMessage(e));
+                    }
                   },
                 ),
               ),
@@ -267,6 +296,16 @@ class _ItemActions extends StatelessWidget {
       if (status == AppointmentStatus.rejected) {
         final reason = await _askReason(context);
         if (reason != null) bloc.add(AgendaItemStatusChanged(item, status, reason: reason));
+        return;
+      }
+      if (status == AppointmentStatus.completed) {
+        final closure = await showDialog<ItemClosure>(
+          context: context,
+          builder: (_) => ItemClosureDialog(item: item),
+        );
+        if (closure != null) {
+          bloc.add(AgendaItemClosed(item, closure.serviceId, closure.extraIds, closure.adjustments));
+        }
         return;
       }
       if (status == AppointmentStatus.noShow &&

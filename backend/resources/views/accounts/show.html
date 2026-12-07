@@ -1,0 +1,68 @@
+{{- /* Detalle de una cuenta (accounts.ShowPage): líneas (por persona si se muestran los nombres), pagos y cómo pagar. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+{{define "scripts"}}{{vite "resources/js/dart/account.js"}}{{end}}
+
+{{define "main"}}
+{{- $a := .Account}}
+<header class="app-top-bar">
+    <a class="icon-button" href="/accounts" aria-label="Volver">{{icon "arrow_back"}}</a>
+    <h1 class="app-top-bar__title">Cuenta</h1>
+</header>
+<main class="page-body">
+    {{- if .Returned}}
+    {{template "components.message-banner" (dict "Tone" "info" "Message" "Estamos confirmando tu pago con Wompi. Te avisamos en cuanto llegue.")}}
+    {{- end}}
+    <section class="card appointment-summary">
+        <div class="appointment-card__head">
+            <p class="text-title-medium appointment-card__day">{{$a.Day}}</p>
+            {{statusChip $a.Status $a.StatusTone}}
+        </div>
+        {{- with $a.VoidReason}}<p class="text-body-small">Motivo: {{.}}</p>{{end}}
+    </section>
+    {{- range $a.Groups}}
+    <section class="card appointment-item">
+        {{- with .Person}}<p class="text-title-small">{{.}}</p>{{end}}
+        {{- range .Lines}}
+        <div class="account-line">
+            <span>{{.Description}}{{with .Reason}}<span class="text-body-small text-variant"> · {{.}}</span>{{end}}</span>
+            <span class="{{if .Discount}}account-line__discount{{end}}">{{.Amount}}</span>
+        </div>
+        {{- end}}
+    </section>
+    {{- end}}
+    {{- range $a.Requested}}<p class="text-body-small text-variant">{{.}}</p>{{end}}
+    <div class="appointment-total"><span class="text-title-medium">Total</span><span class="text-title-large">{{$a.Total}}</span></div>
+    {{- with $a.Payments}}
+    <section class="card appointment-item">
+        <p class="text-title-small">Pagos</p>
+        {{- range .}}
+        <div class="account-line"><span>{{.Method}} · {{.Date}}{{with .Status}} · {{.}}{{end}}</span><span>{{.Amount}}</span></div>
+        {{- end}}
+    </section>
+    {{- end}}
+    {{- if $a.Pending}}
+    <div class="appointment-total"><span class="text-title-medium">Falta</span><span class="text-title-large">{{$a.Due}}</span></div>
+    <section class="appointment-change" id="account-pay" data-account="{{$a.ID}}">
+        {{template "components.message-banner" (dict "ID" "pay-error" "Tone" "error")}}
+        {{- if $a.Online}}
+        {{template "components.app-button" (dict "Label" "Pagar en línea" "Kind" "button" "ID" "pay-online" "Icon" "open_in_new")}}
+        {{- else}}
+        <p class="text-body-medium">Paga en el local, en efectivo.</p>
+        {{- end}}
+        {{- with .Balance}}
+        {{template "components.app-button" (dict "Label" (printf "Usar mi saldo a favor (%s)" .) "Variant" "outlined" "Kind" "button" "ID" "pay-balance")}}
+        {{- end}}
+        {{- if $a.Code}}
+        <div class="account-line"><span>Código {{$a.Code}}</span>{{template "components.app-button" (dict "Label" "Quitar" "Variant" "text" "Kind" "button" "ID" "code-remove")}}</div>
+        {{- else}}
+        <form class="appointment-change__form" id="code-form" novalidate>
+            {{template "components.app-text-field" (dict "Name" "code" "Label" "Código de descuento" "Maxlength" 30)}}
+            {{template "components.app-button" (dict "Label" "Aplicar" "Variant" "outlined" "ID" "code-submit")}}
+        </form>
+        {{- end}}
+    </section>
+    {{- end}}
+</main>
+{{end}}

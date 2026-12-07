@@ -289,3 +289,8 @@
     flex-wrap: wrap;
     gap: 8px;
 }
+
+.service-card__old-price {
+    font-weight: 400;
+    font-size: 0.85em;
+}

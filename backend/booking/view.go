@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/model"
 
+	"app/billing"
 	"app/history"
 	"app/models"
 )
@@ -25,6 +26,11 @@ type View struct {
 	// cambiar.
 	ChangeUntil *time.Time    `json:"change_until"`
 	Requests    []RequestView `json:"requests"`
+	// AccountID es la cuenta de la cita, si ya se generó.
+	AccountID *int64 `json:"account_id,string"`
+	// PendingAccounts son las otras cuentas por pagar del titular: la
+	// manicurista ve la advertencia.
+	PendingAccounts int `json:"pending_accounts"`
 }
 
 // RequestView es una solicitud con el recargo que sugiere la configuración
@@ -71,8 +77,43 @@ func Views(ctx context.Context, appointments []models.Appointment) ([]View, erro
 		return nil, err
 	}
 	views := []View{}
+	if len(appointments) == 0 {
+		return views, nil
+	}
+	ids, users := []int64{}, []int64{}
 	for _, appointment := range appointments {
-		views = append(views, NewView(appointment, settings))
+		ids = append(ids, appointment.ID)
+		if appointment.UserID != nil {
+			users = append(users, *appointment.UserID)
+		}
+	}
+	accounts, err := model.Query[models.Account]().WhereIn("appointment_id", ids).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	accountOf := map[int64]int64{}
+	for _, account := range accounts {
+		accountOf[account.AppointmentID] = account.ID
+	}
+	var pending []models.Account
+	if len(users) > 0 {
+		pending, err = model.Query[models.Account]().WhereIn("user_id", users).WhereEq("status", models.AccountPending).Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	for _, appointment := range appointments {
+		view := NewView(appointment, settings)
+		if id, ok := accountOf[appointment.ID]; ok {
+			view.AccountID = &id
+		}
+		for _, account := range pending {
+			if appointment.UserID != nil && account.UserID != nil && *account.UserID == *appointment.UserID &&
+				account.AppointmentID != appointment.ID && account.Due() > 0 {
+				view.PendingAccounts++
+			}
+		}
+		views = append(views, view)
 	}
 
 	return views, nil
@@ -124,6 +165,9 @@ func Refresh(ctx context.Context, appointment *models.Appointment, description s
 	}
 	appointment.UpdatedAt = date.Now(ctx)
 	if err := model.Save(ctx, appointment); err != nil {
+		return err
+	}
+	if err := billing.SyncAppointment(ctx, appointment); err != nil {
 		return err
 	}
 

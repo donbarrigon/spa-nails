@@ -23,11 +23,15 @@ class AppDeps extends InheritedWidget {
     required this.sessionStorage,
     ChatApi? chatApi,
     NotificationsApi? notificationsApi,
+    BillingApi? billingApi,
+    BillingAdminApi? billingAdminApi,
     PushNotifications? push,
     LiveUpdates? live,
     ShellController? shell,
     required super.child,
   }) : chatApi = chatApi ?? ChatApi(api),
+       billingApi = billingApi ?? BillingApi(api),
+       billingAdminApi = billingAdminApi ?? BillingAdminApi(api),
        notificationsApi = notificationsApi ?? NotificationsApi(api),
        push = push ?? PushNotifications(),
        shell = shell ?? ShellController() {
@@ -53,6 +57,12 @@ class AppDeps extends InheritedWidget {
   final AgendaAdminApi agendaAdminApi;
   final GoogleAuth google;
   final SessionStorage sessionStorage;
+
+  /// "Mis cuentas", saldo a favor, pago en línea y promociones del cliente.
+  final BillingApi billingApi;
+
+  /// Cuentas, promociones y códigos del dashboard.
+  final BillingAdminApi billingAdminApi;
 
   /// Mensajes: conversaciones, grupos y archivos.
   final ChatApi chatApi;

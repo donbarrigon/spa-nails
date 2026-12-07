@@ -16,6 +16,7 @@ import (
 	"app/handlers/auth/phonereversals"
 	"app/handlers/auth/registrations"
 	"app/handlers/auth/sessions"
+	"app/handlers/billing/accounts"
 	"app/handlers/catalog/services"
 	"app/handlers/home"
 	"app/handlers/inboxpages"
@@ -49,6 +50,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/", appointments.Index).Name("index")
 		route.Get("/create", appointments.Create).Name("create")
 		route.Get("/{appointment}", appointments.Show).Name("show")
+	})
+
+	route.Prefix("/accounts").Name("accounts.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/", accounts.Index).Name("index")
+		route.Get("/{account}", accounts.Show).Name("show")
 	})
 
 	inbox := route.Middleware(auth.Authenticate{})

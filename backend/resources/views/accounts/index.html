@@ -1,0 +1,26 @@
+{{- /* Mis cuentas (accounts.IndexPage): el saldo a favor y las cuentas, las por pagar primero. */ -}}
+{{template "shell.app" .}}
+
+{{define "styles"}}{{vite "resources/css/appointments.css"}}{{end}}
+
+{{define "main"}}
+{{template "components.app-top-bar" (dict "Title" "Mis cuentas" "ShowMenu" true)}}
+<main class="page-body">
+    {{- with .Balance}}
+    {{template "components.message-banner" (dict "Tone" "success" "Message" (printf "Tienes %s de saldo a favor. Úsalo para pagar tus cuentas." .))}}
+    {{- end}}
+    {{- range .Accounts}}
+    <a class="card appointment-card" href="/accounts/{{.ID}}">
+        <div class="appointment-card__head">
+            <div>
+                <p class="text-title-medium appointment-card__day">{{.Day}}</p>
+                <p class="text-body-small text-variant">Total {{.Total}}{{if .Pending}} · falta {{.Due}}{{end}}</p>
+            </div>
+            {{statusChip .Status .StatusTone}}
+        </div>
+    </a>
+    {{- else}}
+    <p class="text-body-large text-variant">Todavía no tienes cuentas. Se generan al terminar tu servicio.</p>
+    {{- end}}
+</main>
+{{end}}

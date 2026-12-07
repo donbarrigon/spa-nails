@@ -26,14 +26,19 @@ class BookingApi {
 
   /// Reserva desde [startsAt] (uno de los horarios de [availability], con los
   /// mismos ítems). Queda pendiente de confirmar. `409` si el horario se ocupó.
-  Future<Appointment> book(DateTime startsAt, List<BookingItem> items, {String notes = ''}) async =>
-      Appointment.fromJson(
-        (await _api.post('/api/appointments', {
-          'starts_at': startsAt.toUtc().toIso8601String(),
-          'notes': notes.trim(),
-          'items': [for (final i in items) i.toJson()],
-        })).json,
-      );
+  Future<Appointment> book(
+    DateTime startsAt,
+    List<BookingItem> items, {
+    String notes = '',
+    PaymentMethod? paymentMethod,
+  }) async => Appointment.fromJson(
+    (await _api.post('/api/appointments', {
+      'starts_at': startsAt.toUtc().toIso8601String(),
+      'notes': notes.trim(),
+      'payment_method': paymentMethod?.value ?? '',
+      'items': [for (final i in items) i.toJson()],
+    })).json,
+  );
 
   /// Las citas del usuario, de la más lejana a la más vieja.
   Future<List<Appointment>> appointments() async => [

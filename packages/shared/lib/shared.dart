@@ -3,6 +3,7 @@
 /// Dart puro: no puede importar Flutter ni `dart:io`, porque la web lo compila a JS.
 library;
 
+export 'src/models/billing.dart';
 export 'src/models/booking.dart';
 export 'src/models/bson.dart';
 export 'src/models/catalog.dart';

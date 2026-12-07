@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
+	"app/billing"
 	"app/catalog"
 	"app/history"
 	"app/models"
@@ -70,8 +71,9 @@ func itemIDs(items []models.AppointmentItem) []int64 {
 }
 
 // Cancel cancela items y libera sus horarios. byStaff avisa también al
-// titular; el encargado se entera siempre.
-func Cancel(ctx context.Context, appointment *models.Appointment, items []models.AppointmentItem, reason string, byStaff bool) error {
+// titular (con gift, si el encargado le regaló un código); el encargado se
+// entera siempre.
+func Cancel(ctx context.Context, appointment *models.Appointment, items []models.AppointmentItem, reason string, byStaff bool, gift ...string) error {
 	values := db.Values{"status": models.StatusCancelled, "status_reason": nil}
 	if reason != "" {
 		values["status_reason"] = reason
@@ -103,7 +105,7 @@ func Cancel(ctx context.Context, appointment *models.Appointment, items []models
 		return notify.Users(ctx, notify.Notice{
 			Kind:  "appointment.cancelled",
 			Title: "Cancelamos tu cita",
-			Body:  describe(items) + reasonSuffix(reason),
+			Body:  strings.TrimSpace(describe(items) + reasonSuffix(reason) + " " + strings.Join(gift, " ")),
 			Link:  CustomerLink(appointment.ID),
 			Tag:   notice.Tag,
 		}, *appointment.UserID)
@@ -329,6 +331,14 @@ func Decide(ctx context.Context, appointment *models.Appointment, request *model
 	if err := history.Record(ctx, models.ActionUpdate, request, "Appointment request "+string(status)); err != nil {
 		return err
 	}
+	var account *models.Account
+	if surcharge > 0 {
+		charged, err := billing.Surcharge(ctx, appointment.ID, surcharge, request.Reason)
+		if err != nil {
+			return err
+		}
+		account = &charged
+	}
 	if appointment.UserID == nil {
 		return nil
 	}
@@ -347,8 +357,9 @@ func Decide(ctx context.Context, appointment *models.Appointment, request *model
 		}
 	case request.Kind == models.RequestCancel:
 		notice.Title = "Cancelamos tu cita"
-		if surcharge > 0 {
+		if account != nil {
 			notice.Body = strings.TrimSpace(fmt.Sprintf("Recargo por cancelación: %s. %s", catalog.Money(surcharge), d.Note))
+			notice.Link = billing.Link(account.ID)
 		}
 	default:
 		notice.Title = "Reprogramamos tu cita"

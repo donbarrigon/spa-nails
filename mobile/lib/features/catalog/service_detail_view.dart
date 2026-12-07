@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 import '../../components/page_body.dart';
 import '../../components/status_chip.dart';
 import 'card_colors.dart';
+import 'service_card_tile.dart';
 
 /// El detalle de un servicio como lo ve el cliente: la tarjeta grande y las
 /// secciones en orden. Lo usan la página pública y la vista previa del
@@ -53,7 +54,11 @@ class ServiceDetailView extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(formatMoney(card.price), style: text.titleLarge?.copyWith(color: ink)),
+              PromoPrice(
+                card,
+                style: text.titleLarge?.copyWith(color: ink),
+                color: ink,
+              ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 6,

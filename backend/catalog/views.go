@@ -50,6 +50,9 @@ type CardView struct {
 	Badge      string
 	Featured   bool
 	HasExtras  bool
+	// OldPrice es el precio tachado si hay promoción ("" = sin promoción).
+	OldPrice   string
+	PromoTitle string
 }
 
 func NewCard(id int64, content models.ServiceContent) CardView {

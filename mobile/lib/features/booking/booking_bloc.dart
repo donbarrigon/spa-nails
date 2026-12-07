@@ -22,7 +22,7 @@ final class ItemDraft {
   final String? employeeId;
 
   int get price =>
-      (detail?.card.price ?? 0) +
+      (detail?.card.finalPrice ?? 0) +
       (detail?.extras ?? const <ExtraOption>[])
           .where((e) => extraIds.contains(e.extraId))
           .fold(0, (sum, e) => sum + e.price);
@@ -116,9 +116,12 @@ final class BookingCustomerChosen extends BookingEvent {
 }
 
 final class BookingSubmitted extends BookingEvent {
-  const BookingSubmitted({this.notes = '', this.guestName = '', this.guestPhone = ''});
+  const BookingSubmitted({this.notes = '', this.guestName = '', this.guestPhone = '', this.paymentMethod});
 
   final String notes;
+
+  /// Cómo piensa pagar el cliente; `null` = lo decide después.
+  final PaymentMethod? paymentMethod;
 
   /// Solo del personal, para un cliente sin cuenta.
   final String guestName;
@@ -336,7 +339,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     try {
       final staff = this.staff;
       final booked = staff == null
-          ? await _booking.book(slot.startsAt, items, notes: event.notes)
+          ? await _booking.book(slot.startsAt, items, notes: event.notes, paymentMethod: event.paymentMethod)
           : await staff.book(
               slot.startsAt,
               items,
