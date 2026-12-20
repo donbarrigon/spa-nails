@@ -41,6 +41,8 @@ var Entities = []string{
 	models.Entity[models.Supplier](),
 	models.Entity[models.PurchaseOrder](),
 	models.Entity[models.Purchase](),
+	models.Entity[models.InternalOrder](),
+	models.Entity[models.Container](),
 }
 
 // Send mueve record a la papelera y lo borra de su tabla, en una transacción.
@@ -148,6 +150,9 @@ func Name(item *models.Trash) string {
 		// De una compra y una orden.
 		InvoiceNumber string `json:"invoice_number"`
 		SupplierName  string `json:"supplier_name"`
+		// De un pedido interno y un envase.
+		RequesterName string `json:"requester_name"`
+		Description   string `json:"description"`
 		Draft         struct {
 			Name string `json:"name"`
 		} `json:"draft"`
@@ -167,6 +172,12 @@ func Name(item *models.Trash) string {
 	}
 	if data.Reason != "" {
 		return data.Reason
+	}
+	if data.RequesterName != "" {
+		return "Pedido de " + data.RequesterName
+	}
+	if data.Draft.Name == "" {
+		return data.Description
 	}
 
 	return data.Draft.Name

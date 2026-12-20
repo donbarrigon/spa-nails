@@ -16,12 +16,16 @@ type Product struct {
 	Description string `json:"description" db:",default"`
 	// ForSale: se vende en la tienda. InternalUse: lo gasta el spa. Puede ser
 	// ambos; sin ForSale no se publica.
-	ForSale     bool                    `json:"for_sale"`
-	InternalUse bool                    `json:"internal_use"`
-	Images      db.JSON[[]ProductImage] `json:"images" db:"images"`
-	PublishedAt *time.Time              `json:"published_at"`
-	CreatedAt   time.Time               `json:"created_at"`
-	UpdatedAt   time.Time               `json:"updated_at"`
+	ForSale     bool `json:"for_sale"`
+	InternalUse bool `json:"internal_use"`
+	// ExpectedServices es cuántos servicios debería rendir un envase; 0 = no
+	// se sabe. ServiceIDs son los servicios que lo gastan; vacío = todos.
+	ExpectedServices int                     `json:"expected_services" db:",default"`
+	ServiceIDs       db.JSON[[]ID]           `json:"service_ids" db:"service_ids"`
+	Images           db.JSON[[]ProductImage] `json:"images" db:"images"`
+	PublishedAt      *time.Time              `json:"published_at"`
+	CreatedAt        time.Time               `json:"created_at"`
+	UpdatedAt        time.Time               `json:"updated_at"`
 
 	Variants []ProductVariant `json:"variants,omitzero" model:"has_many"`
 }

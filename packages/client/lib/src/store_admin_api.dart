@@ -166,4 +166,66 @@ class StoreAdminApi {
   Future<Purchase> uploadPurchaseFile(String id, Uint8List bytes, String filename) async => Purchase.fromJson(
     (await _api.upload('/api/admin/purchases/$id/file', field: 'file', bytes: bytes, filename: filename)).json,
   );
+
+  /// Los productos de uso interno y el personal, para pedir y abrir envases.
+  Future<Supplies> supplies() async => Supplies.fromJson((await _api.get('/api/admin/supplies')).json);
+
+  /// Los pedidos internos, los más nuevos primero: todos para el encargado;
+  /// para los demás, los propios.
+  Future<List<InternalOrder>> internalOrders() async => [
+    for (final json in (await _api.get('/api/admin/internal-orders')).body! as List<Object?>)
+      InternalOrder.fromJson(json! as Map<String, Object?>),
+  ];
+
+  /// Pide [quantities] (variante → cantidad) a la tienda.
+  Future<InternalOrder> requestSupplies(Map<String, int> quantities, {String note = ''}) async =>
+      InternalOrder.fromJson(
+        (await _api.post('/api/admin/internal-orders', {'note': note.trim(), 'lines': _quantities(quantities)})).json,
+      );
+
+  /// Aprueba el pedido con [quantities]; lo que no venga no se aprueba.
+  Future<InternalOrder> approveInternalOrder(String id, Map<String, int> quantities, {String note = ''}) async =>
+      InternalOrder.fromJson(
+        (await _api.put('/api/admin/internal-orders/$id/decision', {
+          'approve': true,
+          'note': note.trim(),
+          'lines': _quantities(quantities),
+        })).json,
+      );
+
+  Future<InternalOrder> rejectInternalOrder(String id, String note) async => InternalOrder.fromJson(
+    (await _api.put('/api/admin/internal-orders/$id/decision', {'approve': false, 'note': note.trim()})).json,
+  );
+
+  /// Entrega lo aprobado: sale de la tienda y entra al spa.
+  Future<InternalOrder> deliverInternalOrder(String id) async =>
+      InternalOrder.fromJson((await _api.post('/api/admin/internal-orders/$id/delivery', const {})).json);
+
+  /// Devuelve a la tienda [quantity] sin abrir.
+  Future<InternalOrder> returnSupplies(String id, String variantId, int quantity) async => InternalOrder.fromJson(
+    (await _api.post('/api/admin/internal-orders/$id/returns', {'variant_id': variantId, 'quantity': quantity})).json,
+  );
+
+  Future<void> cancelInternalOrder(String id) async => _api.delete('/api/admin/internal-orders/$id');
+
+  /// Los envases abiertos y los últimos terminados.
+  Future<List<SupplyContainer>> containers() async => [
+    for (final json in (await _api.get('/api/admin/containers')).body! as List<Object?>)
+      SupplyContainer.fromJson(json! as Map<String, Object?>),
+  ];
+
+  /// Empieza un envase; [userId] null = lo usa todo el spa.
+  Future<SupplyContainer> openContainer(String variantId, {String? userId}) async => SupplyContainer.fromJson(
+    (await _api.post('/api/admin/containers', {'variant_id': variantId, 'user_id': userId})).json,
+  );
+
+  Future<SupplyContainer> finishContainer(String id) async =>
+      SupplyContainer.fromJson((await _api.post('/api/admin/containers/$id/completion', const {})).json);
+
+  /// Deshace la apertura de un envase abierto por error.
+  Future<void> undoContainer(String id) async => _api.delete('/api/admin/containers/$id');
+
+  static List<Map<String, Object?>> _quantities(Map<String, int> quantities) => [
+    for (final MapEntry(:key, :value) in quantities.entries) {'variant_id': key, 'quantity': value},
+  ];
 }

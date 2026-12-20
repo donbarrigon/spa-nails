@@ -67,6 +67,13 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
   final _categoryFocus = FocusNode();
   late var _forSale = _saved?.forSale ?? true;
   late var _internalUse = _saved?.internalUse ?? false;
+  late final _expected = TextEditingController(
+    text: (_saved?.expectedServices ?? 0) == 0 ? '' : '${_saved!.expectedServices}',
+  );
+  late final _serviceIds = {...?_saved?.serviceIds};
+
+  /// Solo se piden si el producto es de uso interno.
+  late final Future<List<Service>> _services = AppDeps.of(context).catalogAdminApi.services();
   late final _variants = [
     for (final v in _saved?.variants ?? [ProductVariant(barcode: widget.barcode)]) _VariantFields(v),
   ];
@@ -78,7 +85,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
 
   @override
   void dispose() {
-    for (final controller in [_name, _brand, _category, _description]) {
+    for (final controller in [_name, _brand, _category, _description, _expected]) {
       controller.dispose();
     }
     _brandFocus.dispose();
@@ -121,6 +128,8 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
       description: _description.text.trim(),
       forSale: _forSale,
       internalUse: _internalUse,
+      expectedServices: int.tryParse(_expected.text) ?? 0,
+      serviceIds: [..._serviceIds],
       variants: [for (final v in _variants) v.value],
     );
     if (!await _run(() => _api.saveProduct(product, id: _saved?.id), 'Guardamos el producto.')) return;
@@ -261,6 +270,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
             value: _internalUse,
             onChanged: (value) => setState(() => _internalUse = value),
           ),
+          if (_internalUse) ..._yield(text),
           if (_fields['for_sale'] case final error?) Text(error, style: errorStyle),
           const Divider(),
           Text('Variantes', style: text.titleMedium),
@@ -314,6 +324,42 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
       ),
     );
   }
+
+  /// Cuánto debería rendir un envase y qué servicios lo gastan.
+  List<Widget> _yield(TextTheme text) => [
+    AppTextField(
+      label: 'Servicios que debería rendir un envase',
+      hint: 'Opcional',
+      helper: 'Si rinde mucho menos, sale marcado en Insumos.',
+      controller: _expected,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+      error: _fields['expected_services'],
+    ),
+    Text(
+      _serviceIds.isEmpty ? 'Se gasta en todos los servicios. Elige solo algunos:' : 'Se gasta en estos servicios:',
+      style: text.bodySmall,
+    ),
+    FutureBuilder(
+      future: _services,
+      builder: (context, snapshot) => switch (snapshot) {
+        AsyncSnapshot(hasError: true, :final error) => Text(errorMessage(error!)),
+        AsyncSnapshot(:final data?) => Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final service in data)
+              FilterChip(
+                label: Text(service.draft.name),
+                selected: _serviceIds.contains(service.id),
+                onSelected: (on) => setState(() => on ? _serviceIds.add(service.id) : _serviceIds.remove(service.id)),
+              ),
+          ],
+        ),
+        _ => const LinearProgressIndicator(),
+      },
+    ),
+  ];
 
   Widget _variantCard(int i, _VariantFields variant) => Card(
     key: ObjectKey(variant),

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -19,13 +20,15 @@ import (
 )
 
 type Product struct {
-	Name        string    `json:"name"`
-	Brand       string    `json:"brand"`
-	Category    string    `json:"category"`
-	Description string    `json:"description"`
-	ForSale     bool      `json:"for_sale"`
-	InternalUse bool      `json:"internal_use"`
-	Variants    []Variant `json:"variants"`
+	Name             string      `json:"name"`
+	Brand            string      `json:"brand"`
+	Category         string      `json:"category"`
+	Description      string      `json:"description"`
+	ForSale          bool        `json:"for_sale"`
+	InternalUse      bool        `json:"internal_use"`
+	ExpectedServices int         `json:"expected_services"`
+	ServiceIDs       []models.ID `json:"service_ids"`
+	Variants         []Variant   `json:"variants"`
 }
 
 func (f *Product) Rules() validation.Rules {
@@ -34,6 +37,8 @@ func (f *Product) Rules() validation.Rules {
 		rule.Field(&f.Brand, rule.Max(60)),
 		rule.Field(&f.Category, rule.Required, rule.Max(40)),
 		rule.Field(&f.Description, rule.Max(5000)),
+		rule.Field(&f.ExpectedServices, rule.Between(0, 10_000).Message("El rendimiento no es válido.")),
+		rule.Field(&f.ServiceIDs, rule.Max(300)),
 		rule.Field(&f.Variants, rule.Required, rule.Max(100)),
 	)
 }
@@ -130,6 +135,7 @@ func save(r *web.Request, id int64, respond func(any) *web.Response) *web.Respon
 	product, err := store.Save(r, models.Product{
 		ID: id, Name: catalog.Squish(form.Name), Brand: catalog.Squish(form.Brand), Category: catalog.Squish(form.Category),
 		Description: strings.TrimSpace(form.Description), ForSale: form.ForSale, InternalUse: form.InternalUse,
+		ExpectedServices: form.ExpectedServices, ServiceIDs: db.NewJSON(append([]models.ID{}, form.ServiceIDs...)),
 	}, variants)
 	if err != nil {
 		return web.Fail(err)

@@ -85,6 +85,16 @@ var Permissions = []models.Permission{
 	{Name: "purchases.create", Description: "Ingresar facturas de compra"},
 	{Name: "purchases.update", Description: "Continuar o descartar el ingreso que otro dejó abierto"},
 	{Name: "purchases.restore", Description: "Recuperar ingresos de compra descartados"},
+	{Name: "internal_orders.viewAny", Description: "Ver todos los pedidos internos con su costo"},
+	{Name: "internal_orders.create", Description: "Pedir productos de la tienda para el spa"},
+	{Name: "internal_orders.update", Description: "Aprobar, rechazar, entregar y recibir devoluciones de pedidos internos"},
+	{Name: "internal_orders.delete", Description: "Mandar a la papelera pedidos internos de otros que no se han entregado"},
+	{Name: "internal_orders.restore", Description: "Recuperar pedidos internos de la papelera"},
+	{Name: "containers.viewAny", Description: "Ver los envases del spa y cuánto rindieron"},
+	{Name: "containers.create", Description: "Empezar un envase"},
+	{Name: "containers.update", Description: "Terminar un envase"},
+	{Name: "containers.delete", Description: "Deshacer la apertura de un envase que abrió otro"},
+	{Name: "containers.restore", Description: "Recuperar envases de la papelera"},
 }
 
 // permission es el nombre del permiso de una habilidad: "services.update".

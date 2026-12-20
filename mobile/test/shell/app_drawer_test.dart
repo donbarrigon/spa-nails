@@ -36,6 +36,7 @@ void main() {
       AppSection.catalog,
       AppSection.extras,
       AppSection.closures,
+      AppSection.supplies,
       AppSection.products,
       AppSection.inventory,
       AppSection.purchases,

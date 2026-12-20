@@ -18,6 +18,7 @@ import 'package:spa_nails_mobile/features/dashboard/catalog/service_editor_page.
 import 'package:spa_nails_mobile/features/dashboard/inventory/inventory_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/products/products_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/purchases/purchases_page.dart';
+import 'package:spa_nails_mobile/features/dashboard/supplies/supplies_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/trash/trash_page.dart';
 
 final _admin = SessionUser(
@@ -107,6 +108,32 @@ Map<String, Object?> _purchase({int quantity = 0}) => {
   ],
 };
 
+/// Un pedido interno de Ana: 3 acetonas, con [status].
+Map<String, Object?> _internalOrder(String status, {int quantity = 0}) => {
+  'id': '4',
+  'requested_by': '2',
+  'requester_name': 'Ana',
+  'status': status,
+  'cost': quantity * 5000,
+  'lines': [
+    {'variant_id': '7', 'description': 'Acetona galón', 'requested': 3, 'quantity': quantity, 'stock_store': 2},
+  ],
+  'created_at': '2026-12-20T10:00:00Z',
+};
+
+Map<String, Object?> _container(String id, {String? finishedAt}) => {
+  'id': id,
+  'variant_id': '7',
+  'description': 'Acetona galón',
+  'user_id': null,
+  'opened_by': '2',
+  'opened_at': '2026-12-01T10:00:00Z',
+  'finished_at': finishedAt,
+  'services': 5,
+  'expected_services': 25,
+  'low_yield': finishedAt != null,
+};
+
 final _routes = <String, Object?>{
   // Los POST piden antes la cookie XSRF-TOKEN.
   '/api/csrf-cookie': <String, Object?>{},
@@ -175,6 +202,38 @@ final _routes = <String, Object?>{
   '/api/admin/purchase-orders': <Object?>[],
   '/api/admin/purchases': [_purchase()],
   '/api/admin/purchases/8/lines': _purchase(quantity: 3),
+  '/api/admin/internal-orders': [_internalOrder('requested')],
+  '/api/admin/internal-orders/4/decision': _internalOrder('approved', quantity: 2),
+  '/api/admin/internal-orders/4/delivery': {
+    ..._internalOrder('delivered', quantity: 2),
+    'delivered_at': '2026-12-20T11:00:00Z',
+  },
+  '/api/admin/containers': [_container('1'), _container('2', finishedAt: '2026-12-13T10:00:00Z')],
+  '/api/admin/supplies': {
+    'products': [
+      {
+        'id': '2',
+        'name': 'Acetona galón',
+        'category': 'Removedores',
+        'internal_use': true,
+        'variants': [
+          {'id': '7', 'name': '', 'barcode': '770900', 'stock_store': 2, 'stock_spa': 3},
+        ],
+      },
+      {
+        'id': '3',
+        'name': 'Limas',
+        'category': 'Limas',
+        'internal_use': true,
+        'variants': [
+          {'id': '8', 'name': '', 'stock_spa': 0},
+        ],
+      },
+    ],
+    'staff': [
+      {'id': '2', 'name': 'Ana'},
+    ],
+  },
   '/api/admin/trash': [
     {
       'id': '9',
@@ -406,6 +465,79 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Masglo Esmalte clásico · Rojo'), findsOneWidget);
     expect(find.text('Acetona galón'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el encargado ajusta, aprueba y entrega un pedido interno', (tester) async {
+    await _pump(tester, const SuppliesPage());
+    await tester.tap(find.text('Pedido 4 · Ana'));
+    await tester.pumpAndSettle();
+    expect(find.text('No alcanza'), findsOneWidget);
+    expect(find.text('Entregar'), findsNothing);
+
+    await tester.tap(find.text('Acetona galón'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '2');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('No alcanza'), findsNothing);
+
+    for (final action in ['Aprobar', 'Entregar']) {
+      await tester.tap(find.text(action));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining(r'Gasto: $10.000.'), findsOneWidget);
+    expect(find.text('Devolver'), findsOneWidget);
+    expect(find.text('Cancelar pedido'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('se piden insumos con el lector', (tester) async {
+    await _pump(tester, const SuppliesPage());
+    await tester.tap(find.text('Pedir insumos'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Agregar producto'), '770900');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '2');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pides 2 · hay 2 en la tienda'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('los envases muestran lo que rindieron y se empieza uno sin abrir', (tester) async {
+    await _pump(tester, const SuppliesPage());
+    await tester.tap(find.text('Envases'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('duró 12 días · 5 de 25 servicios'), findsOneWidget);
+    expect(find.text('Rindió poco'), findsOneWidget);
+    expect(find.text('Terminar'), findsOneWidget);
+
+    await tester.tap(find.text('Empezar un envase'));
+    await tester.pumpAndSettle();
+    // Tres en el spa, uno ya abierto; de limas no hay.
+    expect(find.text('2 sin abrir'), findsOneWidget);
+    expect(find.text('Limas'), findsNothing);
+    await tester.tap(find.text('2 sin abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Todo el spa'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un producto de uso interno dice cuánto rinde y en qué servicios', (tester) async {
+    await _pump(tester, const ProductsPage());
+    await tester.enterText(find.byType(TextField), 'acetona');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Acetona galón'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.widgetWithText(FilterChip, 'Pedicure'), 200, scrollable: _page);
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Pedicure'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Pedicure'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Pedicure')).selected, isTrue);
     expect(tester.takeException(), isNull);
   });
 

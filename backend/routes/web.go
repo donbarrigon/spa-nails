@@ -67,7 +67,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	inbox.Get("/messages", inboxpages.Index).Name("messages.index")
 	inbox.Get("/messages/{conversation}", inboxpages.Show).Name("messages.show")
 	inbox.Get("/notifications", inboxpages.Notifications).Name("notifications.index")
-	inbox.Get("/agenda/appointments/{appointment}", inboxpages.StaffAppointment).Name("agenda.appointment")
+	inbox.Get("/agenda/appointments/{appointment}", inboxpages.StaffScreen).Name("agenda.appointment")
+	inbox.Get("/supplies", inboxpages.StaffScreen).Name("supplies")
 
 	route.Prefix("/profile").Name("profile.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/", profiles.Show).Name("show")

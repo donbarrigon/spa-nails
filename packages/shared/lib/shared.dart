@@ -14,6 +14,7 @@ export 'src/models/profile.dart';
 export 'src/models/purchase.dart';
 export 'src/models/session_user.dart';
 export 'src/models/staff.dart';
+export 'src/models/supply.dart';
 export 'src/models/two_factor.dart';
 export 'src/validators/profile.dart';
 export 'src/validators/rules.dart';

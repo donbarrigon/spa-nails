@@ -109,21 +109,29 @@ const (
 	StockCount  StockKind = "count"
 	StockDamage StockKind = "damage"
 	StockLoss   StockKind = "loss"
+	// StockInternalOrder pasa de la tienda al spa; StockInternalReturn vuelve
+	// sin abrir.
+	StockInternalOrder  StockKind = "internal_order"
+	StockInternalReturn StockKind = "internal_return"
+	// StockFinished es un envase que el spa terminó.
+	StockFinished StockKind = "finished"
 )
 
 // StockMovement es un cambio de las existencias de una variante: positivo
 // entra, negativo sale. Balance es lo que quedó.
 type StockMovement struct {
-	ID         int64         `json:"id,string"`
-	VariantID  int64         `json:"variant_id,string"`
-	Location   StockLocation `json:"location"`
-	Kind       StockKind     `json:"kind"`
-	Quantity   int64         `json:"quantity"`
-	Balance    int64         `json:"balance"`
-	UnitCost   int64         `json:"unit_cost"`
-	PurchaseID *int64        `json:"purchase_id,string"`
-	Reason     string        `json:"reason" db:",default"`
-	CreatedBy  *int64        `json:"created_by,string"`
-	CreatedAt  time.Time     `json:"created_at"`
-	UpdatedAt  time.Time     `json:"updated_at"`
+	ID              int64         `json:"id,string"`
+	VariantID       int64         `json:"variant_id,string"`
+	Location        StockLocation `json:"location"`
+	Kind            StockKind     `json:"kind"`
+	Quantity        int64         `json:"quantity"`
+	Balance         int64         `json:"balance"`
+	UnitCost        int64         `json:"unit_cost"`
+	PurchaseID      *int64        `json:"purchase_id,string"`
+	InternalOrderID *int64        `json:"internal_order_id,string"`
+	ContainerID     *int64        `json:"container_id,string"`
+	Reason          string        `json:"reason" db:",default"`
+	CreatedBy       *int64        `json:"created_by,string"`
+	CreatedAt       time.Time     `json:"created_at"`
+	UpdatedAt       time.Time     `json:"updated_at"`
 }

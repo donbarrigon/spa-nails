@@ -49,9 +49,9 @@ func Notifications(r *web.Request) *web.Response {
 	return web.View("notifications.index", ui.NewPage(r, "Avisos", ui.SectionNotifications))
 }
 
-// StaffAppointment es el enlace de los avisos del personal
-// (/agenda/appointments/{id}): la agenda solo está en la app, así que en la
-// web se ve la campana.
-func StaffAppointment(r *web.Request) *web.Response {
+// StaffScreen es el enlace de los avisos del personal (la agenda, los
+// insumos): esas pantallas solo están en la app, así que en la web se ve la
+// campana.
+func StaffScreen(r *web.Request) *web.Response {
 	return web.Redirect("/notifications")
 }

@@ -230,7 +230,10 @@ enum StockKind {
   purchase('purchase', 'Compra'),
   count('count', 'Conteo'),
   damage('damage', 'Daño'),
-  loss('loss', 'Pérdida');
+  loss('loss', 'Pérdida'),
+  internalOrder('internal_order', 'Pedido interno'),
+  internalReturn('internal_return', 'Devolución interna'),
+  finished('finished', 'Envase terminado');
 
   const StockKind(this.value, this.label);
 

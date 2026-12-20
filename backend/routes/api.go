@@ -62,11 +62,17 @@ import (
 	"app/handlers/dashboard/bannerimages"
 	"app/handlers/dashboard/bookingsettings"
 	"app/handlers/dashboard/closures"
+	"app/handlers/dashboard/containercompletions"
+	"app/handlers/dashboard/containers"
 	"app/handlers/dashboard/customerbalances"
 	"app/handlers/dashboard/customerrefunds"
 	"app/handlers/dashboard/customers"
 	dashboarddiscountcodes "app/handlers/dashboard/discountcodes"
 	"app/handlers/dashboard/extras"
+	"app/handlers/dashboard/internalorderdecisions"
+	"app/handlers/dashboard/internalorderdeliveries"
+	"app/handlers/dashboard/internalorderreturns"
+	"app/handlers/dashboard/internalorders"
 	"app/handlers/dashboard/itemassignments"
 	"app/handlers/dashboard/itemclosures"
 	"app/handlers/dashboard/itemstatuses"
@@ -94,6 +100,7 @@ import (
 	"app/handlers/dashboard/stockminimums"
 	"app/handlers/dashboard/stockmovements"
 	"app/handlers/dashboard/suppliers"
+	"app/handlers/dashboard/supplies"
 	"app/handlers/dashboard/templates"
 	"app/handlers/dashboard/timeoffs"
 	"app/handlers/dashboard/trash"
@@ -372,6 +379,25 @@ func admin(route *routing.Router) {
 		route.Singleton("file", routing.Singleton{Show: purchasefiles.Show, Update: purchasefiles.Update})
 	})
 	route.Resource("purchase-lines", routing.Resource{Update: purchaselines.Update, Destroy: purchaselines.Destroy})
+
+	route.Singleton("supplies", routing.Singleton{Show: supplies.Show})
+	route.Resource("internal-orders", routing.Resource{
+		Index:   internalorders.Index,
+		Store:   internalorders.Store,
+		Destroy: internalorders.Destroy,
+	})
+	route.Prefix("/internal-orders/{internal_order}").Name("internal-orders.").Group(func(route *routing.Router) {
+		route.Singleton("decision", routing.Singleton{Update: internalorderdecisions.Update})
+		route.Singleton("delivery", routing.Singleton{Store: internalorderdeliveries.Store})
+		route.Resource("returns", routing.Resource{Store: internalorderreturns.Store})
+	})
+	route.Resource("containers", routing.Resource{
+		Index:   containers.Index,
+		Store:   containers.Store,
+		Destroy: containers.Destroy,
+	})
+	route.Prefix("/containers/{container}").Name("containers.").
+		Singleton("completion", routing.Singleton{Store: containercompletions.Store})
 
 	route.Resource("trash", routing.Resource{Index: trash.Index, Destroy: trash.Destroy})
 	route.Prefix("/trash/{trash}").Name("trash.").

@@ -11,6 +11,8 @@ final class Product {
     this.description = '',
     this.forSale = true,
     this.internalUse = false,
+    this.expectedServices = 0,
+    this.serviceIds = const [],
     this.variants = const [],
     this.images = const [],
     this.publishedAt,
@@ -27,6 +29,12 @@ final class Product {
 
   /// Lo gasta el spa en los servicios.
   final bool internalUse;
+
+  /// Cuántos servicios debería rendir un envase; 0 = no se sabe.
+  final int expectedServices;
+
+  /// Los servicios que lo gastan; vacío = todos.
+  final List<String> serviceIds;
   final List<ProductVariant> variants;
 
   /// La galería; la primera es la principal.
@@ -52,6 +60,8 @@ final class Product {
     'description': description,
     'for_sale': forSale,
     'internal_use': internalUse,
+    'expected_services': expectedServices,
+    'service_ids': serviceIds,
     'variants': [for (final v in variants) v.toJson()],
   };
 
@@ -63,6 +73,8 @@ final class Product {
     description: json['description'] as String? ?? '',
     forSale: json['for_sale'] as bool? ?? true,
     internalUse: json['internal_use'] as bool? ?? false,
+    expectedServices: json['expected_services'] as int? ?? 0,
+    serviceIds: [for (final id in json['service_ids'] as List<Object?>? ?? const []) readId(id)],
     variants: [
       for (final v in json['variants'] as List<Object?>? ?? const [])
         ProductVariant.fromJson(v! as Map<String, Object?>),

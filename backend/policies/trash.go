@@ -20,6 +20,8 @@ var restores = map[string]func() auth.Ability[models.User]{
 	suppliers:       RestoreSupplier,
 	purchaseOrders:  RestorePurchaseOrder,
 	purchases:       RestorePurchase,
+	internalOrders:  RestoreInternalOrder,
+	containers:      RestoreContainer,
 }
 
 // forceDeletes son las de borrar del todo; hoy todas son solo del admin.
@@ -36,6 +38,8 @@ var forceDeletes = map[string]func() auth.Ability[models.User]{
 	suppliers:       ForceDeleteSupplier,
 	purchaseOrders:  ForceDeletePurchaseOrder,
 	purchases:       ForceDeletePurchase,
+	internalOrders:  ForceDeleteInternalOrder,
+	containers:      ForceDeleteContainer,
 }
 
 // ViewAnyTrash deja ver la papelera a quien pueda recuperar algo de ella.

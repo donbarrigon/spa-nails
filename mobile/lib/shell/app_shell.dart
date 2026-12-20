@@ -24,6 +24,7 @@ import '../features/dashboard/purchases/suppliers_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
 import '../features/dashboard/settings/booking_settings_page.dart';
 import '../features/dashboard/staff/staff_page.dart';
+import '../features/dashboard/supplies/supplies_page.dart';
 import '../features/dashboard/trash/trash_page.dart';
 import '../features/home/home_page.dart';
 import '../features/messages/conversations_page.dart';
@@ -74,6 +75,12 @@ enum AppSection {
   catalog('Servicios', Icons.design_services_outlined, group: DashboardGroup.spa, permissions: ['services.viewAny']),
   extras('Extras', Icons.add_circle_outline, group: DashboardGroup.spa, permissions: ['extras.viewAny']),
   closures('Cierres', Icons.event_busy_outlined, group: DashboardGroup.spa, permissions: ['closures.viewAny']),
+  supplies(
+    'Insumos',
+    Icons.sanitizer_outlined,
+    group: DashboardGroup.spa,
+    permissions: ['internal_orders.viewAny', 'internal_orders.create', 'containers.viewAny'],
+  ),
 
   products('Productos', Icons.sell_outlined, group: DashboardGroup.store, permissions: ['products.viewAny']),
   inventory(
@@ -135,6 +142,8 @@ enum AppSection {
       'suppliers.restore',
       'purchase_orders.restore',
       'purchases.restore',
+      'internal_orders.restore',
+      'containers.restore',
     ],
   );
 
@@ -207,6 +216,7 @@ class _AppShellState extends State<AppShell> {
         AppSection.inventory => const InventoryPage(),
         AppSection.purchases => const PurchasesPage(),
         AppSection.suppliers => const SuppliersPage(),
+        AppSection.supplies => const SuppliesPage(),
         AppSection.trash => const TrashPage(),
       };
 

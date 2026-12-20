@@ -78,6 +78,7 @@ sealed class AppLink {
       ['accounts', final id] => AccountLink(id),
       ['notifications'] => const NotificationsLink(),
       ['services'] => const ServicesLink(),
+      ['supplies'] => const SuppliesLink(),
       _ => const UnknownLink(),
     };
   }
@@ -117,6 +118,11 @@ final class NotificationsLink extends AppLink {
 /// El catálogo: lo abren los avisos de promociones.
 final class ServicesLink extends AppLink {
   const ServicesLink();
+}
+
+/// Los insumos del spa: lo abren los avisos de pedidos internos.
+final class SuppliesLink extends AppLink {
+  const SuppliesLink();
 }
 
 final class UnknownLink extends AppLink {

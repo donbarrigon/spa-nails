@@ -485,6 +485,8 @@ final class TrashItem {
     'suppliers' => 'Proveedor',
     'purchase_orders' => 'Orden de compra',
     'purchases' => 'Ingreso de compra',
+    'internal_orders' => 'Pedido interno',
+    'containers' => 'Envase',
     _ => entity,
   };
 

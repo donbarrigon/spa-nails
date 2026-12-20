@@ -1,6 +1,5 @@
 import 'package:client/client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared/shared.dart';
 
 import '../../../components/app_button.dart';
@@ -10,6 +9,7 @@ import '../../../components/message_banner.dart';
 import '../../../components/page_body.dart';
 import '../../../core/deps.dart';
 import '../widgets/dashboard_views.dart';
+import '../widgets/quantity_dialog.dart';
 import '../widgets/stock_item_search.dart';
 import 'supplier_field.dart';
 
@@ -79,10 +79,7 @@ class _OrderEditorPageState extends State<OrderEditorPage> {
   }
 
   Future<void> _quantity(String variantId, String description, int quantity, {int received = 0}) async {
-    final value = await showDialog<int>(
-      context: context,
-      builder: (_) => _QuantityDialog(title: description, quantity: quantity),
-    );
+    final value = await askQuantity(context, title: description, quantity: quantity);
     if (value == null || !mounted) return;
     final line = OrderLine(variantId: variantId, description: description, quantity: value, received: received);
     final index = _lines.indexWhere((l) => l.variantId == variantId);
@@ -183,47 +180,4 @@ class _OrderEditorPageState extends State<OrderEditorPage> {
       ),
     );
   }
-}
-
-class _QuantityDialog extends StatefulWidget {
-  const _QuantityDialog({required this.title, required this.quantity});
-
-  final String title;
-  final int quantity;
-
-  @override
-  State<_QuantityDialog> createState() => _QuantityDialogState();
-}
-
-class _QuantityDialogState extends State<_QuantityDialog> {
-  late final _quantity = TextEditingController(text: '${widget.quantity}')
-    ..selection = TextSelection(baseOffset: 0, extentOffset: '${widget.quantity}'.length);
-
-  @override
-  void dispose() {
-    _quantity.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final quantity = int.tryParse(_quantity.text) ?? 0;
-    if (quantity > 0) Navigator.of(context).pop(quantity);
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: AppTextField(
-      label: 'Cantidad',
-      controller: _quantity,
-      autofocus: true,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
-      onSubmitted: (_) => _save(),
-    ),
-    actions: [
-      AppButton.text(label: 'Cancelar', onPressed: () => Navigator.of(context).pop()),
-      AppButton(label: 'Guardar', expand: false, onPressed: _save),
-    ],
-  );
 }
