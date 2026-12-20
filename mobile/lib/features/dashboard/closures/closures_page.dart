@@ -24,7 +24,9 @@ class _ClosuresPageState extends State<ClosuresPage> {
 
   Future<List<Closure>> _load() => AppDeps.of(context).agendaAdminApi.closures();
 
-  void _reload() => setState(() => _closures = _load());
+  void _reload() => setState(() {
+    _closures = _load();
+  });
 
   Future<void> _edit([Closure? closure]) async {
     final saved = await showDialog<bool>(

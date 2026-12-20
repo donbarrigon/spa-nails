@@ -123,7 +123,9 @@ class _StaffEditorPageState extends State<StaffEditorPage> {
       builder: (_) => _TimeOffDialog(member: widget.member, timeOff: off),
     );
     if (saved == null || !mounted) return;
-    setState(() => _timeOffs = _loadTimeOffs());
+    setState(() {
+      _timeOffs = _loadTimeOffs();
+    });
     if (saved.isEmpty) return showMessage(context, 'Guardamos el bloqueo.');
     await showDialog<void>(
       context: context,
@@ -224,7 +226,9 @@ class _StaffEditorPageState extends State<StaffEditorPage> {
                         onPressed: () async {
                           try {
                             await _api.deleteTimeOff(off.id);
-                            setState(() => _timeOffs = _loadTimeOffs());
+                            setState(() {
+                              _timeOffs = _loadTimeOffs();
+                            });
                           } on Object catch (e) {
                             if (context.mounted) showMessage(context, errorMessage(e));
                           }

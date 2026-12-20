@@ -112,7 +112,9 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
         builder: (context, snapshot) => switch (snapshot) {
           AsyncSnapshot(hasError: true, :final error) => FailureView(
             message: errorMessage(error!),
-            onRetry: () => setState(() => _settings = _load()),
+            onRetry: () => setState(() {
+              _settings = _load();
+            }),
           ),
           AsyncSnapshot(hasData: true) => PageBody(
             children: [

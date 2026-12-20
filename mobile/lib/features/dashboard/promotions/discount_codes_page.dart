@@ -25,7 +25,9 @@ class _DiscountCodesPageState extends State<DiscountCodesPage> {
 
   Future<List<DiscountCode>> _load() => AppDeps.of(context).billingAdminApi.codes();
 
-  void _reload() => setState(() => _codes = _load());
+  void _reload() => setState(() {
+    _codes = _load();
+  });
 
   Future<void> _edit([DiscountCode? code]) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiscountCodeEditorPage(code: code)));

@@ -28,7 +28,9 @@ class _MyAccountsPageState extends State<MyAccountsPage> {
     return (await api.accounts(), await api.balance());
   }
 
-  void _reload() => setState(() => _data = _load());
+  void _reload() => setState(() {
+    _data = _load();
+  });
 
   @override
   Widget build(BuildContext context) => Scaffold(

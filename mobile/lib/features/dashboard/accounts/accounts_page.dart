@@ -27,7 +27,9 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Future<List<Account>> _load() => AppDeps.of(context).billingAdminApi.accounts(status: _status, q: _q.text);
 
-  void _reload() => setState(() => _accounts = _load());
+  void _reload() => setState(() {
+    _accounts = _load();
+  });
 
   @override
   void dispose() {

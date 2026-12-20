@@ -25,7 +25,9 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
 
   Future<List<Appointment>> _load() => AppDeps.of(context).bookingApi.appointments();
 
-  void _reload() => setState(() => _appointments = _load());
+  void _reload() => setState(() {
+    _appointments = _load();
+  });
 
   Future<void> _book() async {
     final booked = await BookingPage.open(context, person: currentUser(context)?.name.split(' ').first ?? '');

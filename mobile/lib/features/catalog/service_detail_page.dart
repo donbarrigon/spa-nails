@@ -50,7 +50,9 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
       builder: (context, snapshot) => switch (snapshot) {
         AsyncSnapshot(hasError: true, :final error) => FailureView(
           message: errorMessage(error!),
-          onRetry: () => setState(() => _detail = _load()),
+          onRetry: () => setState(() {
+            _detail = _load();
+          }),
         ),
         AsyncSnapshot(:final data?) => ServiceDetailView(
           data,

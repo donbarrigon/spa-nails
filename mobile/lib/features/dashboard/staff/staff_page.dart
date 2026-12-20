@@ -24,7 +24,9 @@ class _StaffPageState extends State<StaffPage> {
 
   Future<List<StaffMember>> _load() => AppDeps.of(context).agendaAdminApi.staff();
 
-  void _reload() => setState(() => _staff = _load());
+  void _reload() => setState(() {
+    _staff = _load();
+  });
 
   Future<void> _open(StaffMember member) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StaffEditorPage(member: member)));

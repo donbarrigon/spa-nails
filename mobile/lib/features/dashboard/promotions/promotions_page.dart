@@ -29,7 +29,9 @@ class _PromotionsPageState extends State<PromotionsPage> {
 
   Future<List<Promotion>> _load() => AppDeps.of(context).billingAdminApi.promotions();
 
-  void _reload() => setState(() => _promotions = _load());
+  void _reload() => setState(() {
+    _promotions = _load();
+  });
 
   Future<void> _edit([Promotion? promotion]) async {
     await Navigator.of(context)
