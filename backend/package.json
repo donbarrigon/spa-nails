@@ -2,7 +2,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "concurrently --kill-others --names server,queue,vite,dart --prefix-colors blue,green,magenta,cyan \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\" \"npm run dev:dart\"",
+        "dev": "bash ../mobile/tool/ask_flutter.sh && concurrently --kill-others --names server,queue,vite,dart --prefix-colors blue,green,magenta,cyan \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\" \"npm run dev:dart\"",
         "dev:server": "go run github.com/air-verse/air@v1.67.4",
         "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
         "dev:vite": "vp dev",
