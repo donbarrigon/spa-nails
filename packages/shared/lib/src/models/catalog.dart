@@ -482,6 +482,9 @@ final class TrashItem {
     'discount_codes' => 'Código',
     'products' => 'Producto',
     'product_variants' => 'Variante',
+    'suppliers' => 'Proveedor',
+    'purchase_orders' => 'Orden de compra',
+    'purchases' => 'Ingreso de compra',
     _ => entity,
   };
 

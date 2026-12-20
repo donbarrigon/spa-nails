@@ -18,6 +18,9 @@ import '../features/dashboard/closures/closures_page.dart';
 import '../features/dashboard/products/products_page.dart';
 import '../features/dashboard/promotions/discount_codes_page.dart';
 import '../features/dashboard/promotions/promotions_page.dart';
+import '../features/dashboard/inventory/inventory_page.dart';
+import '../features/dashboard/purchases/purchases_page.dart';
+import '../features/dashboard/purchases/suppliers_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
 import '../features/dashboard/settings/booking_settings_page.dart';
 import '../features/dashboard/staff/staff_page.dart';
@@ -72,7 +75,25 @@ enum AppSection {
   extras('Extras', Icons.add_circle_outline, group: DashboardGroup.spa, permissions: ['extras.viewAny']),
   closures('Cierres', Icons.event_busy_outlined, group: DashboardGroup.spa, permissions: ['closures.viewAny']),
 
-  products('Productos', Icons.inventory_2_outlined, group: DashboardGroup.store, permissions: ['products.viewAny']),
+  products('Productos', Icons.sell_outlined, group: DashboardGroup.store, permissions: ['products.viewAny']),
+  inventory(
+    'Inventario',
+    Icons.inventory_2_outlined,
+    group: DashboardGroup.store,
+    permissions: ['stock_movements.viewAny'],
+  ),
+  purchases(
+    'Compras',
+    Icons.receipt_outlined,
+    group: DashboardGroup.store,
+    permissions: ['purchases.viewAny', 'purchases.create'],
+  ),
+  suppliers(
+    'Proveedores',
+    Icons.local_shipping_outlined,
+    group: DashboardGroup.store,
+    permissions: ['suppliers.viewAny'],
+  ),
 
   staff('Personal', Icons.badge_outlined, group: DashboardGroup.people, permissions: ['users.viewAny']),
 
@@ -111,6 +132,9 @@ enum AppSection {
       'promotions.restore',
       'discount_codes.restore',
       'products.restore',
+      'suppliers.restore',
+      'purchase_orders.restore',
+      'purchases.restore',
     ],
   );
 
@@ -180,6 +204,9 @@ class _AppShellState extends State<AppShell> {
         AppSection.catalog => const CatalogPage(),
         AppSection.extras => const ExtrasPage(),
         AppSection.products => const ProductsPage(),
+        AppSection.inventory => const InventoryPage(),
+        AppSection.purchases => const PurchasesPage(),
+        AppSection.suppliers => const SuppliersPage(),
         AppSection.trash => const TrashPage(),
       };
 

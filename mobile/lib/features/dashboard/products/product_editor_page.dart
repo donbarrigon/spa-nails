@@ -11,16 +11,20 @@ import '../../../components/message_banner.dart';
 import '../../../components/page_body.dart';
 import '../../../core/deps.dart';
 import '../widgets/dashboard_views.dart';
+import '../widgets/barcode_scanner.dart';
 import 'product_gallery.dart';
 import 'product_widgets.dart';
 
 /// Crear o editar un producto: sus datos, variantes, fotos y publicarlo.
 /// [products] son los que ya existen, para avisar si se está repitiendo.
 class ProductEditorPage extends StatefulWidget {
-  const ProductEditorPage({super.key, this.product, this.products = const []});
+  const ProductEditorPage({super.key, this.product, this.products = const [], this.barcode = ''});
 
   final Product? product;
   final List<Product> products;
+
+  /// El código de barras de un producto nuevo, si ya se escaneó.
+  final String barcode;
 
   @override
   State<ProductEditorPage> createState() => _ProductEditorPageState();
@@ -64,7 +68,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
   late var _forSale = _saved?.forSale ?? true;
   late var _internalUse = _saved?.internalUse ?? false;
   late final _variants = [
-    for (final v in _saved?.variants ?? const [ProductVariant()]) _VariantFields(v),
+    for (final v in _saved?.variants ?? [ProductVariant(barcode: widget.barcode)]) _VariantFields(v),
   ];
   Map<String, String> _fields = const {};
   String? _error;
@@ -345,6 +349,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
             controller: variant.barcode,
             maxLength: 32,
             error: _fields['variants.$i.barcode'],
+            suffix: ScanButton(onScanned: (code) => variant.barcode.text = code),
           ),
           AppTextField(
             label: 'Precio de venta (pesos)',

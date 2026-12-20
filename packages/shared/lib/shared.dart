@@ -11,6 +11,7 @@ export 'src/models/chat.dart';
 export 'src/models/notifications.dart';
 export 'src/models/product.dart';
 export 'src/models/profile.dart';
+export 'src/models/purchase.dart';
 export 'src/models/session_user.dart';
 export 'src/models/staff.dart';
 export 'src/models/two_factor.dart';

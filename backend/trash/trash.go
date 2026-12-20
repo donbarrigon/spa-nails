@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -37,6 +38,9 @@ var Entities = []string{
 	models.Entity[models.DiscountCode](),
 	models.Entity[models.Product](),
 	models.Entity[models.ProductVariant](),
+	models.Entity[models.Supplier](),
+	models.Entity[models.PurchaseOrder](),
+	models.Entity[models.Purchase](),
 }
 
 // Send mueve record a la papelera y lo borra de su tabla, en una transacción.
@@ -99,11 +103,15 @@ func ForceDelete(ctx context.Context, item *models.Trash, description string) er
 		if err := model.Delete(ctx, item); err != nil {
 			return err
 		}
-		if item.Entity == models.Entity[models.Product]() {
-			_, err := model.Query[models.ProductVariant]().WhereEq("product_id", item.EntityID).Delete(ctx)
-			if err != nil {
-				return err
-			}
+		var err error
+		switch item.Entity {
+		case models.Entity[models.Product]():
+			_, err = model.Query[models.ProductVariant]().WhereEq("product_id", item.EntityID).Delete(ctx)
+		case models.Entity[models.Purchase]():
+			_, err = model.Query[models.PurchaseLine]().WhereEq("purchase_id", item.EntityID).Delete(ctx)
+		}
+		if err != nil {
+			return err
 		}
 
 		return history.RecordEntity(ctx, history.Actor(ctx), models.ActionForceDelete, item.Entity, item.EntityID,
@@ -137,7 +145,10 @@ func Name(item *models.Trash) string {
 		Reason string `json:"reason"`
 		Title  string `json:"title"`
 		Code   string `json:"code"`
-		Draft  struct {
+		// De una compra y una orden.
+		InvoiceNumber string `json:"invoice_number"`
+		SupplierName  string `json:"supplier_name"`
+		Draft         struct {
 			Name string `json:"name"`
 		} `json:"draft"`
 	}
@@ -150,6 +161,9 @@ func Name(item *models.Trash) string {
 	}
 	if data.Code != "" {
 		return data.Code
+	}
+	if data.SupplierName != "" {
+		return strings.TrimSpace(data.SupplierName + " " + data.InvoiceNumber)
 	}
 	if data.Reason != "" {
 		return data.Reason

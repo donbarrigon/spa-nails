@@ -36,12 +36,23 @@ type ProductImage struct {
 // ProductVariant es una presentación del producto: lo que se escanea, se
 // cuenta y se vende. Name va vacío si el producto tiene una sola.
 type ProductVariant struct {
-	ID        int64     `json:"id,string"`
-	ProductID int64     `json:"product_id,string"`
-	Name      string    `json:"name" db:",default"`
-	Barcode   *string   `json:"barcode"`
-	Price     int64     `json:"price"`
-	Position  int       `json:"position"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        int64   `json:"id,string"`
+	ProductID int64   `json:"product_id,string"`
+	Name      string  `json:"name" db:",default"`
+	Barcode   *string `json:"barcode"`
+	Price     int64   `json:"price"`
+	Position  int     `json:"position"`
+	// StockStore es lo que hay para vender y StockSpa lo que el spa tiene en
+	// uso: solo cambian con un movimiento (paquete inventory). Con Min* o
+	// menos, sale como por acabarse.
+	StockStore int64 `json:"stock_store" db:",default"`
+	StockSpa   int64 `json:"stock_spa" db:",default"`
+	MinStore   int64 `json:"min_store" db:",default"`
+	MinSpa     int64 `json:"min_spa" db:",default"`
+	// AverageCost es el costo promedio de lo que hay; LastCost, el de la
+	// última compra.
+	AverageCost int64     `json:"average_cost" db:",default"`
+	LastCost    int64     `json:"last_cost" db:",default"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }

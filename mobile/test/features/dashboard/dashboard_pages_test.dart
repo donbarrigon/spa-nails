@@ -15,7 +15,9 @@ import 'package:spa_nails_mobile/features/auth/session/session_bloc.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/catalog_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/editor_commands.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/service_editor_page.dart';
+import 'package:spa_nails_mobile/features/dashboard/inventory/inventory_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/products/products_page.dart';
+import 'package:spa_nails_mobile/features/dashboard/purchases/purchases_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/trash/trash_page.dart';
 
 final _admin = SessionUser(
@@ -80,6 +82,31 @@ final _service = {
   'has_unpublished_changes': true,
 };
 
+/// Una compra abierta del admin, con el esmalte rojo si [quantity] > 0.
+Map<String, Object?> _purchase({int quantity = 0}) => {
+  'id': '8',
+  'supplier_id': '3',
+  'supplier_name': 'Distribuidora Bella',
+  'purchase_order_id': null,
+  'invoice_number': 'FE100',
+  'invoice_total': 50000,
+  'status': 'open',
+  'holder_id': '1',
+  'holder_name': 'Administrador',
+  'total': quantity * 5000,
+  'lines': [
+    if (quantity > 0)
+      {
+        'id': '20',
+        'variant_id': '5',
+        'description': 'Masglo Esmalte clásico · Rojo',
+        'quantity': quantity,
+        'unit_cost': 5000,
+        'last_cost': 5000,
+      },
+  ],
+};
+
 final _routes = <String, Object?>{
   // Los POST piden antes la cookie XSRF-TOKEN.
   '/api/csrf-cookie': <String, Object?>{},
@@ -118,7 +145,15 @@ final _routes = <String, Object?>{
       'internal_use': true,
       'images': <Object?>[],
       'variants': [
-        {'id': '5', 'name': 'Rojo', 'barcode': '770100', 'price': 9000},
+        {
+          'id': '5',
+          'name': 'Rojo',
+          'barcode': '770100',
+          'price': 9000,
+          'stock_store': 2,
+          'min_store': 3,
+          'last_cost': 5000,
+        },
         {'id': '6', 'name': 'Azul', 'barcode': null, 'price': 12000},
       ],
       'published_at': '2026-12-20T10:00:00Z',
@@ -134,6 +169,12 @@ final _routes = <String, Object?>{
       ],
     },
   ],
+  '/api/admin/suppliers': [
+    {'id': '3', 'name': 'Distribuidora Bella'},
+  ],
+  '/api/admin/purchase-orders': <Object?>[],
+  '/api/admin/purchases': [_purchase()],
+  '/api/admin/purchases/8/lines': _purchase(quantity: 3),
   '/api/admin/trash': [
     {
       'id': '9',
@@ -330,6 +371,41 @@ void main() {
     await tester.tap(find.byTooltip('Quitar variante').last);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Quitar variante'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el ingreso abierto se continúa y el lector agrega con el último costo', (tester) async {
+    await _pump(tester, const PurchasesPage());
+    expect(find.text('Ingresar una factura'), findsNothing);
+    await tester.tap(find.textContaining('Continuar mi ingreso'));
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no has agregado productos.'), findsOneWidget);
+
+    // Un lector USB escribe el código y Enter.
+    await tester.enterText(find.widgetWithText(TextField, 'Agregar producto'), '770100');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '5000'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '3');
+    await tester.tap(find.text('Guardar'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Terminar ingreso'), 200, scrollable: _page);
+    expect(find.textContaining(r'3 × $5.000 = $15.000'), findsOneWidget);
+    await tester.tap(find.text('Terminar ingreso'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(r'Los productos suman $15.000 y la factura dice $50.000.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el inventario marca lo que está por acabarse', (tester) async {
+    await _pump(tester, const InventoryPage());
+    expect(find.text('Acetona galón'), findsOneWidget);
+    await tester.tap(find.text('Por acabarse (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masglo Esmalte clásico · Rojo'), findsOneWidget);
+    expect(find.text('Acetona galón'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

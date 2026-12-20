@@ -16,7 +16,6 @@ import (
 	"app/models"
 	"app/policies"
 	"app/store"
-	"app/trash"
 )
 
 type Product struct {
@@ -104,7 +103,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, policies.DeleteProduct(&product)); err != nil {
 		return web.Fail(err)
 	}
-	if err := trash.Send(r, &product, "Product delete"); err != nil {
+	if err := store.Delete(r, &product); err != nil {
 		return web.Fail(err)
 	}
 

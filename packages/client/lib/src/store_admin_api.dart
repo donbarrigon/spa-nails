@@ -4,7 +4,7 @@ import 'package:shared/shared.dart';
 
 import 'api_client.dart';
 
-/// Productos de la tienda en el dashboard.
+/// Productos, inventario y compras de la tienda en el dashboard.
 class StoreAdminApi {
   StoreAdminApi(this._api);
 
@@ -50,5 +50,120 @@ class StoreAdminApi {
     (await _api.put('/api/admin/products/$id/images', {
       'images': [for (final image in images) image.toJson()],
     })).json,
+  );
+
+  Future<List<StockMovement>> movements(String variantId) async => [
+    for (final json in (await _api.get('/api/admin/product-variants/$variantId/movements')).body! as List<Object?>)
+      StockMovement.fromJson(json! as Map<String, Object?>),
+  ];
+
+  /// Ajusta a mano: en [StockKind.count], [quantity] es lo que se contó; en
+  /// las demás, lo que sale. Responde la variante.
+  Future<ProductVariant> adjustStock(
+    String variantId, {
+    required StockLocation location,
+    required StockKind kind,
+    required int quantity,
+    required String reason,
+  }) async => ProductVariant.fromJson(
+    (await _api.post('/api/admin/product-variants/$variantId/movements', {
+      'location': location.value,
+      'kind': kind.value,
+      'quantity': quantity,
+      'reason': reason.trim(),
+    })).json,
+  );
+
+  Future<ProductVariant> saveMinimums(String variantId, {required int store, required int spa}) async =>
+      ProductVariant.fromJson(
+        (await _api.put('/api/admin/product-variants/$variantId/minimums', {'store': store, 'spa': spa})).json,
+      );
+
+  Future<List<Supplier>> suppliers() async => [
+    for (final json in (await _api.get('/api/admin/suppliers')).body! as List<Object?>)
+      Supplier.fromJson(json! as Map<String, Object?>),
+  ];
+
+  Future<Supplier> saveSupplier(Supplier supplier, {String? id}) async => Supplier.fromJson(
+    (id == null
+            ? await _api.post('/api/admin/suppliers', supplier.toJson())
+            : await _api.put('/api/admin/suppliers/$id', supplier.toJson()))
+        .json,
+  );
+
+  Future<void> deleteSupplier(String id) async => _api.delete('/api/admin/suppliers/$id');
+
+  Future<List<PurchaseOrder>> purchaseOrders() async => [
+    for (final json in (await _api.get('/api/admin/purchase-orders')).body! as List<Object?>)
+      PurchaseOrder.fromJson(json! as Map<String, Object?>),
+  ];
+
+  Future<PurchaseOrder> savePurchaseOrder(PurchaseOrder order, {String? id}) async => PurchaseOrder.fromJson(
+    (id == null
+            ? await _api.post('/api/admin/purchase-orders', order.toJson())
+            : await _api.put('/api/admin/purchase-orders/$id', order.toJson()))
+        .json,
+  );
+
+  /// Deja de esperar lo que falta, o ([closed] false) la vuelve a abrir.
+  Future<PurchaseOrder> closePurchaseOrder(String id, {required bool closed}) async => PurchaseOrder.fromJson(
+    (closed
+            ? await _api.post('/api/admin/purchase-orders/$id/closure', const {})
+            : await _api.delete('/api/admin/purchase-orders/$id/closure'))
+        .json,
+  );
+
+  Future<void> deletePurchaseOrder(String id) async => _api.delete('/api/admin/purchase-orders/$id');
+
+  /// Las últimas compras, las abiertas primero.
+  Future<List<Purchase>> purchases() async => [
+    for (final json in (await _api.get('/api/admin/purchases')).body! as List<Object?>)
+      Purchase.fromJson(json! as Map<String, Object?>),
+  ];
+
+  Future<Purchase> purchase(String id) async => Purchase.fromJson((await _api.get('/api/admin/purchases/$id')).json);
+
+  /// Abre un ingreso ([id] null) o cambia los datos de la factura.
+  Future<Purchase> savePurchase(Purchase purchase, {String? id}) async => Purchase.fromJson(
+    (id == null
+            ? await _api.post('/api/admin/purchases', purchase.toJson())
+            : await _api.put('/api/admin/purchases/$id', purchase.toJson()))
+        .json,
+  );
+
+  /// Descarta un ingreso que nunca se terminó.
+  Future<void> discardPurchase(String id) async => _api.delete('/api/admin/purchases/$id');
+
+  /// Agrega un producto; si ya está, suma a su línea.
+  Future<Purchase> addPurchaseLine(String id, String variantId, int quantity, int unitCost) async => Purchase.fromJson(
+    (await _api.post('/api/admin/purchases/$id/lines', {
+      'variant_id': variantId,
+      'quantity': quantity,
+      'unit_cost': unitCost,
+    })).json,
+  );
+
+  Future<Purchase> setPurchaseLine(String lineId, int quantity, int unitCost) async => Purchase.fromJson(
+    (await _api.put('/api/admin/purchase-lines/$lineId', {'quantity': quantity, 'unit_cost': unitCost})).json,
+  );
+
+  Future<Purchase> removePurchaseLine(String lineId) async =>
+      Purchase.fromJson((await _api.delete('/api/admin/purchase-lines/$lineId')).json);
+
+  /// Termina el ingreso (entran las existencias) o lo reabre, solo el admin.
+  Future<Purchase> closePurchase(String id, {required bool closed}) async => Purchase.fromJson(
+    (closed
+            ? await _api.post('/api/admin/purchases/$id/closure', const {})
+            : await _api.delete('/api/admin/purchases/$id/closure'))
+        .json,
+  );
+
+  /// Continúa el ingreso que otra persona dejó abierto.
+  Future<Purchase> takePurchase(String id) async =>
+      Purchase.fromJson((await _api.post('/api/admin/purchases/$id/holder', const {})).json);
+
+  /// Sube la foto o el PDF de la factura (hasta 10 MB).
+  Future<Purchase> uploadPurchaseFile(String id, Uint8List bytes, String filename) async => Purchase.fromJson(
+    (await _api.upload('/api/admin/purchases/$id/file', field: 'file', bytes: bytes, filename: filename)).json,
   );
 }

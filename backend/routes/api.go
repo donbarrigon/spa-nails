@@ -79,11 +79,21 @@ import (
 	"app/handlers/dashboard/promotionpublications"
 	dashboardpromotions "app/handlers/dashboard/promotions"
 	"app/handlers/dashboard/publications"
+	"app/handlers/dashboard/purchaseclosures"
+	"app/handlers/dashboard/purchasefiles"
+	"app/handlers/dashboard/purchaseholders"
+	"app/handlers/dashboard/purchaselines"
+	"app/handlers/dashboard/purchaseorderclosures"
+	"app/handlers/dashboard/purchaseorders"
+	"app/handlers/dashboard/purchases"
 	"app/handlers/dashboard/restorations"
 	"app/handlers/dashboard/serviceorder"
 	dashboardservices "app/handlers/dashboard/services"
 	"app/handlers/dashboard/staff"
 	"app/handlers/dashboard/staffavailability"
+	"app/handlers/dashboard/stockminimums"
+	"app/handlers/dashboard/stockmovements"
+	"app/handlers/dashboard/suppliers"
 	"app/handlers/dashboard/templates"
 	"app/handlers/dashboard/timeoffs"
 	"app/handlers/dashboard/trash"
@@ -329,6 +339,39 @@ func admin(route *routing.Router) {
 		route.Singleton("publication", routing.Singleton{Store: productpublications.Store, Destroy: productpublications.Destroy})
 		route.Singleton("images", routing.Singleton{Store: productimages.Store, Update: productimages.Update})
 	})
+
+	route.Prefix("/product-variants/{variant}").Name("product-variants.").Group(func(route *routing.Router) {
+		route.Resource("movements", routing.Resource{Index: stockmovements.Index, Store: stockmovements.Store})
+		route.Singleton("minimums", routing.Singleton{Update: stockminimums.Update})
+	})
+	route.Resource("suppliers", routing.Resource{
+		Index:   suppliers.Index,
+		Store:   suppliers.Store,
+		Update:  suppliers.Update,
+		Destroy: suppliers.Destroy,
+	})
+	route.Resource("purchase-orders", routing.Resource{
+		Index:   purchaseorders.Index,
+		Store:   purchaseorders.Store,
+		Update:  purchaseorders.Update,
+		Destroy: purchaseorders.Destroy,
+	})
+	route.Prefix("/purchase-orders/{purchase_order}").Name("purchase-orders.").
+		Singleton("closure", routing.Singleton{Store: purchaseorderclosures.Store, Destroy: purchaseorderclosures.Destroy})
+	route.Resource("purchases", routing.Resource{
+		Index:   purchases.Index,
+		Store:   purchases.Store,
+		Show:    purchases.Show,
+		Update:  purchases.Update,
+		Destroy: purchases.Destroy,
+	})
+	route.Prefix("/purchases/{purchase}").Name("purchases.").Group(func(route *routing.Router) {
+		route.Resource("lines", routing.Resource{Store: purchaselines.Store})
+		route.Singleton("closure", routing.Singleton{Store: purchaseclosures.Store, Destroy: purchaseclosures.Destroy})
+		route.Singleton("holder", routing.Singleton{Store: purchaseholders.Store})
+		route.Singleton("file", routing.Singleton{Show: purchasefiles.Show, Update: purchasefiles.Update})
+	})
+	route.Resource("purchase-lines", routing.Resource{Update: purchaselines.Update, Destroy: purchaselines.Destroy})
 
 	route.Resource("trash", routing.Resource{Index: trash.Index, Destroy: trash.Destroy})
 	route.Prefix("/trash/{trash}").Name("trash.").

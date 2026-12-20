@@ -69,6 +69,22 @@ var Permissions = []models.Permission{
 	{Name: "products.delete", Description: "Mandar productos y variantes a la papelera"},
 	{Name: "products.restore", Description: "Recuperar productos y variantes de la papelera"},
 	{Name: "products.publish", Description: "Publicar y quitar productos de la tienda"},
+	{Name: "stock_movements.viewAny", Description: "Ver los movimientos del inventario"},
+	{Name: "stock_movements.create", Description: "Ajustar las existencias a mano y poner los mínimos"},
+	{Name: "suppliers.viewAny", Description: "Ver proveedores"},
+	{Name: "suppliers.create", Description: "Crear proveedores"},
+	{Name: "suppliers.update", Description: "Editar proveedores"},
+	{Name: "suppliers.delete", Description: "Mandar proveedores a la papelera"},
+	{Name: "suppliers.restore", Description: "Recuperar proveedores de la papelera"},
+	{Name: "purchase_orders.viewAny", Description: "Ver órdenes de compra"},
+	{Name: "purchase_orders.create", Description: "Crear órdenes de compra"},
+	{Name: "purchase_orders.update", Description: "Editar órdenes de compra"},
+	{Name: "purchase_orders.delete", Description: "Mandar órdenes de compra a la papelera"},
+	{Name: "purchase_orders.restore", Description: "Recuperar órdenes de compra de la papelera"},
+	{Name: "purchases.viewAny", Description: "Ver todas las compras con sus facturas"},
+	{Name: "purchases.create", Description: "Ingresar facturas de compra"},
+	{Name: "purchases.update", Description: "Continuar o descartar el ingreso que otro dejó abierto"},
+	{Name: "purchases.restore", Description: "Recuperar ingresos de compra descartados"},
 }
 
 // permission es el nombre del permiso de una habilidad: "services.update".

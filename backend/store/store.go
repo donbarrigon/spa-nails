@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -110,6 +111,9 @@ func removeMissing(ctx context.Context, product *models.Product, current []model
 		if slices.ContainsFunc(variants, func(v Variant) bool { return int64(v.ID) == old.ID }) {
 			continue
 		}
+		if err := ensureEmpty(ctx, old.ProductID, old.ID); err != nil {
+			return err
+		}
 		if err := trash.Send(ctx, &old, "Product variant delete"); err != nil {
 			return err
 		}
@@ -117,6 +121,37 @@ func removeMissing(ctx context.Context, product *models.Product, current []model
 			if image.VariantID != nil && int64(*image.VariantID) == old.ID {
 				product.Images.V[i].VariantID = nil
 			}
+		}
+	}
+
+	return nil
+}
+
+// Delete manda el producto a la papelera, si no quedan existencias.
+func Delete(ctx context.Context, product *models.Product) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := ensureEmpty(ctx, product.ID, 0); err != nil {
+			return err
+		}
+
+		return trash.Send(ctx, product, "Product delete")
+	})
+}
+
+// ensureEmpty pide que no queden existencias de la variante variantID, o de
+// ninguna del producto si es 0. Las bloquea: mientras tanto no entra nada.
+func ensureEmpty(ctx context.Context, productID, variantID int64) error {
+	query := model.Query[models.ProductVariant]().WhereEq("product_id", productID).LockForUpdate()
+	if variantID != 0 {
+		query = query.WhereEq("id", variantID)
+	}
+	variants, err := query.Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, v := range variants {
+		if stock := v.StockStore + v.StockSpa; stock > 0 {
+			return web.Errorf(http.StatusConflict, "Todavía hay %d en existencia: ajusta el inventario a cero primero.", stock)
 		}
 	}
 

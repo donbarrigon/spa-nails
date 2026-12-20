@@ -76,13 +76,38 @@ final class Product {
 
 /// Una presentación del producto (tono, tamaño). [name] va vacío si es la única.
 final class ProductVariant {
-  const ProductVariant({this.id, this.name = '', this.barcode = '', this.price = 0});
+  const ProductVariant({
+    this.id,
+    this.name = '',
+    this.barcode = '',
+    this.price = 0,
+    this.stockStore = 0,
+    this.stockSpa = 0,
+    this.minStore = 0,
+    this.minSpa = 0,
+    this.averageCost = 0,
+    this.lastCost = 0,
+  });
 
   /// `null` = todavía no se guarda.
   final String? id;
   final String name;
   final String barcode;
   final int price;
+
+  /// Lo que hay para vender y lo que el spa tiene en uso.
+  final int stockStore;
+  final int stockSpa;
+
+  /// Con esto o menos, está por acabarse; 0 = sin aviso.
+  final int minStore;
+  final int minSpa;
+
+  /// El costo promedio de lo que hay y el de la última compra.
+  final int averageCost;
+  final int lastCost;
+
+  bool get low => (minStore > 0 && stockStore <= minStore) || (minSpa > 0 && stockSpa <= minSpa);
 
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'barcode': barcode, 'price': price};
 
@@ -91,6 +116,12 @@ final class ProductVariant {
     name: json['name'] as String? ?? '',
     barcode: json['barcode'] as String? ?? '',
     price: json['price'] as int? ?? 0,
+    stockStore: json['stock_store'] as int? ?? 0,
+    stockSpa: json['stock_spa'] as int? ?? 0,
+    minStore: json['min_store'] as int? ?? 0,
+    minSpa: json['min_spa'] as int? ?? 0,
+    averageCost: json['average_cost'] as int? ?? 0,
+    lastCost: json['last_cost'] as int? ?? 0,
   );
 }
 
