@@ -25,6 +25,7 @@ class AppDeps extends InheritedWidget {
     NotificationsApi? notificationsApi,
     BillingApi? billingApi,
     BillingAdminApi? billingAdminApi,
+    StoreAdminApi? storeAdminApi,
     PushNotifications? push,
     LiveUpdates? live,
     ShellController? shell,
@@ -32,6 +33,7 @@ class AppDeps extends InheritedWidget {
   }) : chatApi = chatApi ?? ChatApi(api),
        billingApi = billingApi ?? BillingApi(api),
        billingAdminApi = billingAdminApi ?? BillingAdminApi(api),
+       storeAdminApi = storeAdminApi ?? StoreAdminApi(api),
        notificationsApi = notificationsApi ?? NotificationsApi(api),
        push = push ?? PushNotifications(),
        shell = shell ?? ShellController() {
@@ -63,6 +65,9 @@ class AppDeps extends InheritedWidget {
 
   /// Cuentas, promociones y códigos del dashboard.
   final BillingAdminApi billingAdminApi;
+
+  /// Productos de la tienda en el dashboard.
+  final StoreAdminApi storeAdminApi;
 
   /// Mensajes: conversaciones, grupos y archivos.
   final ChatApi chatApi;

@@ -35,6 +35,8 @@ var Entities = []string{
 	models.Entity[models.TimeOff](),
 	models.Entity[models.Promotion](),
 	models.Entity[models.DiscountCode](),
+	models.Entity[models.Product](),
+	models.Entity[models.ProductVariant](),
 }
 
 // Send mueve record a la papelera y lo borra de su tabla, en una transacción.
@@ -69,6 +71,9 @@ func Restore(ctx context.Context, item *models.Trash, description string) error 
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := checkProduct(ctx, item); err != nil {
+			return err
+		}
 		_, err := db.Exec(ctx,
 			"insert into "+quote(item.Entity)+" select * from jsonb_populate_record(null::"+quote(item.Entity)+
 				", (select data from trash where id = ?))",
@@ -94,10 +99,35 @@ func ForceDelete(ctx context.Context, item *models.Trash, description string) er
 		if err := model.Delete(ctx, item); err != nil {
 			return err
 		}
+		if item.Entity == models.Entity[models.Product]() {
+			_, err := model.Query[models.ProductVariant]().WhereEq("product_id", item.EntityID).Delete(ctx)
+			if err != nil {
+				return err
+			}
+		}
 
 		return history.RecordEntity(ctx, history.Actor(ctx), models.ActionForceDelete, item.Entity, item.EntityID,
 			nil, description)
 	})
+}
+
+// checkProduct pide que el producto de una variante no esté en la papelera.
+func checkProduct(ctx context.Context, item *models.Trash) error {
+	if item.Entity != models.Entity[models.ProductVariant]() {
+		return nil
+	}
+	var variant struct {
+		ProductID int64 `json:"product_id"`
+	}
+	if err := json.Unmarshal(item.Data.V, &variant); err != nil {
+		return err
+	}
+	exists, err := model.Query[models.Product]().WhereEq("id", variant.ProductID).Exists(ctx)
+	if err == nil && !exists {
+		return web.Errorf(http.StatusConflict, "El producto de esta variante no existe: recupéralo primero.")
+	}
+
+	return err
 }
 
 // Name es el nombre del registro para mostrar en la papelera.

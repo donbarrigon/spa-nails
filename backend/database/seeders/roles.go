@@ -25,6 +25,7 @@ func roles(ctx context.Context) error {
 		"conversations.viewAny", "conversations.create", "conversations.update",
 	}
 	managerPermissions = append(managerPermissions, migrations.ManagerAccountPermissions...)
+	managerPermissions = append(managerPermissions, migrations.ManagerProductPermissions...)
 	// Todo el personal atiende los mensajes de los clientes.
 	manicuristPermissions := []string{"conversations.viewAny"}
 

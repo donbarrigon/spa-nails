@@ -463,7 +463,7 @@ final class TrashItem {
 
   final String id;
 
-  /// Tabla de donde salió: `services`, `extras`, `users`, `closures` o `time_offs`.
+  /// Tabla de donde salió, ej. `services`.
   final String entity;
   final String entityId;
   final String name;
@@ -478,6 +478,10 @@ final class TrashItem {
     'users' => 'Cuenta',
     'closures' => 'Cierre',
     'time_offs' => 'Bloqueo',
+    'promotions' => 'Promoción',
+    'discount_codes' => 'Código',
+    'products' => 'Producto',
+    'product_variants' => 'Variante',
     _ => entity,
   };
 

@@ -9,6 +9,7 @@ export 'src/models/bson.dart';
 export 'src/models/catalog.dart';
 export 'src/models/chat.dart';
 export 'src/models/notifications.dart';
+export 'src/models/product.dart';
 export 'src/models/profile.dart';
 export 'src/models/session_user.dart';
 export 'src/models/staff.dart';

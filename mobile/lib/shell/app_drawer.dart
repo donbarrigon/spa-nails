@@ -87,20 +87,30 @@ class AppDrawer extends StatelessWidget {
                   children: [
                     for (final section in AppSection.values)
                       if (!section.inDashboard && section.visibleTo(user)) tile(section),
-                    if (dashboard.isNotEmpty)
+                    if (dashboard.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                        child: ExpansionTile(
-                          key: const PageStorageKey('dashboard'),
-                          leading: const Icon(Icons.dashboard_outlined),
-                          title: const Text('Dashboard'),
-                          initiallyExpanded: selected.inDashboard,
-                          shape: const Border(),
-                          collapsedShape: const Border(),
-                          childrenPadding: const EdgeInsets.only(left: 12),
-                          children: [for (final section in dashboard) tile(section, inset: false)],
-                        ),
+                        padding: const EdgeInsets.fromLTRB(28, 16, 28, 4),
+                        child: Text('Dashboard', style: text.labelLarge?.copyWith(color: scheme.onSurfaceVariant)),
                       ),
+                      for (final group in DashboardGroup.values)
+                        if (dashboard.any((section) => section.group == group))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                            child: ExpansionTile(
+                              key: PageStorageKey(group),
+                              leading: Icon(group.icon),
+                              title: Text(group.label),
+                              initiallyExpanded: selected.group == group,
+                              shape: const Border(),
+                              collapsedShape: const Border(),
+                              childrenPadding: const EdgeInsets.only(left: 12),
+                              children: [
+                                for (final section in dashboard)
+                                  if (section.group == group) tile(section, inset: false),
+                              ],
+                            ),
+                          ),
+                    ],
                   ],
                 ),
               ),

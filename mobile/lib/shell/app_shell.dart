@@ -15,6 +15,7 @@ import '../features/dashboard/accounts/accounts_page.dart';
 import '../features/dashboard/agenda/agenda_page.dart';
 import '../features/dashboard/catalog/catalog_page.dart';
 import '../features/dashboard/closures/closures_page.dart';
+import '../features/dashboard/products/products_page.dart';
 import '../features/dashboard/promotions/discount_codes_page.dart';
 import '../features/dashboard/promotions/promotions_page.dart';
 import '../features/dashboard/extras/extras_page.dart';
@@ -28,8 +29,22 @@ import '../features/profile/profile_page.dart';
 import 'app_drawer.dart';
 import 'shell_controller.dart';
 
-/// Secciones del menú lateral. Las del dashboard van dentro del grupo
-/// desplegable "Dashboard" y solo las ve quien tiene alguno de sus permisos.
+/// Grupos desplegables del dashboard, en el orden del menú. Uno sin secciones
+/// visibles no sale.
+enum DashboardGroup {
+  spa('Spa', Icons.spa_outlined),
+  store('Tienda', Icons.storefront_outlined),
+  people('Recursos humanos', Icons.groups_outlined),
+  administration('Administración', Icons.admin_panel_settings_outlined);
+
+  const DashboardGroup(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// Secciones del menú lateral. Las del dashboard van en su [DashboardGroup] y
+/// solo las ve quien tiene alguno de sus permisos.
 enum AppSection {
   home('Inicio', Icons.home_outlined),
 
@@ -52,22 +67,41 @@ enum AppSection {
   profile('Mi perfil', Icons.person_outline),
 
   /// También la ve el personal, sin permisos: sus propias citas.
-  agenda('Agenda', Icons.event_note_outlined, permissions: ['appointments.viewAny']),
+  agenda('Agenda', Icons.event_note_outlined, group: DashboardGroup.spa, permissions: ['appointments.viewAny']),
+  catalog('Servicios', Icons.design_services_outlined, group: DashboardGroup.spa, permissions: ['services.viewAny']),
+  extras('Extras', Icons.add_circle_outline, group: DashboardGroup.spa, permissions: ['extras.viewAny']),
+  closures('Cierres', Icons.event_busy_outlined, group: DashboardGroup.spa, permissions: ['closures.viewAny']),
+
+  products('Productos', Icons.inventory_2_outlined, group: DashboardGroup.store, permissions: ['products.viewAny']),
+
+  staff('Personal', Icons.badge_outlined, group: DashboardGroup.people, permissions: ['users.viewAny']),
 
   /// También la ve el personal, sin permisos: las cuentas de sus citas.
-  accounts('Cuentas', Icons.point_of_sale_outlined, permissions: ['accounts.viewAny']),
-  catalog('Catálogo', Icons.design_services_outlined, permissions: ['services.viewAny']),
-  extras('Extras', Icons.add_circle_outline, permissions: ['extras.viewAny']),
-  staff('Personal', Icons.badge_outlined, permissions: ['users.viewAny']),
-  closures('Cierres', Icons.event_busy_outlined, permissions: ['closures.viewAny']),
-  promotions('Promociones', Icons.local_offer_outlined, permissions: ['promotions.viewAny']),
-  codes('Códigos', Icons.confirmation_number_outlined, permissions: ['discount_codes.viewAny']),
-  settings('Configuración', Icons.tune, permissions: ['settings.view']),
+  accounts(
+    'Cuentas',
+    Icons.point_of_sale_outlined,
+    group: DashboardGroup.administration,
+    permissions: ['accounts.viewAny'],
+  ),
+  promotions(
+    'Promociones',
+    Icons.local_offer_outlined,
+    group: DashboardGroup.administration,
+    permissions: ['promotions.viewAny'],
+  ),
+  codes(
+    'Códigos',
+    Icons.confirmation_number_outlined,
+    group: DashboardGroup.administration,
+    permissions: ['discount_codes.viewAny'],
+  ),
+  settings('Configuración', Icons.tune, group: DashboardGroup.administration, permissions: ['settings.view']),
 
   /// Quien puede recuperar algo de ella.
   trash(
     'Papelera',
     Icons.delete_outline,
+    group: DashboardGroup.administration,
     permissions: [
       'services.restore',
       'extras.restore',
@@ -76,18 +110,22 @@ enum AppSection {
       'time_offs.restore',
       'promotions.restore',
       'discount_codes.restore',
+      'products.restore',
     ],
   );
 
-  const AppSection(this.label, this.icon, {this.permissions = const []});
+  const AppSection(this.label, this.icon, {this.group, this.permissions = const []});
 
   final String label;
   final IconData icon;
 
-  /// Alguno de estos permisos la muestra; vacío = no es del dashboard.
+  /// El grupo del menú; `null` = no es del dashboard.
+  final DashboardGroup? group;
+
+  /// Alguno de estos permisos la muestra.
   final List<String> permissions;
 
-  bool get inDashboard => permissions.isNotEmpty;
+  bool get inDashboard => group != null;
 
   bool visibleTo(SessionUser? user) => switch (this) {
     home || services => true,
@@ -141,6 +179,7 @@ class _AppShellState extends State<AppShell> {
         AppSection.settings => const BookingSettingsPage(),
         AppSection.catalog => const CatalogPage(),
         AppSection.extras => const ExtrasPage(),
+        AppSection.products => const ProductsPage(),
         AppSection.trash => const TrashPage(),
       };
 

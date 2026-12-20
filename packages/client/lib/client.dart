@@ -17,4 +17,5 @@ export 'src/errors/profile_errors.dart';
 export 'src/fetch.dart' show fetch, upload;
 export 'src/profile_api.dart';
 export 'src/realtime.dart';
+export 'src/store_admin_api.dart';
 export 'src/user_api.dart';

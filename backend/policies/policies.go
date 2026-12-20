@@ -63,6 +63,12 @@ var Permissions = []models.Permission{
 	{Name: "discount_codes.update", Description: "Editar códigos de descuento"},
 	{Name: "discount_codes.delete", Description: "Mandar códigos de descuento a la papelera"},
 	{Name: "discount_codes.restore", Description: "Recuperar códigos de descuento de la papelera"},
+	{Name: "products.viewAny", Description: "Ver todos los productos de la tienda, también los borradores"},
+	{Name: "products.create", Description: "Crear productos"},
+	{Name: "products.update", Description: "Editar productos, sus variantes y sus fotos"},
+	{Name: "products.delete", Description: "Mandar productos y variantes a la papelera"},
+	{Name: "products.restore", Description: "Recuperar productos y variantes de la papelera"},
+	{Name: "products.publish", Description: "Publicar y quitar productos de la tienda"},
 }
 
 // permission es el nombre del permiso de una habilidad: "services.update".

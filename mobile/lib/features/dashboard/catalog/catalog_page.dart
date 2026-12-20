@@ -47,7 +47,7 @@ class _CatalogView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppTopBar(
-        title: 'Catálogo',
+        title: 'Servicios del spa',
         showMenu: true,
         actions: [
           IconButton(

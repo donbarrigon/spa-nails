@@ -33,11 +33,12 @@ void main() {
   test('el admin y el comodín ven todo el dashboard', () {
     final all = [
       AppSection.agenda,
-      AppSection.accounts,
       AppSection.catalog,
       AppSection.extras,
-      AppSection.staff,
       AppSection.closures,
+      AppSection.products,
+      AppSection.staff,
+      AppSection.accounts,
       AppSection.promotions,
       AppSection.codes,
       AppSection.settings,
@@ -45,6 +46,13 @@ void main() {
     ];
     expect(_dashboard(_user(roles: ['admin'])), all);
     expect(_dashboard(_user(permissions: ['*'])), all);
+  });
+
+  test('los grupos van seguidos y en el orden del menú', () {
+    final groups = [
+      for (final section in _dashboard(_user(roles: ['admin']))) section.group!.index,
+    ];
+    expect(groups, [...groups]..sort());
   });
 
   test('la manicurista ve su agenda sin permisos; el cliente, sus citas', () {

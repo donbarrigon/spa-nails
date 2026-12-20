@@ -72,6 +72,9 @@ import (
 	"app/handlers/dashboard/itemstatuses"
 	"app/handlers/dashboard/pageimages"
 	"app/handlers/dashboard/previews"
+	"app/handlers/dashboard/productimages"
+	"app/handlers/dashboard/productpublications"
+	"app/handlers/dashboard/products"
 	"app/handlers/dashboard/promotionimages"
 	"app/handlers/dashboard/promotionpublications"
 	dashboardpromotions "app/handlers/dashboard/promotions"
@@ -314,6 +317,17 @@ func admin(route *routing.Router) {
 		Store:   dashboarddiscountcodes.Store,
 		Update:  dashboarddiscountcodes.Update,
 		Destroy: dashboarddiscountcodes.Destroy,
+	})
+
+	route.Resource("products", routing.Resource{
+		Index:   products.Index,
+		Store:   products.Store,
+		Update:  products.Update,
+		Destroy: products.Destroy,
+	})
+	route.Prefix("/products/{product}").Name("products.").Group(func(route *routing.Router) {
+		route.Singleton("publication", routing.Singleton{Store: productpublications.Store, Destroy: productpublications.Destroy})
+		route.Singleton("images", routing.Singleton{Store: productimages.Store, Update: productimages.Update})
 	})
 
 	route.Resource("trash", routing.Resource{Index: trash.Index, Destroy: trash.Destroy})

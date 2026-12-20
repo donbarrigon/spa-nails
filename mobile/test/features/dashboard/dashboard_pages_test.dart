@@ -15,6 +15,7 @@ import 'package:spa_nails_mobile/features/auth/session/session_bloc.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/catalog_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/editor_commands.dart';
 import 'package:spa_nails_mobile/features/dashboard/catalog/service_editor_page.dart';
+import 'package:spa_nails_mobile/features/dashboard/products/products_page.dart';
 import 'package:spa_nails_mobile/features/dashboard/trash/trash_page.dart';
 
 final _admin = SessionUser(
@@ -105,6 +106,32 @@ final _routes = <String, Object?>{
       'suggested_price': 5000,
       'suggested_duration_min': 10,
       'active': true,
+    },
+  ],
+  '/api/admin/products': [
+    {
+      'id': '1',
+      'name': 'Esmalte clásico',
+      'brand': 'Masglo',
+      'category': 'Esmaltes',
+      'for_sale': true,
+      'internal_use': true,
+      'images': <Object?>[],
+      'variants': [
+        {'id': '5', 'name': 'Rojo', 'barcode': '770100', 'price': 9000},
+        {'id': '6', 'name': 'Azul', 'barcode': null, 'price': 12000},
+      ],
+      'published_at': '2026-12-20T10:00:00Z',
+    },
+    {
+      'id': '2',
+      'name': 'Acetona galón',
+      'category': 'Removedores',
+      'for_sale': false,
+      'internal_use': true,
+      'variants': [
+        {'id': '7', 'name': '', 'barcode': null, 'price': 0},
+      ],
     },
   ],
   '/api/admin/trash': [
@@ -262,6 +289,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Subir imagen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('los productos se buscan por código y se filtran', (tester) async {
+    await _pump(tester, const ProductsPage());
+
+    expect(find.textContaining(r'$9.000 a $12.000 · 2 variantes'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '770100');
+    await tester.pumpAndSettle();
+    expect(find.text('Esmalte clásico'), findsOneWidget);
+    expect(find.text('Acetona galón'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.tap(find.text('Sin publicar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ningún producto coincide.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el editor avisa de un producto parecido y agrega y quita variantes', (tester) async {
+    await _pump(tester, const ProductsPage());
+    await tester.tap(find.text('Nuevo producto'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'esmalte clasico');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ya existe algo parecido: Esmalte clásico'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Marca'), 'mas');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masglo'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Masglo'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Agregar variante'), 200, scrollable: _page);
+    await tester.tap(find.text('Agregar variante'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Agregar variante'), 200, scrollable: _page);
+    await tester.tap(find.byTooltip('Quitar variante').last);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Quitar variante'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -10,7 +10,12 @@ import (
 // promociones y códigos (el seeder no toca un rol que ya existe), y a sus
 // usuarios, que guardan una copia de los permisos del rol.
 func grantAccountPermissions(ctx context.Context) error {
-	for _, permission := range ManagerAccountPermissions {
+	return grantManager(ctx, ManagerAccountPermissions)
+}
+
+// grantManager les da permissions al rol manager y a sus usuarios.
+func grantManager(ctx context.Context, permissions []string) error {
+	for _, permission := range permissions {
 		_, err := db.Exec(ctx, `update roles set permissions = permissions || to_jsonb(?::text)
 			where name = 'manager' and not jsonb_exists(permissions, ?)`, permission, permission)
 		if err != nil {
