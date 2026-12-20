@@ -24,8 +24,12 @@ type Client struct {
 	// phoneChangedTemplate avisa al teléfono anterior de un cambio, con un
 	// botón de enlace para deshacerlo.
 	phoneChangedTemplate string
-	language             string
-	configured           bool
+	// noticeTemplate (utilidad) y promotionTemplate (marketing) llevan un
+	// aviso: {{1}} el título y {{2}} el texto.
+	noticeTemplate    string
+	promotionTemplate string
+	language          string
+	configured        bool
 	// logOnly escribe los mensajes en el log en vez de enviarlos, cuando falta
 	// la configuración fuera de producción.
 	logOnly bool
@@ -47,6 +51,8 @@ func New(env *config.Env) *Client {
 		messagesPath:         fmt.Sprintf("/%s/%s/messages", env.String("WHATSAPP_API_VERSION", "v23.0"), phoneID),
 		otpTemplate:          template,
 		phoneChangedTemplate: env.String("WHATSAPP_PHONE_CHANGED_TEMPLATE", ""),
+		noticeTemplate:       env.String("WHATSAPP_NOTICE_TEMPLATE", ""),
+		promotionTemplate:    env.String("WHATSAPP_PROMOTION_TEMPLATE", ""),
 		language:             env.String("WHATSAPP_TEMPLATE_LANGUAGE", "es_MX"),
 		configured:           phoneID != "" && token != "" && template != "",
 		logOnly:              env.String("APP_ENV", "production") != "production",
@@ -91,31 +97,91 @@ func (c *Client) SendPhoneChanged(ctx context.Context, phone, masked, token stri
 	return nil
 }
 
+// Notice es un aviso por WhatsApp: el mensaje del canal de notificaciones
+// "whatsapp". Promotion lo manda con la plantilla de marketing.
+type Notice struct {
+	Title     string `json:"title"`
+	Text      string `json:"text"`
+	Promotion bool   `json:"promotion,omitzero"`
+}
+
+// Validate revisa el límite de Meta para un parámetro de plantilla.
+func (n Notice) Validate() error {
+	if n.Title == "" || len([]rune(n.Title))+len([]rune(n.Text)) > 1000 {
+		return errors.New("whatsapp: a notice needs a title and fits in 1,000 characters")
+	}
+
+	return nil
+}
+
+// Notifiable recibe avisos por WhatsApp en su número; vacío = no los recibe.
+type Notifiable interface {
+	WhatsAppNumber() string
+}
+
+// NoticesEnabled dice si hay plantilla para los avisos: sin ella la app no
+// ofrece WhatsApp como canal.
+func (c *Client) NoticesEnabled() bool {
+	return c.configured && c.noticeTemplate != ""
+}
+
+// PromotionsEnabled dice si hay plantilla de marketing para las promociones.
+func (c *Client) PromotionsEnabled() bool {
+	return c.configured && c.promotionTemplate != ""
+}
+
+// SendNotice envía un aviso a phone con la plantilla de avisos, o con la de
+// promociones si promotion. Solo plantillas: Meta no deja escribirle primero
+// a nadie con un mensaje libre.
+func (c *Client) SendNotice(ctx context.Context, phone, title, text string, promotion bool) error {
+	template, enabled := c.noticeTemplate, c.NoticesEnabled()
+	if promotion {
+		template, enabled = c.promotionTemplate, c.PromotionsEnabled()
+	}
+	if !enabled {
+		slog.InfoContext(ctx, "whatsapp: template not configured, notice not sent", "phone", phone, "title", title)
+		return nil
+	}
+	body := map[string]any{"type": "body", "parameters": []any{textParam(title), textParam(text)}}
+	if err := c.send(ctx, phone, template, body); err != nil {
+		return fmt.Errorf("whatsapp: send notice: %w", err)
+	}
+
+	return nil
+}
+
 // sendTemplate envía una plantilla con un parámetro en el cuerpo y otro en el
 // botón de enlace.
 func (c *Client) sendTemplate(ctx context.Context, phone, template, text, button string) error {
+	return c.send(ctx, phone, template,
+		map[string]any{"type": "body", "parameters": []any{textParam(text)}},
+		map[string]any{"type": "button", "sub_type": "url", "index": "0", "parameters": []any{textParam(button)}},
+	)
+}
+
+func (c *Client) send(ctx context.Context, phone, template string, components ...any) error {
 	body := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                Number(phone),
 		"type":              "template",
 		"template": map[string]any{
-			"name":     template,
-			"language": map[string]string{"code": c.language},
-			"components": []any{
-				map[string]any{"type": "body", "parameters": []any{map[string]string{"type": "text", "text": text}}},
-				map[string]any{
-					"type":       "button",
-					"sub_type":   "url",
-					"index":      "0",
-					"parameters": []any{map[string]string{"type": "text", "text": button}},
-				},
-			},
+			"name":       template,
+			"language":   map[string]string{"code": c.language},
+			"components": components,
 		},
 	}
 	_, err := c.api.JSON(body).Post(ctx, c.messagesPath)
 
 	return err
+}
+
+// textParam es un parámetro de texto. Meta no acepta saltos de línea ni
+// tabulaciones en los parámetros.
+func textParam(text string) map[string]string {
+	text = strings.Join(strings.Fields(text), " ")
+
+	return map[string]string{"type": "text", "text": text}
 }
 
 // Number deja solo los dígitos: +57 300-123 4567 → 573001234567.

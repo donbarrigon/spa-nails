@@ -40,11 +40,12 @@ func NotifyRequested(ctx context.Context, appointment *models.Appointment) error
 func NotifyBookedByStaff(ctx context.Context, appointment *models.Appointment, by int64) error {
 	if appointment.UserID != nil {
 		err := notify.Users(ctx, notify.Notice{
-			Kind:  "appointment.booked",
-			Title: "Te agendamos una cita",
-			Body:  When(appointment.StartsAt),
-			Link:  CustomerLink(appointment.ID),
-			Tag:   fmt.Sprintf("appointment-%d", appointment.ID),
+			Kind:    "appointment.booked",
+			Outside: true,
+			Title:   "Te agendamos una cita",
+			Body:    When(appointment.StartsAt),
+			Link:    CustomerLink(appointment.ID),
+			Tag:     fmt.Sprintf("appointment-%d", appointment.ID),
 		}, *appointment.UserID)
 		if err != nil {
 			return err
@@ -80,9 +81,10 @@ func NotifyItemStatus(ctx context.Context, appointment *models.Appointment, item
 		return nil
 	}
 	notice := notify.Notice{
-		Link: CustomerLink(appointment.ID),
-		Tag:  fmt.Sprintf("appointment-%d", appointment.ID),
-		Body: fmt.Sprintf("%s para %s, %s con %s", item.ServiceName, item.PersonName, When(item.StartsAt), item.EmployeeName),
+		Outside: true,
+		Link:    CustomerLink(appointment.ID),
+		Tag:     fmt.Sprintf("appointment-%d", appointment.ID),
+		Body:    fmt.Sprintf("%s para %s, %s con %s", item.ServiceName, item.PersonName, When(item.StartsAt), item.EmployeeName),
 	}
 	switch item.Status {
 	case models.StatusConfirmed:

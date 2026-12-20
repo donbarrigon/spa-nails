@@ -103,11 +103,12 @@ func Cancel(ctx context.Context, appointment *models.Appointment, items []models
 	}
 	if byStaff && appointment.UserID != nil {
 		return notify.Users(ctx, notify.Notice{
-			Kind:  "appointment.cancelled",
-			Title: "Cancelamos tu cita",
-			Body:  strings.TrimSpace(describe(items) + reasonSuffix(reason) + " " + strings.Join(gift, " ")),
-			Link:  CustomerLink(appointment.ID),
-			Tag:   notice.Tag,
+			Kind:    "appointment.cancelled",
+			Outside: true,
+			Title:   "Cancelamos tu cita",
+			Body:    strings.TrimSpace(describe(items) + reasonSuffix(reason) + " " + strings.Join(gift, " ")),
+			Link:    CustomerLink(appointment.ID),
+			Tag:     notice.Tag,
 		}, *appointment.UserID)
 	}
 
@@ -176,11 +177,12 @@ func Reschedule(ctx context.Context, appointment *models.Appointment, items []mo
 	}
 	if byStaff && appointment.UserID != nil {
 		return notify.Users(ctx, notify.Notice{
-			Kind:  "appointment.rescheduled",
-			Title: "Movimos tu cita",
-			Body:  describe(moved),
-			Link:  CustomerLink(appointment.ID),
-			Tag:   notice.Tag,
+			Kind:    "appointment.rescheduled",
+			Outside: true,
+			Title:   "Movimos tu cita",
+			Body:    describe(moved),
+			Link:    CustomerLink(appointment.ID),
+			Tag:     notice.Tag,
 		}, *appointment.UserID)
 	}
 
@@ -344,10 +346,11 @@ func Decide(ctx context.Context, appointment *models.Appointment, request *model
 	}
 
 	notice := notify.Notice{
-		Kind: "appointment.request_decided",
-		Link: CustomerLink(appointment.ID),
-		Tag:  fmt.Sprintf("appointment-%d", appointment.ID),
-		Body: d.Note,
+		Kind:    "appointment.request_decided",
+		Outside: true,
+		Link:    CustomerLink(appointment.ID),
+		Tag:     fmt.Sprintf("appointment-%d", appointment.ID),
+		Body:    d.Note,
 	}
 	switch {
 	case !d.Approve:

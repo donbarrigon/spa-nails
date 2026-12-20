@@ -1,3 +1,7 @@
 package jobs
 
-var All = []any{}
+import "app/promotions"
+
+var All = []any{
+	promotions.Announce{},
+}

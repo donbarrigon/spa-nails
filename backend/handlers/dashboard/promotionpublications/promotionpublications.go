@@ -1,6 +1,7 @@
 // Package promotionpublications publica y quita una promoción: publicada y
 // vigente, sus servicios llevan la insignia Promo y el precio tachado, y
-// sale en el inicio y en el aviso al entrar.
+// sale en el inicio y en el aviso al entrar. La primera vez se envía a
+// quienes aceptaron promociones (promotions.Announce).
 package promotionpublications
 
 import (
@@ -8,6 +9,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/history"
@@ -38,6 +40,17 @@ func publish(r *web.Request, on bool) *web.Response {
 	}
 	if err := history.Record(r, models.ActionUpdate, &promotion, description); err != nil {
 		return web.Fail(err)
+	}
+	if on {
+		announce, err := promotions.StartAnnouncing(r, &promotion)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if announce {
+			if _, err := queue.Dispatch(r, promotions.Announce{Promotion: promotion}); err != nil {
+				return web.Fail(err)
+			}
+		}
 	}
 
 	return web.JSON(promotions.Views([]models.Promotion{promotion}, date.Now(r))[0])

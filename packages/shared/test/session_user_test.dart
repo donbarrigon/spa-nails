@@ -69,4 +69,30 @@ void main() {
     });
     expect(user.theme, isNull);
   });
+
+  test('lee por dónde recibe avisos y lo devuelve como lo pide la API', () {
+    final user = SessionUser.fromJson({
+      'id': '12',
+      'nickname': 'ana.perez',
+      'name': 'Ana Pérez',
+      'email': 'ana@correo.com',
+      'phone': '+573001234567',
+      'notifications': {
+        'appointments': ['email', 'sms'],
+        'promotions': [
+          {'channel': 'push', 'granted_at': '2026-12-20T10:00:00Z'},
+          {'channel': 'whatsapp', 'granted_at': '2026-12-20T10:00:00Z'},
+        ],
+        'promotions_seen_at': null,
+      },
+      'created_at': '2026-11-16T10:00:00Z',
+      'updated_at': '2026-11-16T10:00:00Z',
+    });
+    expect(user.notices.appointments, {NoticeChannel.email});
+    expect(user.notices.promotions, {NoticeChannel.push, NoticeChannel.whatsapp});
+    expect(user.notices.copyWith(promotions: {}).toJson(), {
+      'appointments': ['email'],
+      'promotions': <String>[],
+    });
+  });
 }

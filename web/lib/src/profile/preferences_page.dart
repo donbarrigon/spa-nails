@@ -6,8 +6,10 @@ import '../components/message_banner.dart';
 import '../components/snack_bar.dart';
 import '../core/page.dart';
 
-/// Preferencias: el tema claro u oscuro, que se aplica al instante.
+/// Preferencias: el tema claro u oscuro, que se aplica al instante, y por
+/// dónde llegan los avisos, que se guardan al marcar cada casilla.
 void initPreferencesPage() {
+  _initNotices();
   final options = queryAll('[data-theme-option]');
   if (options.isEmpty) return;
   final error = MessageBanner.byId('preferences-error');
@@ -42,6 +44,33 @@ void initPreferencesPage() {
         for (final o in options) {
           o.toggleAttribute('disabled', false);
         }
+      }
+    });
+  }
+}
+
+void _initNotices() {
+  final form = query('#notice-settings');
+  if (form == null) return;
+  final boxes = [for (final e in queryAll('input[type=checkbox]', form)) e as web.HTMLInputElement];
+  final error = MessageBanner.byId('notice-settings-error');
+
+  Set<NoticeChannel> checked(String group) => {
+    for (final box in boxes)
+      if (box.name == group && box.checked) ?NoticeChannel.tryParse(box.value),
+  };
+
+  for (final box in boxes) {
+    // Cada cambio manda todas las casillas: el último en llegar gana.
+    box.onChange.listen((_) async {
+      error.message = null;
+      final settings = NoticeSettings(appointments: checked('appointments'), promotions: checked('promotions'));
+      try {
+        await api('/api/users/profile/notifications', method: 'PUT', body: settings.toJson());
+        showSnackBar('Guardamos tus avisos.');
+      } on ApiException catch (e) {
+        box.checked = !box.checked;
+        error.message = e.fields.values.firstOrNull ?? ProfileErrors.of(e).$1 ?? ApiErrors.of(e);
       }
     });
   }

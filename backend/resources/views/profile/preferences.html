@@ -1,12 +1,13 @@
-{{- /* Preferencias. Por ahora, el tema claro u oscuro. */ -}}
+{{- /* Preferencias: el tema claro u oscuro y por dónde llegan los avisos. */ -}}
 {{template "profile.layout" .}}
 
 {{define "content"}}
-{{- with .User}}
 <div class="page-body" style="--page-max: 720px; --page-spacing: 16px">
+    {{- with .User}}
     {{template "components.info-panel" (dict "Title" "Tema" "Icon" "palette" "Content" (render "profile.preferences.theme" .))}}
+    {{- end}}
+    {{template "components.info-panel" (dict "Title" "Avisos" "Icon" "notifications" "Content" (render "profile.preferences.notices" .))}}
 </div>
-{{- end}}
 {{end}}
 
 {{define "profile.preferences.theme"}}
@@ -24,4 +25,29 @@
     </div>
     {{template "components.message-banner" (dict "ID" "preferences-error")}}
 </div>
+{{end}}
+
+{{define "profile.preferences.notices"}}
+<form class="info-panel__footer notice-settings" id="notice-settings">
+    <h3 class="text-title-small">Tus citas</h3>
+    <p class="text-variant">Los avisos de tus citas (confirmación, recordatorio, cambios y cuentas) siempre llegan a la app. También puedes recibirlos por:</p>
+    {{- range .Appointments}}{{template "profile.preferences.notice" (dict "Group" "appointments" "Option" .)}}{{end}}
+    <hr class="notice-settings__divider">
+    <h3 class="text-title-small">Promociones</h3>
+    <p class="text-variant">Solo te las enviamos por los medios que aceptes. Puedes quitarlos cuando quieras.</p>
+    {{- range .Promotions}}{{template "profile.preferences.notice" (dict "Group" "promotions" "Option" .)}}{{end}}
+    {{template "components.message-banner" (dict "ID" "notice-settings-error")}}
+</form>
+{{end}}
+
+{{define "profile.preferences.notice"}}
+{{- with .Option}}
+<label class="notice-option">
+    <input type="checkbox" name="{{$.Group}}" value="{{.Channel}}"{{if .On}} checked{{end}}{{if and .Blocked (not .On)}} disabled{{end}}>
+    <span class="notice-option__text">
+        <span>{{.Label}}</span>
+        {{- if .Blocked}}<span class="text-variant notice-option__hint">{{.Blocked}}</span>{{end}}
+    </span>
+</label>
+{{- end}}
 {{end}}

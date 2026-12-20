@@ -30,10 +30,12 @@ type Appointment struct {
 	// PaymentMethod es cómo piensa pagar: cash, online o nil (no dijo).
 	PaymentMethod *PaymentMethod `json:"payment_method"`
 	// StartsAt y EndsAt van del primer ítem al último.
-	StartsAt  time.Time `json:"starts_at"`
-	EndsAt    time.Time `json:"ends_at"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+	// RemindedAt es cuándo se mandó el recordatorio al titular.
+	RemindedAt *time.Time `json:"-"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 
 	Items []AppointmentItem `json:"items,omitzero" model:"has_many"`
 	// Requests van en booking.View, con el recargo sugerido.
@@ -116,8 +118,10 @@ type AppointmentItem struct {
 	PromotionDiscount int64  `json:"promotion_discount" db:",default"`
 	// LateNotifiedAt es cuándo se avisó que la persona no llegó.
 	LateNotifiedAt *time.Time `json:"-"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	// UnconfirmedNotifiedAt es cuándo se avisó que venció sin confirmar.
+	UnconfirmedNotifiedAt *time.Time `json:"-"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 // ItemExtra es la copia de un extra marcado, con el precio y la duración del

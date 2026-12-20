@@ -43,6 +43,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   static IconData _icon(String kind) => switch (kind) {
     final k when k.startsWith('appointment') => Icons.event_outlined,
     final k when k.startsWith('message') => Icons.chat_bubble_outline,
+    final k when k.startsWith('promotion') => Icons.local_offer_outlined,
+    final k when k.startsWith('account') => Icons.receipt_long_outlined,
     _ => Icons.notifications_outlined,
   };
 

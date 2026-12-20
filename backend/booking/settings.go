@@ -48,6 +48,9 @@ type Settings struct {
 	// sugerido por cancelar tarde: pesos o porcentaje de lo cancelado.
 	SurchargeKind  string `json:"surcharge_kind"`
 	SurchargeValue int64  `json:"surcharge_value"`
+	// ReminderMinutes es cuánto antes de la cita se le recuerda al titular;
+	// 0 = sin recordatorio.
+	ReminderMinutes int `json:"reminder_minutes"`
 }
 
 // Recargo sugerido: monto fijo o porcentaje de lo cancelado.
@@ -60,6 +63,7 @@ const (
 var DefaultSettings = Settings{
 	ConfirmationMinutes: 120, SlotMinutes: 15, MinNoticeMinutes: 60, DaysAhead: 60,
 	ChangeHours: 24, ToleranceMinutes: 15, SurchargeKind: SurchargePercent, SurchargeValue: 0,
+	ReminderMinutes: 60,
 }
 
 // LoadSettings es la configuración guardada, o la de por defecto.

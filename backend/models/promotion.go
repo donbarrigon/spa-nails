@@ -22,6 +22,9 @@ type Promotion struct {
 	// PinnedUntil pone sus servicios primero en el catálogo hasta esa fecha.
 	PinnedUntil *time.Time `json:"pinned_until"`
 	PublishedAt *time.Time `json:"published_at"`
+	// AnnouncedAt es cuándo se envió a quienes aceptaron promociones: solo
+	// la primera vez que se publica.
+	AnnouncedAt *time.Time `json:"-"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 }

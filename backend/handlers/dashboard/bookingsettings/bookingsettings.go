@@ -26,6 +26,7 @@ type Settings struct {
 	ToleranceMinutes    int    `json:"tolerance_minutes"`
 	SurchargeKind       string `json:"surcharge_kind"`
 	SurchargeValue      int64  `json:"surcharge_value"`
+	ReminderMinutes     int    `json:"reminder_minutes"`
 }
 
 func (f *Settings) Rules() validation.Rules {
@@ -40,6 +41,7 @@ func (f *Settings) Rules() validation.Rules {
 		rule.Field(&f.ToleranceMinutes, rule.Between(0, 180)),
 		rule.Field(&f.SurchargeKind, rule.Required, rule.In(booking.SurchargeAmount, booking.SurchargePercent)),
 		rule.Field(&f.SurchargeValue, rule.Min(0), rule.When(f.SurchargeKind == booking.SurchargePercent, rule.Max(100))),
+		rule.Field(&f.ReminderMinutes, rule.Between(0, 24*60)),
 	)
 }
 

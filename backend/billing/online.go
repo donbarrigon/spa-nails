@@ -75,7 +75,7 @@ func Confirm(ctx context.Context, transaction wompi.Transaction) (bool, error) {
 	}
 
 	notice := notify.Notice{
-		Kind: "account.payment", Link: Link(account.ID), Tag: fmt.Sprintf("account-%d", account.ID),
+		Kind: "account.payment", Outside: true, Link: Link(account.ID), Tag: fmt.Sprintf("account-%d", account.ID),
 	}
 	switch {
 	case status == models.PaymentDeclined:

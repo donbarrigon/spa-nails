@@ -62,6 +62,6 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services:             laravel.BuildServices(services.New),
-		NotificationChannels: []notification.Channel{services.PushChannel},
+		NotificationChannels: []notification.Channel{services.PushChannel, services.WhatsAppChannel},
 	}
 }

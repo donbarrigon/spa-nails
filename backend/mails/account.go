@@ -80,3 +80,18 @@ type EmailChanged struct {
 func (m EmailChanged) Build() mail.Message {
 	return mail.Message{Subject: "Se cambió el correo de tu cuenta", View: "mails.email-changed", Data: m}
 }
+
+// Notice es un aviso de la app por correo: el de una cita o una promoción.
+// Link es la pantalla que abre (ruta, ej. /appointments/12); Unsubscribe, el
+// enlace firmado para dejar de recibir promociones por correo.
+type Notice struct {
+	Name        string
+	Title       string
+	Body        string
+	Link        string
+	Unsubscribe string
+}
+
+func (m Notice) Build() mail.Message {
+	return mail.Message{Subject: m.Title, View: "mails.notice", Data: m}
+}

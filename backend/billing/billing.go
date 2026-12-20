@@ -384,7 +384,7 @@ func Void(ctx context.Context, account *models.Account, reason string) error {
 
 	return notify.Users(ctx, notify.Notice{
 		Kind: "account.voided", Title: "Anulamos tu cuenta", Body: body, Link: Link(account.ID),
-		Tag: fmt.Sprintf("account-%d", account.ID),
+		Tag: fmt.Sprintf("account-%d", account.ID), Outside: true,
 	}, *account.UserID)
 }
 
@@ -444,7 +444,7 @@ func NotifyReady(ctx context.Context, account *models.Account, appointment *mode
 
 	return notify.Users(ctx, notify.Notice{
 		Kind: "account.ready", Title: "Tu cuenta: " + catalog.Money(account.Due()), Body: body,
-		Link: Link(account.ID), Tag: fmt.Sprintf("account-%d", account.ID),
+		Link: Link(account.ID), Tag: fmt.Sprintf("account-%d", account.ID), Outside: true,
 	}, *account.UserID)
 }
 

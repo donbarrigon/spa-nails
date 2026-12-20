@@ -1,0 +1,15 @@
+{{- /* Después del enlace "no quiero más promociones" del correo. */ -}}
+{{template "auth.layout" .}}
+
+{{define "form"}}
+<div class="auth-form">
+    <div class="auth-form__brand">{{template "components.brand-mark" (dict "Size" 36)}}</div>
+    <section class="auth-state">
+        <h1 class="text-headline-large">Ya no te enviaremos promociones por correo</h1>
+        <p class="auth-form__intro text-variant">Los avisos de tus citas siguen llegando. Puedes volver a activar las promociones cuando quieras en tu perfil, en Preferencias.</p>
+        <div class="auth-form__actions">
+            {{template "components.app-button" (dict "Label" "Ir al inicio" "Href" "/")}}
+        </div>
+    </section>
+</div>
+{{end}}

@@ -32,6 +32,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
   final _changeHours = TextEditingController();
   final _tolerance = TextEditingController();
   final _surcharge = TextEditingController();
+  final _reminder = TextEditingController();
   var _surchargeKind = SurchargeKind.percent;
   var _slot = 15;
   var _saving = false;
@@ -48,6 +49,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
     _changeHours.text = '${settings.changeHours}';
     _tolerance.text = '${settings.toleranceMinutes}';
     _surcharge.text = '${settings.surchargeValue}';
+    _reminder.text = '${settings.reminderMinutes}';
     _surchargeKind = settings.surchargeKind;
     _slot = settings.slotMinutes;
     return settings;
@@ -55,7 +57,17 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
 
   @override
   void dispose() {
-    for (final c in [_confirmation, _notice, _days, _phone, _whatsApp, _changeHours, _tolerance, _surcharge]) {
+    for (final c in [
+      _confirmation,
+      _notice,
+      _days,
+      _phone,
+      _whatsApp,
+      _changeHours,
+      _tolerance,
+      _surcharge,
+      _reminder,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -80,6 +92,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
           toleranceMinutes: int.tryParse(_tolerance.text) ?? -1,
           surchargeKind: _surchargeKind,
           surchargeValue: int.tryParse(_surcharge.text) ?? -1,
+          reminderMinutes: int.tryParse(_reminder.text) ?? -1,
         ),
       );
       if (mounted) showMessage(context, 'Guardamos la configuración.');
@@ -123,7 +136,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
                 'Plazo para confirmar (minutos)',
                 _confirmation,
                 'confirmation_minutes',
-                'Si la manicurista no confirma en este tiempo, la cita sale marcada en la agenda.',
+                'Si la manicurista no confirma en este tiempo, le avisamos al encargado y la cita sale marcada.',
               ),
               DropdownButtonFormField<int>(
                 initialValue: _slot,
@@ -140,6 +153,13 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
                 'El cliente no puede reservar con menos tiempo que este.',
               ),
               number('Días para reservar', _days, 'days_ahead', 'Hasta cuántos días adelante reserva el cliente.'),
+              number(
+                'Recordatorio (minutos antes)',
+                _reminder,
+                'reminder_minutes',
+                'Le recordamos al cliente su cita confirmada por la app y por correo o WhatsApp, si los eligió. '
+                    '0 = sin recordatorio.',
+              ),
               const SizedBox(height: 8),
               Text('Cancelar y reprogramar', style: Theme.of(context).textTheme.titleLarge),
               number(

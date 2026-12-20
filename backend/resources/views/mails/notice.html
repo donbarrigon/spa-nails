@@ -1,0 +1,16 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Hola, {{.Name}}</h1>
+<p><strong>{{.Title}}</strong></p>
+{{if .Body}}<p>{{.Body}}</p>{{end}}
+
+{{if .Link}}{{template "mail::button" (dict "Label" "Ver en la app" "URL" (url .Link))}}{{end}}
+
+{{if .Unsubscribe}}
+<p style="font-size: 12px; color: #6b7280;">
+  Recibes este correo porque aceptaste promociones del spa.
+  <a href="{{.Unsubscribe}}">No quiero recibir más promociones por correo</a>.
+</p>
+{{end}}
+{{end}}

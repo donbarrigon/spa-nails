@@ -84,6 +84,7 @@ const (
 type Channel string
 
 const (
+	ChannelPush     Channel = "push"
 	ChannelEmail    Channel = "email"
 	ChannelWhatsApp Channel = "whatsapp"
 )
@@ -91,6 +92,8 @@ const (
 // Notifications guarda por dónde recibe avisos el usuario. Los de citas y las
 // promociones van aparte: puede querer recordatorios y no promociones.
 type Notifications struct {
+	// Appointments son los canales de los avisos de sus citas, además de la
+	// campana y el push, que siempre van: email y/o whatsapp.
 	Appointments []Channel `json:"appointments"`
 	// Promotions es el consentimiento por canal; sin entrada = no acepta.
 	Promotions       []PromotionConsent `json:"promotions"`
@@ -183,6 +186,25 @@ func PublicURL(path string) string {
 
 func (u User) MailAddress() mail.Address {
 	return mail.Address{Name: u.Name, Email: u.Email}
+}
+
+// WhatsAppNumber es el teléfono si está verificado; vacío = sin WhatsApp.
+func (u User) WhatsAppNumber() string {
+	if u.PhoneVerifiedAt == nil {
+		return ""
+	}
+
+	return u.Phone
+}
+
+// WantsAppointmentsBy dice si eligió channel para los avisos de sus citas.
+func (u *User) WantsAppointmentsBy(channel Channel) bool {
+	return slices.Contains(u.Notifications.V.Appointments, channel)
+}
+
+// AcceptsPromotionsBy dice si aceptó recibir promociones por channel.
+func (u *User) AcceptsPromotionsBy(channel Channel) bool {
+	return slices.ContainsFunc(u.Notifications.V.Promotions, func(c PromotionConsent) bool { return c.Channel == channel })
 }
 
 // HasRole dice si el usuario tiene el rol name.

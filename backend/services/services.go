@@ -61,3 +61,10 @@ var PushChannel = notification.NewChannel("push", push.Notifiable.PushUserID,
 	func(ctx context.Context, userID int64, message push.Message) error {
 		return From(ctx).Push.Send(ctx, userID, message)
 	})
+
+// WhatsAppChannel es el canal de notificaciones "whatsapp": manda el aviso
+// con la plantilla de avisos o la de promociones.
+var WhatsAppChannel = notification.NewChannel("whatsapp", whatsapp.Notifiable.WhatsAppNumber,
+	func(ctx context.Context, phone string, notice whatsapp.Notice) error {
+		return From(ctx).WhatsApp.SendNotice(ctx, phone, notice.Title, notice.Text, notice.Promotion)
+	})

@@ -19,6 +19,10 @@ class ProfileApi {
   Future<SessionUser> updatePreferences(PreferencesValidator form) async =>
       _user(await _api.put('/api/users/profile/preferences', form.toJson()));
 
+  /// Por dónde recibe avisos de sus citas y promociones.
+  Future<SessionUser> updateNotices(NoticeSettings settings) async =>
+      _user(await _api.put('/api/users/profile/notifications', settings.toJson()));
+
   /// Foto de perfil: JPG, PNG o WebP de hasta 2 MB.
   Future<SessionUser> updateAvatar(Uint8List bytes, String filename) async =>
       _user(await _api.upload(ProfileImage.avatar.path, field: 'avatar', bytes: bytes, filename: filename));

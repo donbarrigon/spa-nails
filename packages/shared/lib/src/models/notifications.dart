@@ -77,6 +77,7 @@ sealed class AppLink {
       ['agenda', 'appointments', final id] => StaffAppointmentLink(id),
       ['accounts', final id] => AccountLink(id),
       ['notifications'] => const NotificationsLink(),
+      ['services'] => const ServicesLink(),
       _ => const UnknownLink(),
     };
   }
@@ -113,13 +114,64 @@ final class NotificationsLink extends AppLink {
   const NotificationsLink();
 }
 
+/// El catálogo: lo abren los avisos de promociones.
+final class ServicesLink extends AppLink {
+  const ServicesLink();
+}
+
 final class UnknownLink extends AppLink {
   const UnknownLink();
 }
 
 /// Lo que la app y la web leen del servidor para conectarse.
+/// Por dónde llega un aviso fuera de la campana.
+enum NoticeChannel {
+  push('Notificación en el celular o el navegador'),
+  email('Correo'),
+  whatsapp('WhatsApp');
+
+  const NoticeChannel(this.label);
+
+  final String label;
+
+  static NoticeChannel? tryParse(Object? value) => values.where((c) => c.name == value).firstOrNull;
+}
+
+/// Por dónde recibe avisos el usuario (`notifications` del backend). Los de
+/// sus citas van siempre a la campana y como push; [appointments] suma correo
+/// o WhatsApp. Las promociones solo llegan por los canales de [promotions].
+final class NoticeSettings {
+  const NoticeSettings({this.appointments = const {}, this.promotions = const {}});
+
+  final Set<NoticeChannel> appointments;
+  final Set<NoticeChannel> promotions;
+
+  factory NoticeSettings.fromJson(Map<String, Object?> json) => NoticeSettings(
+    appointments: {for (final c in json['appointments'] as List<Object?>? ?? const []) ?NoticeChannel.tryParse(c)},
+    promotions: {
+      for (final c in json['promotions'] as List<Object?>? ?? const [])
+        ?NoticeChannel.tryParse((c as Map<String, Object?>?)?['channel']),
+    },
+  );
+
+  NoticeSettings copyWith({Set<NoticeChannel>? appointments, Set<NoticeChannel>? promotions}) =>
+      NoticeSettings(appointments: appointments ?? this.appointments, promotions: promotions ?? this.promotions);
+
+  Map<String, Object?> toJson() => {
+    'appointments': [for (final c in appointments) c.name],
+    'promotions': [for (final c in promotions) c.name],
+  };
+}
+
 final class ClientConfig {
-  const ClientConfig({this.realtime, this.webPushPublicKey = '', this.contactPhone = '', this.contactWhatsApp = ''});
+  const ClientConfig({
+    this.realtime,
+    this.webPushPublicKey = '',
+    this.contactPhone = '',
+    this.contactWhatsApp = '',
+    this.whatsAppAppointments = false,
+    this.whatsAppPromotions = false,
+  });
 
   /// `null` si el servidor no tiene WebSockets: se actualiza al abrir.
   final RealtimeConfig? realtime;
@@ -129,14 +181,22 @@ final class ClientConfig {
   final String contactPhone;
   final String contactWhatsApp;
 
+  /// Si se puede elegir WhatsApp para los avisos de citas y las promociones:
+  /// el spa tiene las plantillas aprobadas por Meta.
+  final bool whatsAppAppointments;
+  final bool whatsAppPromotions;
+
   factory ClientConfig.fromJson(Map<String, Object?> json) {
     final realtime = json['realtime'] as Map<String, Object?>? ?? const {};
     final contact = json['contact'] as Map<String, Object?>? ?? const {};
+    final whatsApp = json['whatsapp_notices'] as Map<String, Object?>? ?? const {};
     return ClientConfig(
       realtime: realtime['enabled'] == true ? RealtimeConfig.fromJson(realtime) : null,
       webPushPublicKey: json['webpush_public_key'] as String? ?? '',
       contactPhone: contact['phone'] as String? ?? '',
       contactWhatsApp: contact['whatsapp'] as String? ?? '',
+      whatsAppAppointments: whatsApp['appointments'] == true,
+      whatsAppPromotions: whatsApp['promotions'] == true,
     );
   }
 }

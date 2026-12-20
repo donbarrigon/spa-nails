@@ -10,24 +10,30 @@ package notify
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"go.laravel.com/broadcast"
 	"go.laravel.com/date"
 	"go.laravel.com/model"
 	"go.laravel.com/notification"
 
+	"app/mails"
 	"app/models"
 	"app/push"
+	"app/whatsapp"
 )
 
 // Notice es un aviso. Link es la pantalla que abre (ej. /appointments/12);
 // Tag agrupa los push del mismo tema: el nuevo reemplaza al anterior.
+// Outside lo manda también por los canales que el usuario eligió para sus
+// citas (correo, WhatsApp): los avisos al cliente, no los del personal.
 type Notice struct {
-	Kind  string
-	Title string
-	Body  string
-	Link  string
-	Tag   string
+	Kind    string
+	Title   string
+	Body    string
+	Link    string
+	Tag     string
+	Outside bool
 }
 
 // Users guarda notice en la campana de cada usuario y se lo manda en vivo y
@@ -46,7 +52,47 @@ func Users(ctx context.Context, notice Notice, userIDs ...int64) error {
 		}
 	}
 
-	return Push(ctx, push.Message{Title: notice.Title, Body: notice.Body, Link: notice.Link, Tag: notice.Tag}, userIDs...)
+	err := Push(ctx, push.Message{Title: notice.Title, Body: notice.Body, Link: notice.Link, Tag: notice.Tag}, userIDs...)
+	if err != nil || !notice.Outside {
+		return err
+	}
+
+	return outside(ctx, notice, userIDs)
+}
+
+// outside manda notice por correo y WhatsApp a quienes los eligieron.
+func outside(ctx context.Context, notice Notice, userIDs []int64) error {
+	users, err := model.Query[models.User]().WhereIn("id", unique(userIDs)).Get(ctx)
+	if err != nil {
+		return err
+	}
+	users = slices.DeleteFunc(users, func(u models.User) bool {
+		return !u.WantsAppointmentsBy(models.ChannelEmail) && !u.WantsAppointmentsBy(models.ChannelWhatsApp)
+	})
+	if len(users) == 0 {
+		return nil
+	}
+
+	return notification.QueueAll(ctx, OutsideNotification{notice}, users)
+}
+
+// OutsideNotification es un aviso de cita por correo y WhatsApp, según lo
+// que eligió cada usuario. El correo solo si está verificado; el WhatsApp
+// solo si el teléfono lo está (models.User.WhatsAppNumber).
+type OutsideNotification struct {
+	Notice Notice
+}
+
+func (n OutsideNotification) Messages(user *models.User) (notification.Messages, error) {
+	messages := notification.Messages{}
+	if user.WantsAppointmentsBy(models.ChannelEmail) && user.EmailVerifiedAt != nil {
+		messages.Mail = mails.Notice{Name: user.Nickname, Title: n.Notice.Title, Body: n.Notice.Body, Link: n.Notice.Link}
+	}
+	if user.WantsAppointmentsBy(models.ChannelWhatsApp) {
+		messages.Channels = append(messages.Channels, whatsapp.Notice{Title: n.Notice.Title, Text: n.Notice.Body})
+	}
+
+	return messages, nil
 }
 
 // Push manda message solo como push, sin la campana (ej. un mensaje del

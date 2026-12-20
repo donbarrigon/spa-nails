@@ -184,6 +184,7 @@ final class BookingSettings {
     this.toleranceMinutes = 15,
     this.surchargeKind = SurchargeKind.percent,
     this.surchargeValue = 0,
+    this.reminderMinutes = 60,
   });
 
   /// Plazo para confirmar una cita que pidió el cliente.
@@ -214,6 +215,9 @@ final class BookingSettings {
   final SurchargeKind surchargeKind;
   final int surchargeValue;
 
+  /// Cuánto antes de la cita se le recuerda al cliente; 0 = sin recordatorio.
+  final int reminderMinutes;
+
   static const slotChoices = [5, 10, 15, 20, 30, 60];
 
   factory BookingSettings.fromJson(Map<String, Object?> json) => BookingSettings(
@@ -227,6 +231,7 @@ final class BookingSettings {
     toleranceMinutes: json['tolerance_minutes'] as int? ?? 15,
     surchargeKind: json['surcharge_kind'] == 'amount' ? SurchargeKind.amount : SurchargeKind.percent,
     surchargeValue: json['surcharge_value'] as int? ?? 0,
+    reminderMinutes: json['reminder_minutes'] as int? ?? 60,
   );
 
   Map<String, Object?> toJson() => {
@@ -240,6 +245,7 @@ final class BookingSettings {
     'tolerance_minutes': toleranceMinutes,
     'surcharge_kind': surchargeKind.value,
     'surcharge_value': surchargeValue,
+    'reminder_minutes': reminderMinutes,
   };
 }
 

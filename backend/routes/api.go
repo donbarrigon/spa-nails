@@ -89,6 +89,7 @@ import (
 	"app/handlers/notifications/pushsubscriptions"
 	"app/handlers/profile/avatars"
 	"app/handlers/profile/banners"
+	"app/handlers/profile/notificationsettings"
 	"app/handlers/profile/preferences"
 	"app/handlers/profile/profiles"
 	"app/handlers/promotions/promotions"
@@ -214,6 +215,7 @@ func profile(route *routing.Router) {
 	route.Singleton("profile", routing.Singleton{Update: profiles.Update})
 	profile := route.Prefix("/profile").Name("profile.")
 	profile.Singleton("preferences", routing.Singleton{Update: preferences.Update})
+	profile.Singleton("notifications", routing.Singleton{Update: notificationsettings.Update})
 	profile.Singleton("avatar", routing.Singleton{Update: avatars.Update, Destroy: avatars.Destroy})
 	profile.Singleton("banner", routing.Singleton{Update: banners.Update, Destroy: banners.Destroy})
 }

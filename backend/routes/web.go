@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -23,6 +24,7 @@ import (
 	"app/handlers/profile/preferences"
 	"app/handlers/profile/profiles"
 	"app/handlers/profile/security"
+	"app/handlers/promotions/promotionunsubscriptions"
 )
 
 // Web son las páginas HTML. Los formularios los envía el JS (../web) a la API.
@@ -42,6 +44,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/confirm-email-change", emailchanges.Edit).Name("email-change.edit")
 	route.Get("/revert-email", emailreversals.Create).Name("email-reversal.create")
 	route.Get("/revert-phone", phonereversals.Create).Name("phone-reversal.create")
+	// Enlace firmado del correo de una promoción: tampoco puede cambiar.
+	route.Get("/promotions/unsubscribe/{user}", promotionunsubscriptions.Show).
+		Name("promotions.unsubscribe").
+		Middleware(middleware.ValidateSignature{})
 
 	route.Get("/services", services.Index).Name("services.index")
 	route.Get("/services/{service}", services.Show).Name("services.show")

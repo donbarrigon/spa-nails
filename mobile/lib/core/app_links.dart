@@ -24,6 +24,9 @@ Future<void> openAppLink(AppDeps deps, NavigatorState navigator, String link) as
       case NotificationsLink():
         navigator.popUntil((route) => route.isFirst);
         deps.shell.show(AppSection.notifications);
+      case ServicesLink():
+        navigator.popUntil((route) => route.isFirst);
+        deps.shell.show(AppSection.services);
       case AppointmentLink(:final id):
         final appointment = await deps.bookingApi.appointment(id);
         await navigator.push(MaterialPageRoute<void>(builder: (_) => AppointmentDetailPage(appointment: appointment)));

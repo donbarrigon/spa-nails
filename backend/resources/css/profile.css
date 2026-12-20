@@ -155,3 +155,12 @@
   .profile-nav__short { display: none; }
   .profile-nav__long { display: inline; }
 }
+
+/* Preferencias: por dónde llegan los avisos. */
+.notice-settings { display: grid; gap: 8px; }
+.notice-settings__divider { border: 0; border-top: 1px solid var(--outline-variant); margin: 8px 0; }
+.notice-option { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.notice-option input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
+.notice-option input:disabled { cursor: not-allowed; }
+.notice-option__text { display: grid; gap: 2px; }
+.notice-option__hint { font-size: 13px; }

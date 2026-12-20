@@ -1,4 +1,5 @@
 import 'bson.dart';
+import 'notifications.dart';
 import 'profile.dart';
 import 'two_factor.dart';
 
@@ -17,6 +18,7 @@ final class SessionUser {
     this.address,
     this.city,
     this.preferences = const {},
+    this.notices = const NoticeSettings(),
     required this.email,
     required this.phone,
     this.pendingEmail,
@@ -48,6 +50,9 @@ final class SessionUser {
 
   /// `profile.preferences` del backend, ej. `{"theme": "dark"}`.
   final Map<String, Object?> preferences;
+
+  /// Por dónde recibe avisos de sus citas y promociones.
+  final NoticeSettings notices;
 
   final String email;
 
@@ -101,6 +106,10 @@ final class SessionUser {
     preferences: switch (json['preferences']) {
       final Map<String, Object?> map => map,
       _ => const {},
+    },
+    notices: switch (json['notifications']) {
+      final Map<String, Object?> map => NoticeSettings.fromJson(map),
+      _ => const NoticeSettings(),
     },
     email: json['email'] as String,
     phone: json['phone'] as String,
