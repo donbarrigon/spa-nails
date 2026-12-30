@@ -38,7 +38,7 @@
     <section class="card appointment-item">
         <p class="text-title-small">Pagos</p>
         {{- range .}}
-        <div class="account-line"><span>{{.Method}} · {{.Date}}{{with .Status}} · {{.}}{{end}}</span><span>{{.Amount}}</span></div>
+        <div class="account-line"><span>{{.Method}} · {{.Date}}{{with .Status}} · {{.}}{{end}}{{with .Receipt}} · <a class="underline" href="{{.}}" target="_blank" rel="noopener">Ver comprobante</a>{{end}}</span><span>{{.Amount}}</span></div>
         {{- end}}
     </section>
     {{- end}}

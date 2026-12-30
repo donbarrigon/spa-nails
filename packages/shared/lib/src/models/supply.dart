@@ -142,6 +142,26 @@ final class SupplyContainer {
     return '${expectedServices > 0 ? '$services de $total' : '$services'} ${total == 1 ? 'servicio' : 'servicios'}';
   }
 
+  /// Cuánto rindió frente a lo esperado, en porcentaje (puede pasar de 100);
+  /// `null` si no se sabe cuánto debería rendir.
+  int? get yieldPercent => expectedServices > 0 ? (services * 100 / expectedServices).round() : null;
+
+  /// Cuánto le queda al envase abierto, en porcentaje de 0 a 100, según los
+  /// servicios que lleva; `null` si no se sabe cuánto debería rendir.
+  int? get leftPercent => switch (yieldPercent) {
+    final used? => (100 - used).clamp(0, 100),
+    null => null,
+  };
+
+  /// "Lleno", "Casi lleno", "A la mitad", "Queda poco" o "Casi vacío".
+  static String level(int percent) => switch (percent) {
+    >= 90 => 'Lleno',
+    >= 60 => 'Casi lleno',
+    >= 40 => 'A la mitad',
+    >= 10 => 'Queda poco',
+    _ => 'Casi vacío',
+  };
+
   /// "menos de un día", "1 día", "12 días".
   String duration(DateTime now) {
     final days = (finishedAt ?? now).difference(openedAt).inDays;

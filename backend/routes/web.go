@@ -18,6 +18,7 @@ import (
 	"app/handlers/auth/registrations"
 	"app/handlers/auth/sessions"
 	"app/handlers/billing/accounts"
+	"app/handlers/billing/paymentreceipts"
 	"app/handlers/catalog/services"
 	"app/handlers/home"
 	"app/handlers/inboxpages"
@@ -61,6 +62,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Prefix("/accounts").Name("accounts.").Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/", accounts.Index).Name("index")
 		route.Get("/{account}", accounts.Show).Name("show")
+		route.Get("/{account}/payments/{payment}/receipt", paymentreceipts.Show).Name("payments.receipt")
 	})
 
 	inbox := route.Middleware(auth.Authenticate{})

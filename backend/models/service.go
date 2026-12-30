@@ -45,7 +45,10 @@ type ServiceContent struct {
 	// ShortDescription es el texto de la tarjeta del catálogo.
 	ShortDescription string `json:"short_description"`
 	// Price va en pesos colombianos, sin decimales.
-	Price       int64          `json:"price"`
+	Price int64 `json:"price"`
+	// TaxRate es el porcentaje de IVA (TaxRates); solo se cobra con el IVA
+	// encendido en la configuración.
+	TaxRate     int            `json:"tax_rate"`
 	DurationMin int            `json:"duration_min"`
 	Category    string         `json:"category"`
 	Card        Card           `json:"card"`

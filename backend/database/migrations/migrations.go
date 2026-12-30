@@ -31,4 +31,7 @@ var All = []db.Migration{
 	{Name: "2026_12_21_000001_grant_purchase_permissions", Run: grantPurchasePermissions},
 	{Name: "2026_12_22_000000_create_internal_orders_table", Run: createInternalOrdersTable},
 	{Name: "2026_12_22_000001_grant_supply_permissions", Run: grantSupplyPermissions},
+	{Name: "2026_12_23_000000_add_sale_columns", Run: addSaleColumns},
+	{Name: "2026_12_23_000001_grant_sale_permissions", Run: grantSalePermissions},
+	{Name: "2026_12_30_000000_add_stock_review_columns", Run: addStockReviewColumns},
 }

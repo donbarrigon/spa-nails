@@ -67,6 +67,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
   final _categoryFocus = FocusNode();
   late var _forSale = _saved?.forSale ?? true;
   late var _internalUse = _saved?.internalUse ?? false;
+  late var _taxRate = _saved?.taxRate ?? 0;
   late final _expected = TextEditingController(
     text: (_saved?.expectedServices ?? 0) == 0 ? '' : '${_saved!.expectedServices}',
   );
@@ -130,6 +131,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
       internalUse: _internalUse,
       expectedServices: int.tryParse(_expected.text) ?? 0,
       serviceIds: [..._serviceIds],
+      taxRate: _taxRate,
       variants: [for (final v in _variants) v.value],
     );
     if (!await _run(() => _api.saveProduct(product, id: _saved?.id), 'Guardamos el producto.')) return;
@@ -263,6 +265,17 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
             value: _forSale,
             onChanged: (value) => setState(() => _forSale = value),
           ),
+          if (_forSale)
+            DropdownButtonFormField<int>(
+              initialValue: _taxRate,
+              decoration: InputDecoration(
+                labelText: 'IVA',
+                helperText: 'Solo se cobra con el IVA encendido en Configuración.',
+                errorText: _fields['tax_rate'],
+              ),
+              items: [for (final rate in taxRates) DropdownMenuItem(value: rate, child: Text('$rate %'))],
+              onChanged: (rate) => setState(() => _taxRate = rate ?? 0),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Uso interno del spa'),

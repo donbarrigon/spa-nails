@@ -91,7 +91,10 @@ class _DiscountCodeEditorPageState extends State<DiscountCodeEditorPage> {
   late final _note = TextEditingController(text: _saved?.note);
   late var _kind = _saved?.kind ?? DiscountKind.percent;
   late var _reason = _saved?.reason ?? CodeReason.other;
+  late var _serviceScope = _saved?.serviceScope ?? CodeScope.all;
   late var _services = _saved?.serviceIds ?? const <String>[];
+  late var _productScope = _saved?.productScope ?? CodeScope.none;
+  late var _products = _saved?.productIds ?? const <String>[];
   late DateTime? _start = _saved?.startsAt == null ? null : toLocal(_saved!.startsAt!);
   late DateTime? _end = _saved?.endsAt == null ? null : dayOfEnd(_saved!.endsAt!);
   late String? _userId = _saved?.userId;
@@ -119,7 +122,10 @@ class _DiscountCodeEditorPageState extends State<DiscountCodeEditorPage> {
       code: _code.text.trim().toUpperCase(),
       kind: _kind,
       value: int.tryParse(_value.text) ?? 0,
+      serviceScope: _serviceScope,
       serviceIds: _services,
+      productScope: _productScope,
+      productIds: _products,
       startsAt: _start == null ? null : startOfDay(_start!),
       endsAt: _end == null ? null : endOfDay(_end!),
       maxUses: int.tryParse(_maxUses.text),
@@ -193,12 +199,29 @@ class _DiscountCodeEditorPageState extends State<DiscountCodeEditorPage> {
             inputFormatters: number,
             error: _fields['value'],
           ),
-          ServicePicker(
-            selected: _services,
-            emptyLabel: 'todos',
-            onChanged: (ids) => setState(() => _services = ids),
-            error: _fields['service_ids'],
+          _ScopeField(
+            label: 'Servicios',
+            value: _serviceScope,
+            onChanged: (scope) => setState(() => _serviceScope = scope),
           ),
+          if (_serviceScope == CodeScope.some)
+            ServicePicker(
+              selected: _services,
+              onChanged: (ids) => setState(() => _services = ids),
+              error: _fields['service_ids'],
+            ),
+          _ScopeField(
+            label: 'Productos',
+            value: _productScope,
+            error: _fields['product_scope'],
+            onChanged: (scope) => setState(() => _productScope = scope),
+          ),
+          if (_productScope == CodeScope.some)
+            ProductPicker(
+              selected: _products,
+              onChanged: (ids) => setState(() => _products = ids),
+              error: _fields['product_ids'],
+            ),
           DateButton(label: 'Desde', value: _start, clearable: true, onChanged: (d) => setState(() => _start = d)),
           DateButton(label: 'Hasta', value: _end, clearable: true, onChanged: (d) => setState(() => _end = d)),
           if (_fields['ends_at'] case final e?) Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -298,5 +321,31 @@ class _CustomerDialogState extends State<_CustomerDialog> {
       ),
     ),
     actions: [AppButton.text(label: 'Volver', onPressed: () => Navigator.of(context).pop())],
+  );
+}
+
+/// A qué servicios o productos aplica el código: todos, algunos o ninguno.
+class _ScopeField extends StatelessWidget {
+  const _ScopeField({required this.label, required this.value, required this.onChanged, this.error});
+
+  final String label;
+  final CodeScope value;
+  final ValueChanged<CodeScope> onChanged;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      Text('Aplica a los ${label.toLowerCase()}', style: Theme.of(context).textTheme.labelLarge),
+      SegmentedButton<CodeScope>(
+        segments: [for (final scope in CodeScope.values) ButtonSegment(value: scope, label: Text(scope.label))],
+        selected: {value},
+        onSelectionChanged: (selected) => onChanged(selected.first),
+      ),
+      if (error case final error?)
+        Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+    ],
   );
 }

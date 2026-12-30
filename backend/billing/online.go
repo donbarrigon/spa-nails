@@ -26,6 +26,9 @@ func StartOnline(ctx context.Context, account *models.Account) (models.AccountPa
 	if account.Due() <= 0 {
 		return models.AccountPayment{}, web.Errorf(http.StatusConflict, "Esta cuenta ya está pagada.")
 	}
+	if err := CheckStock(ctx, account); err != nil {
+		return models.AccountPayment{}, err
+	}
 	reference := fmt.Sprintf("C%d-%s", account.ID, rand.Text()[:12])
 	payment := models.AccountPayment{
 		AccountID: account.ID, Method: models.PayOnline, Amount: account.Due(), Status: models.PaymentPending,
@@ -67,7 +70,7 @@ func Confirm(ctx context.Context, transaction wompi.Transaction) (bool, error) {
 	if err != nil {
 		return true, err
 	}
-	if err := Settle(ctx, &account); err != nil {
+	if err := settle(ctx, &account, false); err != nil {
 		return true, err
 	}
 	if account.UserID == nil {

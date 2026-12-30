@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 
+import '../../components/app_button.dart';
 import '../../components/status_chip.dart';
 
 StatusTone accountTone(AccountStatus status) => switch (status) {
@@ -18,14 +21,36 @@ class AccountStatusChip extends StatelessWidget {
   Widget build(BuildContext context) => StatusChip(label: status.label, tone: accountTone(status));
 }
 
+/// Muestra la imagen de un pago que trae [load].
+Future<void> showReceipt(BuildContext context, Future<Uint8List> Function() load) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const Text('Imagen del pago'),
+    content: SizedBox(
+      width: 420,
+      child: FutureBuilder(
+        future: load(),
+        builder: (context, snapshot) => switch (snapshot) {
+          AsyncSnapshot(hasError: true) => const Text('No pudimos cargar la imagen.'),
+          AsyncSnapshot(:final data?) => InteractiveViewer(child: Image.memory(data, fit: BoxFit.contain)),
+          _ => const SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
+        },
+      ),
+    ),
+    actions: [AppButton.text(label: 'Cerrar', onPressed: () => Navigator.of(context).pop())],
+  ),
+);
+
 /// Las líneas de la cuenta (por persona si muestra los nombres), el total,
-/// los pagos y lo que falta. [lineAction] pone una acción en cada línea
-/// (quitar, en el dashboard).
+/// el IVA incluido, los pagos y lo que falta. [lineAction] pone una acción en
+/// cada línea (cantidad o quitar, en el dashboard) y [onReceipt] abre la
+/// imagen de un pago.
 class AccountSummary extends StatelessWidget {
-  const AccountSummary(this.account, {super.key, this.lineAction});
+  const AccountSummary(this.account, {super.key, this.lineAction, this.onReceipt});
 
   final Account account;
   final Widget? Function(AccountLine line)? lineAction;
+  final void Function(AccountPayment payment)? onReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +89,8 @@ class AccountSummary extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(line.description),
+                              if (line.quantity != 1)
+                                Text('${line.quantity} × ${formatMoney(line.unitPrice)}', style: muted),
                               if (line.reason.isNotEmpty) Text(line.reason, style: muted),
                             ],
                           ),
@@ -80,13 +107,27 @@ class AccountSummary extends StatelessWidget {
             ),
           ),
         row('Total', formatMoney(account.total), style: text.titleLarge),
+        if (account.tax > 0) row('IVA incluido', formatMoney(account.tax), style: muted),
         for (final payment in account.payments)
           if (payment.status != PaymentStatus.declined)
-            row(
-              '${payment.method.label} · ${formatLongDay(payment.createdAt)}'
-              '${payment.status == PaymentStatus.pending ? ' · en proceso' : ''}',
-              formatMoney(payment.amount),
-              style: muted,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${payment.method.label} · ${formatLongDay(payment.createdAt)}'
+                    '${payment.status == PaymentStatus.pending ? ' · en proceso' : ''}',
+                    style: muted,
+                  ),
+                ),
+                if (payment.hasReceipt && onReceipt != null)
+                  IconButton(
+                    tooltip: 'Ver la imagen del pago',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.image_outlined, size: 18),
+                    onPressed: () => onReceipt!(payment),
+                  ),
+                Text(formatMoney(payment.amount), style: muted),
+              ],
             ),
         if (account.credited > 0) row('Pasó a saldo a favor', formatMoney(account.credited), style: muted),
         if (account.isPayable) row('Falta', formatMoney(account.due), style: text.titleMedium),

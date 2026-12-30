@@ -28,6 +28,7 @@ type Product struct {
 	InternalUse      bool        `json:"internal_use"`
 	ExpectedServices int         `json:"expected_services"`
 	ServiceIDs       []models.ID `json:"service_ids"`
+	TaxRate          int         `json:"tax_rate"`
 	Variants         []Variant   `json:"variants"`
 }
 
@@ -39,6 +40,7 @@ func (f *Product) Rules() validation.Rules {
 		rule.Field(&f.Description, rule.Max(5000)),
 		rule.Field(&f.ExpectedServices, rule.Between(0, 10_000).Message("El rendimiento no es válido.")),
 		rule.Field(&f.ServiceIDs, rule.Max(300)),
+		rule.Field(&f.TaxRate, rule.In(models.TaxRates...).Message("El IVA es 0, 5 o 19 %.")),
 		rule.Field(&f.Variants, rule.Required, rule.Max(100)),
 	)
 }
@@ -136,6 +138,7 @@ func save(r *web.Request, id int64, respond func(any) *web.Response) *web.Respon
 		ID: id, Name: catalog.Squish(form.Name), Brand: catalog.Squish(form.Brand), Category: catalog.Squish(form.Category),
 		Description: strings.TrimSpace(form.Description), ForSale: form.ForSale, InternalUse: form.InternalUse,
 		ExpectedServices: form.ExpectedServices, ServiceIDs: db.NewJSON(append([]models.ID{}, form.ServiceIDs...)),
+		TaxRate: form.TaxRate,
 	}, variants)
 	if err != nil {
 		return web.Fail(err)

@@ -52,13 +52,13 @@ class _MyAccountsPageState extends State<MyAccountsPage> {
               if (accounts.isEmpty)
                 const EmptyView(
                   icon: Icons.receipt_long_outlined,
-                  message: 'Todavía no tienes cuentas. Se generan al terminar tu servicio.',
+                  message: 'Todavía no tienes cuentas. Se generan al terminar tu servicio o al comprar en el local.',
                 ),
               for (final account in accounts)
                 Card(
                   margin: EdgeInsets.zero,
                   child: ListTile(
-                    title: Text('Cita del ${formatLongDay(account.appointmentStartsAt)}'),
+                    title: Text(account.origin(formatLongDay)),
                     subtitle: Text(
                       'Total ${formatMoney(account.total)}'
                       '${account.isPayable ? ' · falta ${formatMoney(account.due)}' : ''}',
@@ -184,13 +184,14 @@ class _AccountDetailPageState extends State<AccountDetailPage> with WidgetsBindi
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text('Cita del ${formatLongDay(account.appointmentStartsAt)}', style: text.titleMedium),
-                ),
+                Expanded(child: Text(account.origin(formatLongDay), style: text.titleMedium)),
                 AccountStatusChip(account.status),
               ],
             ),
-            AccountSummary(account),
+            AccountSummary(
+              account,
+              onReceipt: (payment) => showReceipt(context, () => _api.receipt(account.id, payment.id)),
+            ),
             if (account.isPayable) ...[
               if (pending)
                 const MessageBanner(
@@ -200,7 +201,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> with WidgetsBindi
               if (account.onlineEnabled)
                 AppButton(label: 'Pagar en línea', icon: Icons.open_in_new, onPressed: _busy ? null : _payOnline)
               else
-                Text('Paga en el local, en efectivo.', style: text.bodyMedium),
+                Text('Paga en el local: efectivo, transferencia o tarjeta.', style: text.bodyMedium),
               if (_balance > 0)
                 AppButton.outlined(
                   label: 'Usar mi saldo a favor (${formatMoney(_balance < account.due ? _balance : account.due)})',

@@ -1,9 +1,12 @@
-// Package billing son las cuentas de las citas (no facturas): una por cita,
-// a nombre del titular, con copia de cada línea. Se genera al cerrar el
+// Package billing son las cuentas (no facturas), con copia de cada línea. La
+// de una cita es una por cita, a nombre del titular: se genera al cerrar el
 // primer servicio, al cobrar un recargo o cuando el cliente paga por
 // adelantado; desde ahí sigue a la cita: si un ítem se cancela o se cambia,
-// sus líneas se rehacen. Se paga en efectivo (lo marca el personal), en
-// línea con Wompi o con el saldo a favor, en uno o varios pagos.
+// sus líneas se rehacen. Una venta en el local es una cuenta sin cita (Open).
+// A las dos se les agregan productos, que salen del inventario (sale.go).
+// Se paga en efectivo, transferencia o tarjeta (lo marca el personal; las dos
+// últimas con la imagen del pago), en línea con Wompi o con el saldo a
+// favor, en uno o varios pagos.
 //
 // Lo pagado de más en línea o con saldo (porque la cuenta bajó o se anuló)
 // pasa al saldo a favor del titular.
@@ -42,13 +45,18 @@ func Accounts() *model.Builder[models.Account] {
 		})
 }
 
-// appointmentOf es la cita con sus ítems en orden.
-func appointmentOf(ctx context.Context, id int64) (models.Appointment, error) {
+// appointmentOf es la cita con sus ítems en orden; sin id (venta en el
+// local), una cita vacía.
+func appointmentOf(ctx context.Context, id *int64) (models.Appointment, error) {
+	if id == nil {
+		return models.Appointment{}, nil
+	}
+
 	return model.Query[models.Appointment]().
 		WithQuery("items", func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
 			return q.OrderBy("position")
 		}).
-		Find(ctx, id)
+		Find(ctx, *id)
 }
 
 // Ensure es la cuenta de la cita: la crea si no existe y la pone al día.
@@ -112,40 +120,58 @@ func Sync(ctx context.Context, account *models.Account, appointment *models.Appo
 			code = &found
 		}
 	}
-	promoTotal, codeTotal := Discounts(appointment.Items, code)
+	products, err := productLines(ctx, account.ID)
+	if err != nil {
+		return err
+	}
+	promoTotal, codeTotal := Discounts(appointment.Items, products, code)
 	useCode := code != nil && codeTotal > 0 && codeTotal >= promoTotal
+	rates, err := serviceRates(ctx, appointment.Items)
+	if err != nil {
+		return err
+	}
 
 	var lines []models.AccountLine
+	codeRate := -1
 	for _, item := range appointment.Items {
 		if !item.Status.IsActive() {
 			continue
 		}
-		base := item.Position * 100
+		base, rate := item.Position*100, rates[item.ServiceID]
 		lines = append(lines, models.AccountLine{
 			Kind: models.LineService, Description: item.ServiceName, UnitPrice: item.ServicePrice,
-			ItemID: &item.ID, SourceID: &item.ServiceID, PersonName: item.PersonName, Position: base,
+			ItemID: &item.ID, SourceID: &item.ServiceID, PersonName: item.PersonName, Position: base, TaxRate: rate,
 		})
 		for i, extra := range item.Extras.V {
 			lines = append(lines, models.AccountLine{
-				Kind: models.LineExtra, Description: extra.Name, UnitPrice: extra.Price,
+				Kind: models.LineExtra, Description: extra.Name, UnitPrice: extra.Price, TaxRate: rate,
 				ItemID: &item.ID, SourceID: new(int64(extra.ExtraID)), PersonName: item.PersonName, Position: base + 1 + i,
 			})
 		}
 		if !useCode && item.PromotionDiscount > 0 {
 			lines = append(lines, models.AccountLine{
 				Kind: models.LineDiscount, Description: "Promoción: " + item.PromotionName, UnitPrice: -item.PromotionDiscount,
-				ItemID: &item.ID, SourceID: item.PromotionID, PersonName: item.PersonName, Position: base + 50,
+				ItemID: &item.ID, SourceID: item.PromotionID, PersonName: item.PersonName, Position: base + 50, TaxRate: rate,
 			})
+		}
+		if useCode && code.Applies(item.ServiceID) {
+			codeRate = sameRate(codeRate, rate)
+		}
+	}
+	for _, product := range products {
+		if useCode && code.AppliesProduct(product.ProductID) {
+			codeRate = sameRate(codeRate, product.TaxRate)
 		}
 	}
 	if useCode {
 		lines = append(lines, models.AccountLine{
 			Kind: models.LineDiscount, Description: "Código " + code.Code, UnitPrice: -codeTotal,
-			SourceID: &code.ID, Position: 9000,
+			SourceID: &code.ID, Position: 9000, TaxRate: max(codeRate, 0),
 		})
 	}
 	for _, line := range lines {
 		line.AccountID, line.Quantity, line.Auto = account.ID, 1, true
+		line.TaxAmount = models.IncludedTax(line.Amount(), line.TaxRate)
 		if err := model.Create(ctx, &line); err != nil {
 			return err
 		}
@@ -154,10 +180,61 @@ func Sync(ctx context.Context, account *models.Account, appointment *models.Appo
 	return Settle(ctx, account)
 }
 
+// sameRate es la tarifa del código: la de lo que descuenta si todo tiene la
+// misma (-1 = todavía nada); si no, va sin IVA.
+func sameRate(current, rate int) int {
+	switch current {
+	case -1, rate:
+		return rate
+	default:
+		return 0
+	}
+}
+
+// ProductLine es un producto de la cuenta con su producto de catálogo, para
+// ver si un código le aplica.
+type ProductLine struct {
+	models.AccountLine
+	ProductID int64
+}
+
+// productLines son los productos de la cuenta (los borrados del catálogo
+// quedan con ProductID 0).
+func productLines(ctx context.Context, accountID int64) ([]ProductLine, error) {
+	lines, err := model.Query[models.AccountLine]().WhereEq("account_id", accountID).
+		WhereEq("kind", models.LineProduct).OrderBy("id").Get(ctx)
+	if err != nil || len(lines) == 0 {
+		return nil, err
+	}
+	ids := []int64{}
+	for _, line := range lines {
+		if line.VariantID != nil {
+			ids = append(ids, *line.VariantID)
+		}
+	}
+	variants, err := model.Query[models.ProductVariant]().WhereIn("id", ids).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	products := map[int64]int64{}
+	for _, variant := range variants {
+		products[variant.ID] = variant.ProductID
+	}
+	result := make([]ProductLine, len(lines))
+	for i, line := range lines {
+		result[i] = ProductLine{AccountLine: line}
+		if line.VariantID != nil {
+			result[i].ProductID = products[*line.VariantID]
+		}
+	}
+
+	return result, nil
+}
+
 // Discounts son el descuento de las promociones de los ítems en pie y el
-// que daría code sobre ellos (0 si no hay código o no aplica). Un código de
-// monto fijo descuenta una vez por cuenta.
-func Discounts(items []models.AppointmentItem, code *models.DiscountCode) (promo, byCode int64) {
+// que daría code sobre ellos y los productos (0 si no hay código o no
+// aplica). Un código de monto fijo descuenta una vez por cuenta.
+func Discounts(items []models.AppointmentItem, products []ProductLine, code *models.DiscountCode) (promo, byCode int64) {
 	var eligible int64
 	for _, item := range items {
 		if !item.Status.IsActive() {
@@ -166,6 +243,11 @@ func Discounts(items []models.AppointmentItem, code *models.DiscountCode) (promo
 		promo += item.PromotionDiscount
 		if code != nil && code.Applies(item.ServiceID) {
 			eligible += item.Price()
+		}
+	}
+	for _, product := range products {
+		if code != nil && code.AppliesProduct(product.ProductID) {
+			eligible += product.Amount()
 		}
 	}
 	if code != nil {
@@ -177,8 +259,15 @@ func Discounts(items []models.AppointmentItem, code *models.DiscountCode) (promo
 
 // Settle recalcula el total, lo pagado y el estado. Lo pagado de más en
 // línea o con saldo pasa al saldo a favor del titular; en una cuenta
-// anulada, todo lo pagado así.
+// anulada, todo lo pagado así. Al quedar pagada, sus productos salen de la
+// tienda; si ya no quedan, falla.
 func Settle(ctx context.Context, account *models.Account) error {
+	return settle(ctx, account, true)
+}
+
+// settle es Settle; sin strict (pago en línea ya hecho) saca de la tienda lo
+// que haya y lo demás queda faltando.
+func settle(ctx context.Context, account *models.Account, strict bool) error {
 	lines, err := model.Query[models.AccountLine]().WhereEq("account_id", account.ID).Get(ctx)
 	if err != nil {
 		return err
@@ -189,11 +278,12 @@ func Settle(ctx context.Context, account *models.Account) error {
 		return err
 	}
 
-	var total, paid, refundable int64
+	var total, tax, paid, refundable int64
 	for _, line := range lines {
 		total += line.Amount()
+		tax += line.TaxAmount
 	}
-	total = max(total, 0)
+	total, tax = max(total, 0), max(tax, 0)
 	for _, payment := range payments {
 		paid += payment.Amount
 		if payment.Method != models.PayCash {
@@ -227,9 +317,16 @@ func Settle(ctx context.Context, account *models.Account) error {
 		}
 	}
 
+	if status == models.AccountPaid {
+		// Lo que ya faltaba en una cuenta pagada no frena otros cambios.
+		if err := takeStock(ctx, account, strict && account.Status != models.AccountPaid); err != nil {
+			return err
+		}
+	}
+
 	// model.Update escribe lo que difiere del struct: no tocarlo antes.
 	return model.Update(ctx, account, db.Values{
-		"total": total, "paid": paid, "credited": credited, "status": status,
+		"total": total, "tax": tax, "paid": paid, "credited": credited, "status": status,
 	})
 }
 
@@ -284,6 +381,9 @@ func RemoveLine(ctx context.Context, account *models.Account, line *models.Accou
 	if line.Auto {
 		return web.Errorf(http.StatusConflict, "Esta línea sale de la cita: cambia la cita, no la cuenta.")
 	}
+	if line.Kind == models.LineProduct {
+		return SetQuantity(ctx, account, line, 0)
+	}
 	if err := model.Delete(ctx, line); err != nil {
 		return err
 	}
@@ -300,7 +400,7 @@ var ErrVoid = web.Errorf(http.StatusConflict, "Esta cuenta está anulada.")
 // Surcharge cobra el recargo por cancelar tarde: genera la cuenta de la
 // cita (si no tenía) con la línea "Recargo por cancelación".
 func Surcharge(ctx context.Context, appointmentID int64, amount int64, reason string) (models.Account, error) {
-	appointment, err := appointmentOf(ctx, appointmentID)
+	appointment, err := appointmentOf(ctx, &appointmentID)
 	if err != nil {
 		return models.Account{}, err
 	}
@@ -313,11 +413,15 @@ func Surcharge(ctx context.Context, appointmentID int64, amount int64, reason st
 	return account, err
 }
 
-// Pay registra un pago en efectivo (lo marca el personal) o con el saldo a
-// favor del titular. amount no pasa de lo que falta.
-func Pay(ctx context.Context, account *models.Account, method models.PaymentMethod, amount int64) error {
+// Pay registra un pago en efectivo, transferencia o tarjeta (lo marca el
+// personal; las dos últimas con receipt, la imagen ya guardada) o con el
+// saldo a favor del titular. amount no pasa de lo que falta.
+func Pay(ctx context.Context, account *models.Account, method models.PaymentMethod, amount int64, receipt *models.FileAttachment) error {
 	if account.Status == models.AccountVoid {
 		return ErrVoid
+	}
+	if method.NeedsReceipt() && receipt == nil {
+		return invalid("receipt", "Sube la imagen del pago: el pantallazo o la foto del comprobante.")
 	}
 	if amount <= 0 || amount > account.Due() {
 		return invalid("amount", fmt.Sprintf("El pago va de $1 a lo que falta: %s.", catalog.Money(account.Due())))
@@ -344,6 +448,9 @@ func Pay(ctx context.Context, account *models.Account, method models.PaymentMeth
 	payment := models.AccountPayment{
 		AccountID: account.ID, Method: method, Amount: amount, Status: models.PaymentApproved, RecordedBy: history.Actor(ctx),
 	}
+	if receipt != nil {
+		payment.Receipt = new(db.NewJSON(*receipt))
+	}
 	if err := model.Create(ctx, &payment); err != nil {
 		return err
 	}
@@ -354,11 +461,15 @@ func Pay(ctx context.Context, account *models.Account, method models.PaymentMeth
 	return Settle(ctx, account)
 }
 
-// Void anula la cuenta: deja de cobrarse y lo pagado en línea o con saldo
-// pasa al saldo a favor. El efectivo lo devuelve el encargado a mano.
+// Void anula la cuenta: deja de cobrarse y lo pagado que no fue en efectivo
+// pasa al saldo a favor. El efectivo lo devuelve el encargado a mano. Los
+// productos que ya salieron quedan por revisar (ReviewReturn).
 func Void(ctx context.Context, account *models.Account, reason string) error {
-	if account.Status == models.AccountVoid {
-		return ErrVoid
+	if err := lockAccount(ctx, account); err != nil {
+		return err
+	}
+	if err := markReturns(ctx, account); err != nil {
+		return err
 	}
 	err := model.Update(ctx, account, db.Values{
 		"status": models.AccountVoid, "void_reason": reason, "voided_by": history.Actor(ctx), "voided_at": date.Now(ctx),

@@ -57,6 +57,60 @@ class _ServicePickerState extends State<ServicePicker> {
   );
 }
 
+/// Elige productos de venta, como [ServicePicker] con los servicios.
+class ProductPicker extends StatefulWidget {
+  const ProductPicker({super.key, required this.selected, required this.onChanged, this.error});
+
+  final List<String> selected;
+  final ValueChanged<List<String>> onChanged;
+  final String? error;
+
+  @override
+  State<ProductPicker> createState() => _ProductPickerState();
+}
+
+class _ProductPickerState extends State<ProductPicker> {
+  late final Future<List<Product>> _products = AppDeps.of(context).storeAdminApi.products();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _products,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return const Text('No pudimos cargar los productos.');
+      final all = snapshot.data;
+      if (all == null) return const LinearProgressIndicator();
+      final products = [
+        for (final product in all)
+          if (product.forSale) product,
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final product in products)
+                FilterChip(
+                  label: Text(product.name),
+                  selected: widget.selected.contains(product.id),
+                  onSelected: (on) => widget.onChanged([
+                    for (final id in widget.selected)
+                      if (id != product.id) id,
+                    if (on) product.id,
+                  ]),
+                ),
+            ],
+          ),
+          if (widget.error case final error?)
+            Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+        ],
+      );
+    },
+  );
+}
+
 /// Un botón que muestra y elige una fecha (y opcionalmente la borra).
 class DateButton extends StatelessWidget {
   const DateButton({

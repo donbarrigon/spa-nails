@@ -385,6 +385,8 @@ void main() {
     await _pump(tester, const ServiceEditorPage(serviceId: '1'));
 
     await tester.scrollUntilVisible(find.text('Banner'), 300, scrollable: _page);
+    await tester.ensureVisible(find.text('Imagen').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Imagen').first);
     await tester.pumpAndSettle();
 
@@ -511,7 +513,12 @@ void main() {
     await _pump(tester, const SuppliesPage());
     await tester.tap(find.text('Envases'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('duró 12 días · 5 de 25 servicios'), findsOneWidget);
+    // En porcentaje: al abierto le queda el 80 %; el terminado rindió el 20 %.
+    expect(find.textContaining('duró 12 días'), findsOneWidget);
+    expect(find.textContaining('de 25 servicios'), findsNothing);
+    expect(find.text('80 % · Casi lleno'), findsOneWidget);
+    expect(find.text('Rindió 20 %'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
     expect(find.text('Rindió poco'), findsOneWidget);
     expect(find.text('Terminar'), findsOneWidget);
 

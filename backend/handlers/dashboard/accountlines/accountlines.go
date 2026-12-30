@@ -14,6 +14,7 @@ import (
 
 	"app/billing"
 	"app/catalog"
+	"app/inventory"
 	"app/models"
 	"app/policies"
 )
@@ -60,16 +61,38 @@ func Store(r *web.Request) *web.Response {
 	return billing.Respond(r, account.ID)
 }
 
-// Destroy quita una línea agregada a mano. Responde la cuenta.
-func Destroy(r *web.Request) *web.Response {
-	line, err := model.FromRoute[models.AccountLine](r, "account_line")
+type Quantity struct {
+	Quantity int `json:"quantity"`
+}
+
+func (f *Quantity) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Quantity, rule.Between(1, inventory.MaxQuantity).Message("La cantidad no es válida.")))
+}
+
+// Update cambia cuánto se vende de un producto: lo que se quita vuelve a la
+// tienda. Responde la cuenta.
+func Update(r *web.Request) *web.Response {
+	line, account, err := fromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Authorize(r, policies.UpdateAccount()); err != nil {
+	form, err := r.Validate[Quantity]()
+	if err != nil {
 		return web.Fail(err)
 	}
-	account, err := billing.Accounts().Find(r, line.AccountID)
+	err = db.Transaction(r, func(ctx context.Context) error { return billing.SetQuantity(ctx, &account, &line, form.Quantity) })
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return billing.Respond(r, account.ID)
+}
+
+// Destroy quita una línea agregada a mano o un producto vendido (vuelve a
+// la tienda). Responde la cuenta.
+func Destroy(r *web.Request) *web.Response {
+	line, account, err := fromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -78,4 +101,23 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	return billing.Respond(r, account.ID)
+}
+
+// fromRoute es la línea {account_line} con su cuenta, si quien pide puede
+// cambiarla: un producto, quien vende en la cuenta; lo demás, el encargado.
+func fromRoute(r *web.Request) (models.AccountLine, models.Account, error) {
+	line, err := model.FromRoute[models.AccountLine](r, "account_line")
+	if err != nil {
+		return line, models.Account{}, err
+	}
+	account, appointment, err := billing.Find(r, line.AccountID)
+	if err != nil {
+		return line, account, err
+	}
+	ability := policies.UpdateAccount()
+	if line.Kind == models.LineProduct {
+		ability = policies.SellOnAccount(&account, &appointment)
+	}
+
+	return line, account, auth.Authorize(r, ability)
 }

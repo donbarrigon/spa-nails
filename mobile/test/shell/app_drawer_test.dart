@@ -37,6 +37,7 @@ void main() {
       AppSection.extras,
       AppSection.closures,
       AppSection.supplies,
+      AppSection.sales,
       AppSection.products,
       AppSection.inventory,
       AppSection.purchases,
@@ -57,6 +58,14 @@ void main() {
       for (final section in _dashboard(_user(roles: ['admin']))) section.group!.index,
     ];
     expect(groups, [...groups]..sort());
+  });
+
+  test('quien vende ve Vender en la tienda', () {
+    expect(_dashboard(_user(employee: true, permissions: ['accounts.create'])), [
+      AppSection.agenda,
+      AppSection.sales,
+      AppSection.accounts,
+    ]);
   });
 
   test('la manicurista ve su agenda sin permisos; el cliente, sus citas', () {

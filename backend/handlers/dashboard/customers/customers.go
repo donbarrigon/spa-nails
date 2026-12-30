@@ -1,5 +1,5 @@
-// Package customers busca clientes registrados para agendarles una cita
-// desde el dashboard.
+// Package customers busca clientes registrados para agendarles una cita o
+// venderles en el local desde el dashboard.
 package customers
 
 import (
@@ -27,7 +27,7 @@ type Customer struct {
 // Index son hasta 10 cuentas cuyo nombre, correo o teléfono contienen ?q=
 // (mínimo 2 letras), por nombre.
 func Index(r *web.Request) *web.Response {
-	if err := auth.Authorize(r, policies.CreateAppointment()); err != nil {
+	if err := auth.Authorize(r, policies.FindCustomers()); err != nil {
 		return web.Fail(err)
 	}
 	var filters struct {

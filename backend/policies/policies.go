@@ -51,6 +51,7 @@ var Permissions = []models.Permission{
 	{Name: "conversations.create", Description: "Crear grupos de conversación, internos o con clientes"},
 	{Name: "conversations.update", Description: "Cambiar el título y los miembros de cualquier grupo"},
 	{Name: "accounts.viewAny", Description: "Ver todas las cuentas y el saldo a favor de los clientes"},
+	{Name: "accounts.create", Description: "Vender en el local: abrir cuentas sin cita y agregar productos a una cuenta"},
 	{Name: "accounts.update", Description: "Agregar conceptos y descuentos, aplicar códigos, registrar pagos, anular cuentas y devolver saldo a favor"},
 	{Name: "promotions.viewAny", Description: "Ver todas las promociones, también los borradores"},
 	{Name: "promotions.create", Description: "Crear promociones"},

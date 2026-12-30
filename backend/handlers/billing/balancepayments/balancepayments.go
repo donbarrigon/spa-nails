@@ -43,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 			amount = min(balance, account.Due())
 		}
 
-		return billing.Pay(ctx, &account, models.PayBalance, amount)
+		return billing.Pay(ctx, &account, models.PayBalance, amount, nil)
 	})
 	if err != nil {
 		return web.Fail(err)

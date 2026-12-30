@@ -12,6 +12,7 @@ import '../features/appointments/my_appointments_page.dart';
 import '../features/auth/session/session_bloc.dart';
 import '../features/catalog/services_page.dart';
 import '../features/dashboard/accounts/accounts_page.dart';
+import '../features/dashboard/accounts/sales_page.dart';
 import '../features/dashboard/agenda/agenda_page.dart';
 import '../features/dashboard/catalog/catalog_page.dart';
 import '../features/dashboard/closures/closures_page.dart';
@@ -82,6 +83,12 @@ enum AppSection {
     permissions: ['internal_orders.viewAny', 'internal_orders.create', 'containers.viewAny'],
   ),
 
+  sales(
+    'Vender',
+    Icons.add_shopping_cart,
+    group: DashboardGroup.store,
+    permissions: ['accounts.create', 'accounts.update'],
+  ),
   products('Productos', Icons.sell_outlined, group: DashboardGroup.store, permissions: ['products.viewAny']),
   inventory(
     'Inventario',
@@ -212,6 +219,7 @@ class _AppShellState extends State<AppShell> {
         AppSection.settings => const BookingSettingsPage(),
         AppSection.catalog => const CatalogPage(),
         AppSection.extras => const ExtrasPage(),
+        AppSection.sales => const SalesPage(),
         AppSection.products => const ProductsPage(),
         AppSection.inventory => const InventoryPage(),
         AppSection.purchases => const PurchasesPage(),

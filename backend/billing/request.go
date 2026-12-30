@@ -1,6 +1,8 @@
 package billing
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
@@ -19,6 +21,17 @@ func FromRoute(r *web.Request, ability func(*models.Account, *models.Appointment
 	}
 
 	return account, appointment, auth.Authorize(r, ability(&account, &appointment))
+}
+
+// Find es la cuenta id con su cita (vacía en una venta en el local).
+func Find(ctx context.Context, id int64) (models.Account, models.Appointment, error) {
+	account, err := Accounts().Find(ctx, id)
+	if err != nil {
+		return account, models.Appointment{}, err
+	}
+	appointment, err := appointmentOf(ctx, account.AppointmentID)
+
+	return account, appointment, err
 }
 
 // Respond responde la cuenta id leída de nuevo.

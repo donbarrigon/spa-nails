@@ -181,11 +181,16 @@ class _SuppliesPageState extends State<SuppliesPage> {
                 container.userId == null ? 'Todo el spa' : container.userName,
                 'desde el ${formatDate(container.openedAt)}',
                 '${open ? 'lleva' : 'duró'} ${container.duration(DateTime.now())}',
-                container.yieldLabel,
+                if (container.yieldPercent == null) container.yieldLabel,
               ].join(' · '),
             ),
             trailing: container.lowYield ? const StatusChip(label: 'Rindió poco', tone: StatusTone.error) : null,
           ),
+          if (container.yieldPercent case final used?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: ContainerLevel(percent: open ? container.leftPercent! : used, finished: !open),
+            ),
           if (canFinish || canUndo)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -204,6 +209,46 @@ class _SuppliesPageState extends State<SuppliesPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// La barra de un envase: lo que le queda si está abierto, o lo que rindió
+/// si se terminó, con el texto debajo.
+class ContainerLevel extends StatelessWidget {
+  const ContainerLevel({super.key, required this.percent, this.finished = false});
+
+  final int percent;
+  final bool finished;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = switch ((finished, percent)) {
+      (true, < 70) || (false, < 10) => scheme.error,
+      (false, < 40) => scheme.tertiary,
+      _ => scheme.primary,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: percent.clamp(0, 100) / 100,
+            minHeight: 8,
+            color: color,
+            backgroundColor: scheme.surfaceContainerHighest,
+            semanticsLabel: finished ? 'Rindió' : 'Le queda',
+            semanticsValue: '$percent %',
+          ),
+        ),
+        Text(
+          finished ? 'Rindió $percent %' : '$percent % · ${SupplyContainer.level(percent)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

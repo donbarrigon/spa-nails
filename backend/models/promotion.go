@@ -72,12 +72,23 @@ func (c *DiscountCode) Discount(price int64) int64 {
 
 // Applies dice si el código sirve para serviceID.
 func (c *DiscountCode) Applies(serviceID int64) bool {
-	if len(c.ServiceIDs.V) == 0 {
+	return c.ServiceScope.includes(c.ServiceIDs.V, serviceID)
+}
+
+// AppliesProduct dice si el código sirve para productID.
+func (c *DiscountCode) AppliesProduct(productID int64) bool {
+	return c.ProductScope.includes(c.ProductIDs.V, productID)
+}
+
+func (s CodeScope) includes(ids []ID, id int64) bool {
+	switch s {
+	case ScopeAll:
 		return true
-	}
-	for _, id := range c.ServiceIDs.V {
-		if int64(id) == serviceID {
-			return true
+	case ScopeSome:
+		for _, each := range ids {
+			if int64(each) == id {
+				return true
+			}
 		}
 	}
 

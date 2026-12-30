@@ -34,15 +34,45 @@ func ViewStaffAccounts() auth.Ability[models.User] {
 	})
 }
 
-// ViewAccount deja ver la cuenta a su titular, a quien atiende la cita y a
-// quien ve todas.
+// opened dice si user abrió la cuenta sin cita (vendió en el local).
+func opened(user *models.User, account *models.Account) bool {
+	return account.CreatedBy != nil && *account.CreatedBy == user.ID
+}
+
+// ViewAccount deja ver la cuenta (y la imagen de sus pagos) a su titular, a
+// quien atiende la cita o abrió la venta, y a quien ve todas.
 func ViewAccount(account *models.Account, appointment *models.Appointment) auth.Ability[models.User] {
 	return orAdmin(func(user *models.User) error {
 		if account.UserID != nil && *account.UserID == user.ID {
 			return nil
 		}
 
-		return auth.Allow(serves(user, appointment) || user.HasPermission(permission(accounts, "viewAny")))
+		return auth.Allow(serves(user, appointment) || opened(user, account) ||
+			user.HasPermission(permission(accounts, "viewAny")))
+	})
+}
+
+// CreateAccount deja vender en el local: abrir una cuenta sin cita.
+func CreateAccount() auth.Ability[models.User] { return can(permission(accounts, "create")) }
+
+// FindCustomers deja buscar clientes registrados a quien agenda o vende.
+func FindCustomers() auth.Ability[models.User] {
+	return orAdmin(func(user *models.User) error {
+		return auth.Allow(user.HasPermission(permission(appointments, "create")) ||
+			user.HasPermission(permission(accounts, "create")))
+	})
+}
+
+// SellOnAccount deja agregar productos a una cuenta y cambiar o quitar los
+// vendidos a quien vende y puede cobrarla.
+func SellOnAccount(account *models.Account, appointment *models.Appointment) auth.Ability[models.User] {
+	return orAdmin(func(user *models.User) error {
+		if !user.HasPermission(permission(accounts, "create")) && !user.HasPermission(permission(accounts, "update")) {
+			return auth.Allow(false)
+		}
+
+		return auth.Allow(serves(user, appointment) || opened(user, account) ||
+			user.HasPermission(permission(accounts, "update")))
 	})
 }
 
@@ -128,9 +158,13 @@ func PayOwn(account *models.Account, _ *models.Appointment) auth.Ability[models.
 	return PayOwnAccount(account)
 }
 
-// RecordAccountPayment es RecordPayment con la firma de billing.FromRoute.
-func RecordAccountPayment(_ *models.Account, appointment *models.Appointment) auth.Ability[models.User] {
-	return RecordPayment(appointment)
+// RecordAccountPayment deja cobrar la cuenta a quien atiende la cita o abrió
+// la venta, y a quien edita las cuentas.
+func RecordAccountPayment(account *models.Account, appointment *models.Appointment) auth.Ability[models.User] {
+	return orAdmin(func(user *models.User) error {
+		return auth.Allow(serves(user, appointment) || opened(user, account) ||
+			user.HasPermission(permission(accounts, "update")))
+	})
 }
 
 // EditAccount es UpdateAccount con la firma de billing.FromRoute.

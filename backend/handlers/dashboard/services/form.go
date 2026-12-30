@@ -33,6 +33,7 @@ type Draft struct {
 	Name             string            `json:"name"`
 	ShortDescription string            `json:"short_description"`
 	Price            int64             `json:"price"`
+	TaxRate          int               `json:"tax_rate"`
 	DurationMin      int               `json:"duration_min"`
 	Category         string            `json:"category"`
 	Background       models.Background `json:"background"`
@@ -50,6 +51,7 @@ func (f *Draft) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Min(3), rule.Max(60)),
 		rule.Field(&f.ShortDescription, rule.Required, rule.Max(160)),
 		rule.Field(&f.Price, rule.Between(0, catalog.MaxPrice)),
+		rule.Field(&f.TaxRate, rule.In(models.TaxRates...).Message("El IVA es 0, 5 o 19 %.")),
 		rule.Field(&f.DurationMin, rule.Between(5, catalog.MaxDuration)),
 		rule.Field(&f.Category, rule.Required, rule.Max(40)),
 		rule.Field(&f.Background, rule.Required, rule.In(backgrounds...)),
@@ -152,6 +154,7 @@ func (f *Draft) content(current models.Card) models.ServiceContent {
 		Name:             catalog.Squish(f.Name),
 		ShortDescription: catalog.Squish(f.ShortDescription),
 		Price:            f.Price,
+		TaxRate:          f.TaxRate,
 		DurationMin:      f.DurationMin,
 		Category:         str.Title(catalog.Squish(f.Category)),
 		Card: models.Card{

@@ -13,6 +13,7 @@ final class Product {
     this.internalUse = false,
     this.expectedServices = 0,
     this.serviceIds = const [],
+    this.taxRate = 0,
     this.variants = const [],
     this.images = const [],
     this.publishedAt,
@@ -35,6 +36,9 @@ final class Product {
 
   /// Los servicios que lo gastan; vacío = todos.
   final List<String> serviceIds;
+
+  /// El porcentaje de IVA (0, 5 o 19); solo se cobra con el IVA encendido.
+  final int taxRate;
   final List<ProductVariant> variants;
 
   /// La galería; la primera es la principal.
@@ -62,6 +66,7 @@ final class Product {
     'internal_use': internalUse,
     'expected_services': expectedServices,
     'service_ids': serviceIds,
+    'tax_rate': taxRate,
     'variants': [for (final v in variants) v.toJson()],
   };
 
@@ -75,6 +80,7 @@ final class Product {
     internalUse: json['internal_use'] as bool? ?? false,
     expectedServices: json['expected_services'] as int? ?? 0,
     serviceIds: [for (final id in json['service_ids'] as List<Object?>? ?? const []) readId(id)],
+    taxRate: json['tax_rate'] as int? ?? 0,
     variants: [
       for (final v in json['variants'] as List<Object?>? ?? const [])
         ProductVariant.fromJson(v! as Map<String, Object?>),

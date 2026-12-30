@@ -58,6 +58,7 @@ class _EditorViewState extends State<_EditorView> {
   final _name = TextEditingController();
   final _short = TextEditingController();
   final _price = TextEditingController();
+  var _taxRate = 0;
   final _duration = TextEditingController(text: '60');
   final _category = TextEditingController();
   var _background = CardBackground.rose;
@@ -105,6 +106,7 @@ class _EditorViewState extends State<_EditorView> {
     _name.text = state.service == null ? '' : content.name;
     _short.text = state.service == null ? '' : content.shortDescription;
     _price.text = state.service == null ? '' : '${content.price}';
+    _taxRate = content.taxRate;
     _duration.text = '${content.durationMin}';
     _category.text = state.service == null ? '' : content.category;
     _background = content.card.background;
@@ -166,6 +168,7 @@ class _EditorViewState extends State<_EditorView> {
     name: _name.text.trim(),
     shortDescription: _short.text.trim(),
     price: int.tryParse(_price.text.trim()) ?? 0,
+    taxRate: _taxRate,
     durationMin: int.tryParse(_duration.text.trim()) ?? 0,
     category: _category.text.trim(),
     card: ServiceCard(
@@ -293,6 +296,17 @@ class _EditorViewState extends State<_EditorView> {
                         ),
                       ),
                     ],
+                  ),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey('tax-$_taxRate'),
+                    initialValue: _taxRate,
+                    decoration: InputDecoration(
+                      labelText: 'IVA',
+                      helperText: 'Solo se cobra con el IVA encendido en Configuración.',
+                      errorText: fields['tax_rate'],
+                    ),
+                    items: [for (final rate in taxRates) DropdownMenuItem(value: rate, child: Text('$rate %'))],
+                    onChanged: (rate) => setState(() => _taxRate = rate ?? 0),
                   ),
                   AppTextField(
                     label: 'Categoría',

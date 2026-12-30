@@ -51,6 +51,10 @@ type Settings struct {
 	// ReminderMinutes es cuánto antes de la cita se le recuerda al titular;
 	// 0 = sin recordatorio.
 	ReminderMinutes int `json:"reminder_minutes"`
+	// TaxEnabled cobra el IVA de cada producto y servicio (su tarifa). Las
+	// líneas que ya estaban en una cuenta conservan el suyo. Lo lee el
+	// paquete billing.
+	TaxEnabled bool `json:"tax_enabled"`
 }
 
 // Recargo sugerido: monto fijo o porcentaje de lo cancelado.

@@ -115,6 +115,10 @@ const (
 	StockInternalReturn StockKind = "internal_return"
 	// StockFinished es un envase que el spa terminó.
 	StockFinished StockKind = "finished"
+	// StockSale sale de la tienda al vender en el local; StockSaleReturn
+	// vuelve al quitarlo de la cuenta o anularla.
+	StockSale       StockKind = "sale"
+	StockSaleReturn StockKind = "sale_return"
 )
 
 // StockMovement es un cambio de las existencias de una variante: positivo
@@ -130,6 +134,7 @@ type StockMovement struct {
 	PurchaseID      *int64        `json:"purchase_id,string"`
 	InternalOrderID *int64        `json:"internal_order_id,string"`
 	ContainerID     *int64        `json:"container_id,string"`
+	AccountID       *int64        `json:"account_id,string"`
 	Reason          string        `json:"reason" db:",default"`
 	CreatedBy       *int64        `json:"created_by,string"`
 	CreatedAt       time.Time     `json:"created_at"`

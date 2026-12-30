@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"app/billing"
@@ -85,6 +86,8 @@ type PaymentRow struct {
 	Amount string
 	Status string
 	Date   string
+	// Receipt es la dirección de la imagen del pago, si tiene.
+	Receipt string
 }
 
 func NewCard(view billing.View) Card {
@@ -129,6 +132,9 @@ func NewCard(view billing.View) Card {
 		if payment.Status == models.PaymentPending {
 			row.Status = "En proceso"
 		}
+		if payment.Receipt != nil {
+			row.Receipt = fmt.Sprintf("/accounts/%d/payments/%d/receipt", view.ID, payment.ID)
+		}
 		card.Payments = append(card.Payments, row)
 	}
 	for _, r := range view.Requested {
@@ -168,11 +174,19 @@ func MethodLabel(method models.PaymentMethod) string {
 		return "Efectivo"
 	case models.PayBalance:
 		return "Saldo a favor"
+	case models.PayTransfer:
+		return "Transferencia"
+	case models.PayCard:
+		return "Tarjeta"
 	}
 
 	return "En línea"
 }
 
 func billingDay(view billing.View) string {
-	return "Cita del " + bookings.LongDay(view.AppointmentStartsAt)
+	if view.AppointmentStartsAt == nil {
+		return "Compra en el local del " + bookings.LongDay(view.CreatedAt)
+	}
+
+	return "Cita del " + bookings.LongDay(*view.AppointmentStartsAt)
 }

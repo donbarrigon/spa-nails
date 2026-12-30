@@ -15,12 +15,19 @@ import (
 type View struct {
 	models.Account
 	Due int64 `json:"due"`
-	// AppointmentStartsAt es cuándo fue (o es) la cita.
-	AppointmentStartsAt time.Time `json:"appointment_starts_at"`
+	// AppointmentStartsAt es cuándo fue (o es) la cita; nil en una venta en
+	// el local.
+	AppointmentStartsAt *time.Time `json:"appointment_starts_at"`
 	// PaymentMethod es cómo dijo el cliente que pagaría.
 	PaymentMethod *models.PaymentMethod `json:"payment_method"`
 	DiscountCode  *string               `json:"discount_code"`
 	OnlineEnabled bool                  `json:"online_enabled"`
+	// MissingStock: la cuenta se pagó (en línea) y no todo salió de la
+	// tienda porque ya no quedaba.
+	MissingStock bool `json:"missing_stock"`
+	// PendingReturns son los productos de la cuenta anulada que el
+	// encargado todavía no revisa.
+	PendingReturns int `json:"pending_returns"`
 	// Requested son los ítems que al cerrar se cobraron distinto de lo que
 	// se pidió: lo pedido frente a lo cobrado.
 	Requested []RequestedView `json:"requested"`
@@ -42,21 +49,25 @@ func Views(ctx context.Context, accounts []models.Account) ([]View, error) {
 	}
 	appointmentIDs, codeIDs := []int64{}, []int64{}
 	for _, account := range accounts {
-		appointmentIDs = append(appointmentIDs, account.AppointmentID)
+		if account.AppointmentID != nil {
+			appointmentIDs = append(appointmentIDs, *account.AppointmentID)
+		}
 		if account.DiscountCodeID != nil {
 			codeIDs = append(codeIDs, *account.DiscountCodeID)
 		}
 	}
-	appointments, err := model.Query[models.Appointment]().WhereIn("id", appointmentIDs).
-		WithQuery("items", func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
-			return q.OrderBy("position")
-		}).Get(ctx)
-	if err != nil {
-		return nil, err
-	}
 	byID := map[int64]models.Appointment{}
-	for _, appointment := range appointments {
-		byID[appointment.ID] = appointment
+	if len(appointmentIDs) > 0 {
+		appointments, err := model.Query[models.Appointment]().WhereIn("id", appointmentIDs).
+			WithQuery("items", func(q *model.Builder[models.AppointmentItem]) *model.Builder[models.AppointmentItem] {
+				return q.OrderBy("position")
+			}).Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, appointment := range appointments {
+			byID[appointment.ID] = appointment
+		}
 	}
 	codes := map[int64]string{}
 	if len(codeIDs) > 0 {
@@ -71,11 +82,14 @@ func Views(ctx context.Context, accounts []models.Account) ([]View, error) {
 	online := services.From(ctx).Wompi.Enabled()
 
 	for _, account := range accounts {
-		appointment := byID[account.AppointmentID]
+		var appointment models.Appointment
 		view := View{
-			Account: account, Due: account.Due(), AppointmentStartsAt: appointment.StartsAt,
-			PaymentMethod: appointment.PaymentMethod, OnlineEnabled: online && account.UserID != nil,
+			Account: account, Due: account.Due(), OnlineEnabled: online && account.UserID != nil,
 			Requested: []RequestedView{},
+		}
+		if account.AppointmentID != nil {
+			appointment = byID[*account.AppointmentID]
+			view.AppointmentStartsAt, view.PaymentMethod = &appointment.StartsAt, appointment.PaymentMethod
 		}
 		if view.Lines == nil {
 			view.Lines = []models.AccountLine{}
@@ -85,6 +99,17 @@ func Views(ctx context.Context, accounts []models.Account) ([]View, error) {
 		}
 		if account.DiscountCodeID != nil {
 			view.DiscountCode = new(codes[*account.DiscountCodeID])
+		}
+		for _, line := range view.Lines {
+			if line.Kind != models.LineProduct {
+				continue
+			}
+			if account.Status == models.AccountPaid && line.StockOut < line.Quantity {
+				view.MissingStock = true
+			}
+			if line.ReturnStatus != nil && *line.ReturnStatus == models.ReturnPending {
+				view.PendingReturns++
+			}
 		}
 		for _, item := range appointment.Items {
 			if item.Requested == nil {

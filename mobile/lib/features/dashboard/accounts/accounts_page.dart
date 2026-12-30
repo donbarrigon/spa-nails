@@ -7,9 +7,13 @@ import '../../../components/app_button.dart';
 import '../../../components/app_text_field.dart';
 import '../../../components/app_top_bar.dart';
 import '../../../components/page_body.dart';
+import '../../../components/status_chip.dart';
 import '../../../core/deps.dart';
 import '../../accounts/account_widgets.dart';
 import '../widgets/dashboard_views.dart';
+import '../widgets/quantity_dialog.dart';
+import '../widgets/stock_item_search.dart';
+import 'sale_widgets.dart';
 
 /// Las cuentas en el dashboard: todas con `accounts.viewAny`; el resto del
 /// personal ve las de las citas que atiende. Por defecto, las por cobrar.
@@ -84,10 +88,20 @@ class _AccountsPageState extends State<AccountsPage> {
                     child: ListTile(
                       title: Text(account.customerName),
                       subtitle: Text(
-                        '${formatLongDay(account.appointmentStartsAt)} · ${formatMoney(account.total)}'
+                        '${account.origin(formatLongDay)} · ${formatMoney(account.total)}'
                         '${account.isPayable ? ' · falta ${formatMoney(account.due)}' : ''}',
                       ),
-                      trailing: AccountStatusChip(account.status),
+                      trailing: switch (account) {
+                        Account(missingStock: true) => const StatusChip(
+                          label: 'Falta producto',
+                          tone: StatusTone.error,
+                        ),
+                        Account(pendingReturns: > 0) => const StatusChip(
+                          label: 'Por revisar',
+                          tone: StatusTone.warning,
+                        ),
+                        _ => AccountStatusChip(account.status),
+                      },
                       onTap: () async {
                         await StaffAccountPage.open(context, account.id);
                         _reload();
@@ -105,9 +119,10 @@ class _AccountsPageState extends State<AccountsPage> {
   );
 }
 
-/// Una cuenta en el dashboard: cobrar (efectivo o saldo del cliente) para
-/// quien atiende la cita; conceptos, descuentos, códigos, anular y devolver
-/// saldo a favor para el encargado (`accounts.update`).
+/// Una cuenta en el dashboard: vender productos y cobrar (efectivo,
+/// transferencia, tarjeta o saldo del cliente) para quien atiende la cita o
+/// abrió la venta; conceptos, descuentos, códigos, anular y devolver saldo a
+/// favor para el encargado (`accounts.update`).
 class StaffAccountPage extends StatefulWidget {
   const StaffAccountPage({super.key, required this.accountId, this.account});
 
@@ -127,8 +142,11 @@ class StaffAccountPage extends StatefulWidget {
 class _StaffAccountPageState extends State<StaffAccountPage> {
   Account? _account;
   Balance? _balance;
+  List<StockItem>? _products;
   String? _error;
   var _busy = false;
+
+  bool get _sells => userCan(context, 'accounts.create') || userCan(context, 'accounts.update');
 
   BillingAdminApi get _api => AppDeps.of(context).billingAdminApi;
 
@@ -147,10 +165,15 @@ class _StaffAccountPageState extends State<StaffAccountPage> {
       if (account.userId case final userId? when seesBalance) {
         balance = await _api.balanceOf(userId);
       }
+      var products = _products;
+      if (products == null && _sells && account.status != AccountStatus.voided) {
+        products = StockItem.of(await _api.saleProducts());
+      }
       if (mounted) {
         setState(() {
           _account = account;
           _balance = balance;
+          _products = products;
           _error = null;
         });
       }
@@ -172,10 +195,75 @@ class _StaffAccountPageState extends State<StaffAccountPage> {
     }
   }
 
-  Future<void> _cash(Account account) async {
-    final amount = await _askAmount(context, title: 'Cobrar en efectivo', initial: account.due, action: 'Cobrar');
-    if (amount == null) return;
-    await _run(() => _api.pay(account.id, PaymentMethod.cash, amount: amount), 'Registramos el pago en efectivo.');
+  Future<void> _charge(Account account) async {
+    final payment = await askPayment(context, due: account.due);
+    if (payment == null) return;
+    await _run(
+      () => _api.pay(
+        account.id,
+        payment.method,
+        amount: payment.amount,
+        receipt: payment.receipt,
+        receiptName: payment.receiptName,
+      ),
+      'Registramos el pago (${payment.method.label.toLowerCase()}).',
+    );
+  }
+
+  Future<void> _sell(Account account, StockItem item) async {
+    final quantity = await askQuantity(context, title: item.name, quantity: 1);
+    if (quantity == null) return;
+    await _run(() => _api.addProduct(account.id, item.variant.id!, quantity: quantity), 'Agregamos ${item.name}.');
+    _refreshStock();
+  }
+
+  Future<void> _changeQuantity(AccountLine line) async {
+    final quantity = await askQuantity(context, title: line.description, quantity: line.quantity);
+    if (quantity == null || quantity == line.quantity) return;
+    await _run(() => _api.setLineQuantity(line.id, quantity), 'Cambiamos la cantidad.');
+    _refreshStock();
+  }
+
+  Future<void> _removeLine(AccountLine line) async {
+    await _run(() => _api.removeLine(line.id), line.isProduct ? 'Quitamos el producto.' : 'Quitamos la línea.');
+    if (line.isProduct) _refreshStock();
+  }
+
+  /// Vuelve a leer las existencias para el buscador después de vender.
+  Future<void> _refreshStock() async {
+    try {
+      final products = StockItem.of(await _api.saleProducts());
+      if (mounted) setState(() => _products = products);
+    } on Object {
+      // Se queda con las de antes: el servidor no deja vender de más.
+    }
+  }
+
+  Widget? _lineAction(Account account, AccountLine line, {required bool manages}) {
+    if (account.status == AccountStatus.voided || line.auto) return null;
+    if (line.isProduct && _sells) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Cambiar la cantidad',
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            onPressed: _busy ? null : () => _changeQuantity(line),
+          ),
+          IconButton(
+            tooltip: 'Quitar',
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: _busy ? null : () => _removeLine(line),
+          ),
+        ],
+      );
+    }
+    if (line.isProduct || !manages) return null;
+    return IconButton(
+      tooltip: 'Quitar',
+      icon: const Icon(Icons.close, size: 18),
+      onPressed: _busy ? null : () => _removeLine(line),
+    );
   }
 
   Future<void> _withBalance(Account account, int balance) async {
@@ -216,10 +304,116 @@ class _StaffAccountPageState extends State<StaffAccountPage> {
       title: 'Anular la cuenta',
       label: 'Motivo',
       action: 'Anular',
-      message: 'Deja de cobrarse. Lo pagado en línea o con saldo pasa al saldo a favor del cliente.',
+      message:
+          'Deja de cobrarse. Lo pagado que no fue en efectivo pasa al saldo a favor del cliente. Los productos '
+          'que ya salieron quedan por revisar: después dices si volvieron a la tienda.',
     );
     if (reason == null || reason.isEmpty) return;
     await _run(() => _api.voidAccount(account.id, reason), 'Anulamos la cuenta.');
+  }
+
+  Future<void> _review(AccountLine line, {required bool returned}) => _run(
+    () => _api.reviewReturn(line.id, returned: returned),
+    returned ? '${line.description} volvió a la tienda.' : 'Anotamos que ${line.description} no volvió.',
+  );
+
+  /// Lo que ya salió de la tienda en la cuenta anulada: el encargado dice si
+  /// volvió.
+  Widget _returns(Account account, {required bool manages}) {
+    final text = Theme.of(context).textTheme;
+    final lines = [
+      for (final line in account.lines)
+        if (line.returnStatus != null) line,
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text('Productos de la cuenta anulada', style: text.titleSmall),
+            if (account.pendingReturns > 0)
+              Text(
+                manages
+                    ? 'Revisa si los tienes en el local antes de devolverlos a la tienda.'
+                    : 'El encargado revisa si volvieron a la tienda.',
+                style: text.bodySmall,
+              ),
+            for (final line in lines)
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${line.stockOut} × ${line.description}'),
+                  StatusChip(
+                    label: line.returnStatus!.label,
+                    tone: switch (line.returnStatus!) {
+                      ReturnStatus.pending => StatusTone.warning,
+                      ReturnStatus.returned => StatusTone.success,
+                      ReturnStatus.kept => StatusTone.neutral,
+                    },
+                  ),
+                  if (manages && line.returnStatus == ReturnStatus.pending) ...[
+                    AppButton.outlined(
+                      label: 'Volvió',
+                      expand: false,
+                      onPressed: _busy ? null : () => _review(line, returned: true),
+                    ),
+                    AppButton.text(label: 'No volvió', onPressed: _busy ? null : () => _review(line, returned: false)),
+                  ],
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Se pagó en línea pero ya no quedaba todo en la tienda.
+  Widget _missing(Account account, {required bool manages}) {
+    final scheme = Theme.of(context).colorScheme;
+    final missing = [
+      for (final line in account.lines)
+        if (line.isProduct && line.missing > 0) line,
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(
+              'Falta producto',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: scheme.onErrorContainer),
+            ),
+            Text(
+              'Se pagó en línea, pero en la tienda ya no quedaba: '
+              '${missing.map((line) => '${line.missing} × ${line.description}').join(', ')}. '
+              'Cuando llegue, sácalo de la tienda; si no llega, baja la cantidad y lo pagado pasa al saldo a favor.',
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+            if (manages)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  label: 'Sacar de la tienda',
+                  icon: Icons.inventory_2_outlined,
+                  expand: false,
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() => _api.takeMissingStock(account.id), 'Sacamos lo que había.'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _refund(String userId, int balance) async {
@@ -252,35 +446,37 @@ class _StaffAccountPageState extends State<StaffAccountPage> {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Cita del ${formatLongDay(account.appointmentStartsAt)}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
+                  Expanded(child: Text(account.origin(formatLongDay), style: Theme.of(context).textTheme.titleMedium)),
                   AccountStatusChip(account.status),
                 ],
               ),
               if (account.paymentMethod case final method?) Text('Dijo que pagaría: ${method.label.toLowerCase()}.'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Mostrar nombres'),
-                subtitle: const Text('Agrupa las líneas por persona'),
-                value: account.showNames,
-                onChanged: _busy
-                    ? null
-                    : (on) => _run(() => _api.setShowNames(account.id, on), on ? 'Por persona.' : 'Todo junto.'),
-              ),
+              if (!account.isSale)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Mostrar nombres'),
+                  subtitle: const Text('Agrupa las líneas por persona'),
+                  value: account.showNames,
+                  onChanged: _busy
+                      ? null
+                      : (on) => _run(() => _api.setShowNames(account.id, on), on ? 'Por persona.' : 'Todo junto.'),
+                ),
+              if (_products case final products? when _sells && account.status != AccountStatus.voided)
+                StockItemSearch(
+                  items: products,
+                  enabled: !_busy,
+                  describe: (item) => '${formatMoney(item.variant.price)} · ${item.variant.stockStore} en tienda',
+                  onPicked: (item) => _sell(account, item),
+                  onMissing: (code) => showMessage(context, 'Ningún producto de venta tiene el código $code.'),
+                ),
+              if (account.isSale && account.lines.isEmpty) const Text('Escanea o busca los productos que lleva.'),
               AccountSummary(
                 account,
-                lineAction: (line) => manages && !line.auto && account.status != AccountStatus.voided
-                    ? IconButton(
-                        tooltip: 'Quitar',
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: _busy ? null : () => _run(() => _api.removeLine(line.id), 'Quitamos la línea.'),
-                      )
-                    : null,
+                lineAction: (line) => _lineAction(account, line, manages: manages),
+                onReceipt: (payment) => showReceipt(context, () => _api.receipt(account.id, payment.id)),
               ),
+              if (account.missingStock) _missing(account, manages: manages),
+              if (account.lines.any((line) => line.returnStatus != null)) _returns(account, manages: manages),
               if (account.status != AccountStatus.voided)
                 Wrap(
                   spacing: 8,
@@ -288,10 +484,10 @@ class _StaffAccountPageState extends State<StaffAccountPage> {
                   children: [
                     if (account.isPayable)
                       AppButton(
-                        label: 'Cobrar en efectivo',
+                        label: 'Cobrar',
                         icon: Icons.payments_outlined,
                         expand: false,
-                        onPressed: _busy ? null : () => _cash(account),
+                        onPressed: _busy ? null : () => _charge(account),
                       ),
                     if (account.isPayable && (_balance?.balance ?? 0) > 0)
                       AppButton.outlined(

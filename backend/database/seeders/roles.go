@@ -28,9 +28,11 @@ func roles(ctx context.Context) error {
 	managerPermissions = append(managerPermissions, migrations.ManagerProductPermissions...)
 	managerPermissions = append(managerPermissions, migrations.ManagerPurchasePermissions...)
 	managerPermissions = append(managerPermissions, migrations.ManagerSupplyPermissions...)
-	// Todo el personal atiende los mensajes de los clientes, pide insumos y
-	// abre y termina envases.
+	managerPermissions = append(managerPermissions, migrations.StaffSalePermissions...)
+	// Todo el personal atiende los mensajes de los clientes, vende, pide
+	// insumos y abre y termina envases.
 	manicuristPermissions := append([]string{"conversations.viewAny"}, migrations.StaffSupplyPermissions...)
+	manicuristPermissions = append(manicuristPermissions, migrations.StaffSalePermissions...)
 
 	for _, role := range []models.Role{
 		{Name: models.RoleCustomer, Permissions: db.NewJSON([]string{}), Description: "Cliente: reserva y ve sus citas y cuentas"},

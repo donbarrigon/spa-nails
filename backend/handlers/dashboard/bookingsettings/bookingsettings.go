@@ -27,6 +27,7 @@ type Settings struct {
 	SurchargeKind       string `json:"surcharge_kind"`
 	SurchargeValue      int64  `json:"surcharge_value"`
 	ReminderMinutes     int    `json:"reminder_minutes"`
+	TaxEnabled          bool   `json:"tax_enabled"`
 }
 
 func (f *Settings) Rules() validation.Rules {

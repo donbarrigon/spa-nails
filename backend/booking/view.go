@@ -93,7 +93,7 @@ func Views(ctx context.Context, appointments []models.Appointment) ([]View, erro
 	}
 	accountOf := map[int64]int64{}
 	for _, account := range accounts {
-		accountOf[account.AppointmentID] = account.ID
+		accountOf[*account.AppointmentID] = account.ID
 	}
 	var pending []models.Account
 	if len(users) > 0 {
@@ -109,7 +109,7 @@ func Views(ctx context.Context, appointments []models.Appointment) ([]View, erro
 		}
 		for _, account := range pending {
 			if appointment.UserID != nil && account.UserID != nil && *account.UserID == *appointment.UserID &&
-				account.AppointmentID != appointment.ID && account.Due() > 0 {
+				(account.AppointmentID == nil || *account.AppointmentID != appointment.ID) && account.Due() > 0 {
 				view.PendingAccounts++
 			}
 		}

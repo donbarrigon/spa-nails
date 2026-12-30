@@ -34,6 +34,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
   final _surcharge = TextEditingController();
   final _reminder = TextEditingController();
   var _surchargeKind = SurchargeKind.percent;
+  var _taxEnabled = false;
   var _slot = 15;
   var _saving = false;
   Map<String, String> _fields = const {};
@@ -51,6 +52,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
     _surcharge.text = '${settings.surchargeValue}';
     _reminder.text = '${settings.reminderMinutes}';
     _surchargeKind = settings.surchargeKind;
+    _taxEnabled = settings.taxEnabled;
     _slot = settings.slotMinutes;
     return settings;
   }
@@ -93,6 +95,7 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
           surchargeKind: _surchargeKind,
           surchargeValue: int.tryParse(_surcharge.text) ?? -1,
           reminderMinutes: int.tryParse(_reminder.text) ?? -1,
+          taxEnabled: _taxEnabled,
         ),
       );
       if (mounted) showMessage(context, 'Guardamos la configuración.');
@@ -185,6 +188,18 @@ class _BookingSettingsPageState extends State<BookingSettingsPage> {
                 _surcharge,
                 'surcharge_value',
                 'Se sugiere al aprobar una cancelación tarde; quien la aprueba decide si lo cobra. 0 = sin recargo.',
+              ),
+              const SizedBox(height: 8),
+              Text('Cuentas', style: Theme.of(context).textTheme.titleLarge),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Cobrar IVA'),
+                subtitle: const Text(
+                  'Con la tarifa de cada producto y servicio, incluida en el precio. Lo que ya está en una '
+                  'cuenta conserva la suya.',
+                ),
+                value: _taxEnabled,
+                onChanged: canUpdate ? (on) => setState(() => _taxEnabled = on) : null,
               ),
               const SizedBox(height: 8),
               Text('Contacto', style: Theme.of(context).textTheme.titleLarge),

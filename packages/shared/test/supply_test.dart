@@ -20,6 +20,27 @@ void main() {
     expect(_container(finished: DateTime.utc(2026, 12, 13)).duration(DateTime.utc(2027)), '12 días');
   });
 
+  test('un envase dice en porcentaje cuánto le queda y cuánto rindió', () {
+    expect(_container().yieldPercent, 20);
+    expect(_container().leftPercent, 80);
+    expect(_container(services: 30).leftPercent, 0);
+    expect(_container(services: 30, finished: DateTime.utc(2026, 12, 9)).yieldPercent, 120);
+    expect(_container(expected: 0).yieldPercent, isNull);
+    expect(_container(expected: 0).leftPercent, isNull);
+    expect([100, 90, 89, 60, 59, 40, 39, 10, 9, 0].map(SupplyContainer.level), [
+      'Lleno',
+      'Lleno',
+      'Casi lleno',
+      'Casi lleno',
+      'A la mitad',
+      'A la mitad',
+      'Queda poco',
+      'Queda poco',
+      'Casi vacío',
+      'Casi vacío',
+    ]);
+  });
+
   test('el aviso de un pedido interno abre los insumos', () {
     expect(AppLink.parse('/supplies'), isA<SuppliesLink>());
   });

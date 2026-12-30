@@ -201,6 +201,7 @@ final class ServiceContent {
     this.name = '',
     this.shortDescription = '',
     this.price = 0,
+    this.taxRate = 0,
     this.durationMin = 60,
     this.category = '',
     this.card = const ServiceCard(),
@@ -214,6 +215,9 @@ final class ServiceContent {
 
   /// En pesos colombianos, sin decimales.
   final int price;
+
+  /// El porcentaje de IVA (0, 5 o 19); solo se cobra con el IVA encendido.
+  final int taxRate;
   final int durationMin;
   final String category;
   final ServiceCard card;
@@ -227,6 +231,7 @@ final class ServiceContent {
     name: json['name'] as String? ?? '',
     shortDescription: json['short_description'] as String? ?? '',
     price: json['price'] as int? ?? 0,
+    taxRate: json['tax_rate'] as int? ?? 0,
     durationMin: json['duration_min'] as int? ?? 0,
     category: json['category'] as String? ?? '',
     card: ServiceCard.fromJson(json['card'] as Map<String, Object?>? ?? const {}),
@@ -243,6 +248,7 @@ final class ServiceContent {
     'name': name,
     'short_description': shortDescription,
     'price': price,
+    'tax_rate': taxRate,
     'duration_min': durationMin,
     'category': category,
     'background': card.background.name,

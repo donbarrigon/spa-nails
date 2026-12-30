@@ -14,12 +14,16 @@ class StockItemSearch extends StatefulWidget {
     required this.onPicked,
     required this.onMissing,
     this.enabled = true,
+    this.describe,
   });
 
   final List<StockItem> items;
   final ValueChanged<StockItem> onPicked;
   final ValueChanged<String> onMissing;
   final bool enabled;
+
+  /// El texto bajo cada resultado; por defecto, lo que hay en tienda y spa.
+  final String Function(StockItem item)? describe;
 
   @override
   State<StockItemSearch> createState() => _StockItemSearchState();
@@ -97,7 +101,9 @@ class _StockItemSearchState extends State<StockItemSearch> {
             contentPadding: EdgeInsets.zero,
             leading: ProductThumb(url: item.product.images.firstOrNull?.url ?? '', size: 40),
             title: Text(item.name),
-            subtitle: Text('${item.variant.stockStore} en tienda · ${item.variant.stockSpa} en spa'),
+            subtitle: Text(
+              widget.describe?.call(item) ?? '${item.variant.stockStore} en tienda · ${item.variant.stockSpa} en spa',
+            ),
             onTap: () => _pick(item),
           ),
         if (query.isNotEmpty && found.isEmpty)

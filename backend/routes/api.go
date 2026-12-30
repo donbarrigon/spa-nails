@@ -41,6 +41,7 @@ import (
 	"app/handlers/billing/balancepayments"
 	"app/handlers/billing/checkouts"
 	"app/handlers/billing/discountcodes"
+	"app/handlers/billing/paymentreceipts"
 	bookingavailability "app/handlers/booking/availability"
 	"app/handlers/booking/manicurists"
 	"app/handlers/catalog/services"
@@ -51,9 +52,12 @@ import (
 	"app/handlers/chat/messages"
 	"app/handlers/chat/readmarkers"
 	"app/handlers/clientconfig"
+	"app/handlers/dashboard/accountlinereturns"
 	"app/handlers/dashboard/accountlines"
 	"app/handlers/dashboard/accountpayments"
+	"app/handlers/dashboard/accountproducts"
 	dashboardaccounts "app/handlers/dashboard/accounts"
+	"app/handlers/dashboard/accountstock"
 	"app/handlers/dashboard/accountvoids"
 	"app/handlers/dashboard/appointmentaccounts"
 	"app/handlers/dashboard/appointmentcancellations"
@@ -93,6 +97,7 @@ import (
 	"app/handlers/dashboard/purchaseorders"
 	"app/handlers/dashboard/purchases"
 	"app/handlers/dashboard/restorations"
+	"app/handlers/dashboard/saleproducts"
 	"app/handlers/dashboard/serviceorder"
 	dashboardservices "app/handlers/dashboard/services"
 	"app/handlers/dashboard/staff"
@@ -150,6 +155,8 @@ func API(route *routing.Router, cfg *config.Config) {
 				route.Singleton("discount-code", routing.Singleton{Store: discountcodes.Store, Destroy: discountcodes.Destroy})
 				route.Singleton("balance-payment", routing.Singleton{Store: balancepayments.Store})
 				route.Singleton("checkout", routing.Singleton{Store: checkouts.Store})
+				route.Prefix("/payments/{payment}").Name("payments.").
+					Singleton("receipt", routing.Singleton{Show: paymentreceipts.Show})
 			})
 			route.Singleton("balance", routing.Singleton{Show: balance.Show})
 			route.Prefix("/promotions/{promotion}").Name("promotions.").
@@ -304,16 +311,24 @@ func admin(route *routing.Router) {
 
 	route.Resource("accounts", routing.Resource{
 		Index:  dashboardaccounts.Index,
+		Store:  dashboardaccounts.Store,
 		Show:   dashboardaccounts.Show,
 		Update: dashboardaccounts.Update,
 	})
 	route.Prefix("/accounts/{account}").Name("accounts.").Group(func(route *routing.Router) {
 		route.Resource("lines", routing.Resource{Store: accountlines.Store})
+		route.Resource("products", routing.Resource{Store: accountproducts.Store})
 		route.Resource("payments", routing.Resource{Store: accountpayments.Store})
+		route.Prefix("/payments/{payment}").Name("payments.").
+			Singleton("receipt", routing.Singleton{Show: paymentreceipts.Show})
 		route.Singleton("void", routing.Singleton{Store: accountvoids.Store})
+		route.Singleton("stock", routing.Singleton{Store: accountstock.Store})
 		route.Singleton("discount-code", routing.Singleton{Store: discountcodes.Store, Destroy: discountcodes.Destroy})
 	})
-	route.Resource("account-lines", routing.Resource{Destroy: accountlines.Destroy})
+	route.Resource("account-lines", routing.Resource{Update: accountlines.Update, Destroy: accountlines.Destroy})
+	route.Prefix("/account-lines/{account_line}").Name("account-lines.").
+		Singleton("return", routing.Singleton{Update: accountlinereturns.Update})
+	route.Resource("sale-products", routing.Resource{Index: saleproducts.Index})
 	route.Prefix("/customers/{customer}").Name("customers.").Group(func(route *routing.Router) {
 		route.Singleton("balance", routing.Singleton{Show: customerbalances.Show})
 		route.Resource("refunds", routing.Resource{Store: customerrefunds.Store})

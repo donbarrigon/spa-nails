@@ -78,6 +78,7 @@ func Save(ctx context.Context, product models.Product, variants []Variant) (mode
 			stored.Description = product.Description
 			stored.ForSale, stored.InternalUse = product.ForSale, product.InternalUse
 			stored.ExpectedServices, stored.ServiceIDs = product.ExpectedServices, product.ServiceIDs
+			stored.TaxRate = product.TaxRate
 			product = stored
 		}
 		if err := check(ctx, &product, current, variants); err != nil {

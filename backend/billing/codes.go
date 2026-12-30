@@ -58,9 +58,13 @@ func ApplyCode(ctx context.Context, account *models.Account, text string) error 
 	if err != nil {
 		return err
 	}
-	promo, byCode := Discounts(appointment.Items, &code)
+	products, err := productLines(ctx, account.ID)
+	if err != nil {
+		return err
+	}
+	promo, byCode := Discounts(appointment.Items, products, &code)
 	if byCode == 0 {
-		return invalid("code", "Este código no aplica a los servicios de esta cuenta.")
+		return invalid("code", "Este código no aplica a lo que hay en esta cuenta.")
 	}
 	if byCode < promo {
 		return invalid("code", fmt.Sprintf("La promoción de tu cita ya descuenta %s, más que el código; no se combinan.", catalog.Money(promo)))
@@ -137,7 +141,8 @@ type Compensation struct {
 func GiveCompensation(ctx context.Context, userID int64, c Compensation, note string) (models.DiscountCode, error) {
 	ends := date.Now(ctx).Add(time.Duration(c.Days) * 24 * time.Hour)
 	code := models.DiscountCode{
-		Code: "VUELVE-" + rand.Text()[:6], Kind: c.Kind, Value: c.Value, ServiceIDs: db.NewJSON([]models.ID{}),
+		Code: "VUELVE-" + rand.Text()[:6], Kind: c.Kind, Value: c.Value,
+		ServiceScope: models.ScopeAll, ServiceIDs: db.NewJSON([]models.ID{}), ProductScope: models.ScopeNone, ProductIDs: db.NewJSON([]models.ID{}),
 		EndsAt: &ends, MaxUses: new(1), MaxUsesPerUser: new(1), UserID: &userID,
 		Reason: models.ReasonLocalCancellation, Note: note, CreatedBy: history.Actor(ctx),
 	}
